@@ -45,6 +45,12 @@ export const MoonIcon = (props: IconProps) => (
   </Icon>
 );
 
+export const ArrowLeftIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M19.5 12h-15M10.5 6l-6 6 6 6" />
+  </Icon>
+);
+
 export const ArrowRightIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M4.5 12h15M13.5 6l6 6-6 6" />

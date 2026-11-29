@@ -11,14 +11,7 @@ import {
 import type { ConversionSettings } from '../../hooks/useImageJobs';
 import { cn, qualifyQuality } from '../../lib/utils';
 import { Button } from '../ui/Button';
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  DownloadTrayIcon,
-  InfoIcon,
-  LockIcon,
-  SlidersIcon,
-} from '../icons';
+import { CheckIcon, ChevronDownIcon, InfoIcon, SlidersIcon } from '../icons';
 
 interface SettingsPanelProps {
   settings: ConversionSettings;
@@ -28,9 +21,7 @@ interface SettingsPanelProps {
   doneCount: number;
   hasJobs: boolean;
   runProgress: { total: number; done: number };
-  isZipping: boolean;
   onConvert: () => void;
-  onDownloadAll: () => void;
   setFormat: (format: OutputFormat) => void;
   setMode: (mode: Mode) => void;
   setQuality: (quality: number) => void;
@@ -50,7 +41,7 @@ function FormatPicker({
     <div className="grid grid-cols-3 gap-2">
       {OUTPUT_FORMATS.map((format) => {
         const active = format.id === value;
-        const modes = format.modes;
+        const hasBothModes = format.modes.includes('lossy') && format.modes.includes('lossless');
         return (
           <button
             key={format.id}
@@ -80,26 +71,17 @@ function FormatPicker({
                 active ? 'text-paper/60' : 'text-faint',
               )}
             >
-              {modes.includes('lossy') && modes.includes('lossless')
-                ? 'LOSSY+LOSSLESS'
-                : modes.includes('lossless')
-                  ? 'LOSSLESS'
-                  : 'LOSSY'}
+              {hasBothModes ? 'LOSSY+LOSSLESS' : format.modes.includes('lossless') ? 'LOSSLESS' : 'LOSSY'}
             </span>
           </button>
         );
       })}
       <div
         className="relative flex cursor-not-allowed flex-col items-start gap-1 rounded-xl border border-dashed border-line px-2.5 py-2.5 text-left opacity-60"
-        title="浏览器缺少 HEVC 编码器，无法导出 HEIF。可以导出 AVIF 作为现代替代。"
+        title="浏览器缺少 HEVC 编码器，HEIF 仅支持读取。可导出 AVIF 作为替代。"
       >
-        <span className="flex w-full items-center justify-between">
-          <span className="font-mono text-[12.5px] tracking-[0.03em] text-faint">HEIF</span>
-          <LockIcon size={10} className="text-faint" />
-        </span>
-        <span className="font-mono text-[8px] leading-tight tracking-[0.05em] text-faint">
-          仅支持读取
-        </span>
+        <span className="font-mono text-[12.5px] tracking-[0.03em] text-faint">HEIF</span>
+        <span className="font-mono text-[8px] leading-tight tracking-[0.05em] text-faint">仅支持读取</span>
       </div>
     </div>
   );
@@ -122,17 +104,16 @@ function ModePicker({
         const meta = MODE_META[mode];
         const active = value === mode;
         const reason = modeDisabledReason(format, mode);
-        const blocked = Boolean(reason) || disabled;
         return (
           <button
             key={mode}
             type="button"
             aria-pressed={active}
-            disabled={blocked}
+            disabled={Boolean(reason) || disabled}
             title={reason ?? undefined}
             onClick={() => onChange(mode)}
             className={cn(
-              'relative flex flex-col gap-1 rounded-xl border px-3 py-2.5 text-left transition-colors duration-200',
+              'relative flex flex-col gap-0.5 rounded-xl border px-3 py-2.5 text-left transition-colors duration-200',
               active
                 ? 'border-accent/60 bg-accent-soft/70'
                 : 'border-line bg-surface hover:border-line-strong hover:bg-sunken/40',
@@ -190,14 +171,10 @@ function QualityControl({
         value={quality}
         disabled={disabled}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="quality-range mt-2.5"
+        className="quality-range mt-2"
         style={{ '--pct': `${percent}%` } as CSSProperties}
         aria-valuetext={`质量 ${quality}，${qualifyQuality(quality)}`}
       />
-      <div className="flex items-center justify-between font-mono text-[9.5px] uppercase tracking-[0.06em] text-faint">
-        <span>更小体积</span>
-        <span>更高画质</span>
-      </div>
     </div>
   );
 }
@@ -233,12 +210,7 @@ function AdvancedOptions({
       <div className="mt-4 space-y-4">
         {!spec.supportsAlpha ? (
           <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11.5px] text-ink">透明区域背景</span>
-              <span className="font-mono text-[9px] uppercase tracking-[0.06em] text-faint">
-                {spec.name}
-              </span>
-            </div>
+            <div className="text-[11.5px] text-ink">透明区域背景</div>
             <div className="mt-2 flex items-center gap-2">
               {swatches.map((swatch) => (
                 <button
@@ -258,25 +230,15 @@ function AdvancedOptions({
                   style={{ backgroundColor: swatch.value }}
                 />
               ))}
-              <span className="ml-1 text-[10.5px] text-faint">
-                其余格式会保留透明通道
-              </span>
             </div>
           </div>
         ) : (
-          <p className="flex items-start gap-2 text-[10.5px] leading-relaxed text-faint">
-            <LockIcon size={13} className="mt-0.5 shrink-0 text-accent" />
-            {spec.name} 支持透明通道，透明区域会被完整保留。
-          </p>
+          <p className="text-[10.5px] text-muted">透明通道会被保留。</p>
         )}
 
         <p className="flex items-start gap-2 rounded-xl bg-sunken/70 px-3 py-2.5 text-[10.5px] leading-relaxed text-muted">
           <InfoIcon size={13} className="mt-0.5 shrink-0" />
-          导出时不写入 EXIF、GPS 与相机信息，并将颜色统一到 sRGB。
-        </p>
-
-        <p className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-faint">
-          Encoder · {spec.codec}
+          导出时移除 EXIF、GPS，并将颜色统一到 sRGB。
         </p>
       </div>
     </details>
@@ -291,86 +253,47 @@ export function SettingsPanel({
   doneCount,
   hasJobs,
   runProgress,
-  isZipping,
   onConvert,
-  onDownloadAll,
   setFormat,
   setMode,
   setQuality,
   setBackground,
 }: SettingsPanelProps) {
   const spec = OUTPUT_FORMAT_MAP[settings.format];
-  const modeMeta = MODE_META[settings.mode];
-
   const allDone = hasJobs && !isConverting && doneCount > 0 && needsConvertCount === 0;
-  const buttonLabel = !hasJobs
-    ? '选择图片后开始'
-    : isConverting
-      ? `正在转换 ${runProgress.done} / ${runProgress.total}`
-      : needsConvertCount > 0
-        ? `转换 ${needsConvertCount} 张图片`
-        : '全部已转换';
+  const buttonLabel = isConverting
+    ? `正在转换 ${runProgress.done} / ${runProgress.total}`
+    : `转换 ${needsConvertCount} 张图片`;
 
   return (
     <div
       id="export-settings"
       className="scroll-mt-24 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel"
     >
-      <div className="flex items-center justify-between border-b border-line px-5 py-4">
-        <div className="flex items-center gap-2.5">
-          <span className="mono-label">02</span>
-          <h2 className="text-[13px] font-medium text-ink">导出设置</h2>
-        </div>
-        <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-faint">
-          {spec.name} · {modeMeta.en}
-        </span>
+      <div className="border-b border-line px-5 py-4">
+        <h2 className="text-[13px] font-medium text-ink">导出设置</h2>
       </div>
 
       <div className="space-y-5 px-5 py-5">
         <section>
-          <div className="mb-2.5 flex items-center justify-between">
-            <h3 className="text-[12.5px] font-medium text-ink">输出格式</h3>
-            <span className="font-mono text-[9.5px] text-faint">6 FORMATS</span>
-          </div>
-          <FormatPicker
-            value={settings.format}
-            onChange={setFormat}
-            disabled={disabled}
-          />
-          <p className="mt-2.5 text-[10.5px] leading-relaxed text-faint">
-            {spec.description}
-          </p>
+          <h3 className="mb-2.5 text-[12.5px] font-medium text-ink">输出格式</h3>
+          <FormatPicker value={settings.format} onChange={setFormat} disabled={disabled} />
+          <p className="mt-2.5 text-[10.5px] text-faint">{spec.description}</p>
         </section>
 
         <section className="border-t border-line pt-4">
-          <div className="mb-2.5 flex items-center justify-between">
-            <h3 className="text-[12.5px] font-medium text-ink">压缩方式</h3>
-            <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-faint">
-              {modeMeta.en}
-            </span>
-          </div>
+          <h3 className="mb-2.5 text-[12.5px] font-medium text-ink">压缩方式</h3>
           <ModePicker
             format={settings.format}
             value={settings.mode}
             onChange={setMode}
             disabled={disabled}
           />
-          <p className="mt-2.5 text-[10.5px] leading-relaxed text-faint">
-            {modeMeta.detail}
-            {!spec.modes.includes('lossy') || !spec.modes.includes('lossless')
-              ? ` ${spec.name} 仅支持${spec.modes.includes('lossy') ? '有损' : '无损'}压缩。`
-              : ''}
-          </p>
         </section>
 
         {settings.mode === 'lossy' && spec.modes.includes('lossy') ? (
           <section className="border-t border-line pt-4">
-            <QualityControl
-              quality={settings.quality}
-              onChange={setQuality}
-              disabled={disabled}
-            />
-            <p className="mt-2.5 text-[10.5px] leading-relaxed text-faint">{spec.qualityHint}</p>
+            <QualityControl quality={settings.quality} onChange={setQuality} disabled={disabled} />
           </section>
         ) : null}
 
@@ -382,58 +305,25 @@ export function SettingsPanel({
         />
       </div>
 
-      <div className="border-t border-line px-5 py-4">
-        {allDone ? (
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2 text-[12px] text-success">
-                <span className="flex size-4 items-center justify-center rounded-full bg-accent-soft">
-                  <CheckIcon size={10} />
-                </span>
-                已完成 {doneCount} 张
-              </span>
-              <span className="font-mono text-[9.5px] uppercase tracking-[0.06em] text-faint">
-                {spec.name} · {modeMeta.en}
-              </span>
-            </div>
-            <Button
-              size="lg"
-              className="mt-3 w-full"
-              loading={isZipping}
-              onClick={onDownloadAll}
-              icon={<DownloadTrayIcon size={15} />}
-            >
-              下载全部 ZIP
-            </Button>
-            <p className="mt-2.5 text-center text-[10px] leading-relaxed text-faint">
-              修改上方任一设置后，即可用新参数重新转换
-            </p>
-          </div>
-        ) : (
-          <>
+      {!allDone ? (
+        <div className="border-t border-line px-5 py-4">
+          {hasJobs ? (
             <Button
               size="lg"
               className="w-full"
               loading={isConverting}
-              disabled={!hasJobs || isConverting || needsConvertCount === 0}
+              disabled={isConverting || needsConvertCount === 0}
               onClick={onConvert}
               title="快捷键：⌘ / Ctrl + Enter"
               aria-keyshortcuts="Meta+Enter Control+Enter"
             >
               {buttonLabel}
             </Button>
-            <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[10px] text-faint">
-              <LockIcon size={11} />
-              处理全程在本地完成，可随时离开页面
-            </div>
-            {doneCount > 0 && !isConverting ? (
-              <p className="mt-2 text-center text-[10.5px] text-muted">
-                已有 {doneCount} 张转换完成，可在左侧下载或打包
-              </p>
-            ) : null}
-          </>
-        )}
-      </div>
+          ) : (
+            <p className="py-1 text-center text-[10.5px] text-faint">选择图片后开始</p>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

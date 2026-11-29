@@ -8,11 +8,8 @@ export function NotFoundPage() {
 
   return (
     <div className="container-page flex min-h-[60vh] flex-col items-center justify-center py-20 text-center">
-      <span className="eyebrow">Error / 404</span>
-      <h1 className="display mt-5 text-[clamp(2.4rem,6vw,3.6rem)] text-ink">这里什么都没有。</h1>
-      <p className="mt-4 max-w-[360px] text-[13px] leading-relaxed text-muted">
-        页面可能已经被移动，或者从未存在过。回到首页，或者直接开始转换图片。
-      </p>
+      <span className="eyebrow">404</span>
+      <h1 className="display mt-5 text-[clamp(2.4rem,6vw,3.6rem)] text-ink">页面不存在。</h1>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <Link to="/" className={buttonClasses({ size: 'md' })}>
           返回首页

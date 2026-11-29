@@ -31,14 +31,11 @@ function ThemeToggle() {
 
 export function SiteHeader() {
   const { pathname } = useLocation();
+
   return (
     <header className="sticky top-0 z-50 border-b border-line/80 bg-paper/80 backdrop-blur-xl">
       <div className="container-page flex h-16 items-center justify-between gap-4">
-        <Link
-          to="/"
-          className="group flex items-center gap-2.5"
-          aria-label="Cantstop Tools 首页"
-        >
+        <Link to="/" className="group flex items-center gap-2.5" aria-label="Cantstop Tools 首页">
           <LogoMark
             size={23}
             className="text-ink transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:rotate-[8deg]"
@@ -51,26 +48,19 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-8 text-[13px] text-muted md:flex" aria-label="主导航">
-          <a href="/#tools" className="transition-colors hover:text-ink">
-            工具
-          </a>
-          <a href="/#principles" className="transition-colors hover:text-ink">
-            原则
-          </a>
-          <a href="/#formats" className="transition-colors hover:text-ink">
-            支持格式
-          </a>
-        </nav>
-
-        <div className="flex items-center gap-2">
-          <Link
-            to="/image-converter"
-            aria-current={pathname === '/image-converter' ? 'page' : undefined}
-            className="hidden h-9 items-center rounded-full border border-line-strong px-4 text-[12.5px] font-medium text-ink transition-colors hover:bg-sunken aria-[current=page]:bg-sunken sm:inline-flex"
-          >
-            图片转换
-          </Link>
+        <div className="flex items-center gap-4 sm:gap-6">
+          <nav className="flex items-center gap-4 text-[13px] text-muted sm:gap-7" aria-label="主导航">
+            <Link
+              to="/image-converter"
+              aria-current={pathname === '/image-converter' ? 'page' : undefined}
+              className="transition-colors hover:text-ink aria-[current=page]:text-ink"
+            >
+              转换器
+            </Link>
+            <Link to="/#formats" className="hidden transition-colors hover:text-ink sm:inline">
+              支持格式
+            </Link>
+          </nav>
           <ThemeToggle />
         </div>
       </div>

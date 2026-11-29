@@ -229,7 +229,6 @@ export function QueuePanel({
     <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
         <div className="flex items-center gap-2.5">
-          <span className="mono-label">01</span>
           <h2 className="text-[13px] font-medium text-ink">图片</h2>
           <span className="rounded-full bg-sunken px-2 py-0.5 font-mono text-[9.5px] tabular-nums text-muted">
             {stats.totalCount} 张 · {formatBytes(stats.totalBytes)}
@@ -304,15 +303,17 @@ export function QueuePanel({
               {savings >= 0 ? '节省' : '增加'} {Math.abs(savings * 100).toFixed(0)}%
             </span>
           </div>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={onDownloadAll}
-            loading={isZipping}
-            icon={<DownloadTrayIcon size={13} />}
-          >
-            下载全部 ZIP
-          </Button>
+          <span className="hidden lg:block">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={onDownloadAll}
+              loading={isZipping}
+              icon={<DownloadTrayIcon size={13} />}
+            >
+              下载全部 ZIP
+            </Button>
+          </span>
         </div>
       ) : null}
 

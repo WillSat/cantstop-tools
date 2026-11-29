@@ -75,7 +75,7 @@ export function MobileActionBar({
                 <ChevronDownIcon size={11} className="text-faint" />
               </span>
               <span className="mt-0.5 truncate text-[9.5px] text-faint">
-                {count} 张 · {formatBytes(totalBytes)} · 点击调整设置
+                {count} 张 · {formatBytes(totalBytes)}
               </span>
             </a>
 
