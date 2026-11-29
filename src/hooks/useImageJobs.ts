@@ -13,7 +13,7 @@ import {
   type SourceFormat,
 } from '../lib/formats';
 import { createNativePreview } from '../lib/preview';
-import { baseName, createLimiter, todayStamp, uid } from '../lib/utils';
+import { baseName, createLimiter, todayStamp, triggerDownload, uid } from '../lib/utils';
 import { createImagesZip } from '../lib/zip';
 
 export type JobStatus = 'probing' | 'ready' | 'queued' | 'converting' | 'done' | 'error';
@@ -417,16 +417,7 @@ export function useImageJobs() {
   const downloadJob = useCallback(
     (job: ImageJob) => {
       if (!job.result) return;
-      const name = outputName(job.file.name, job.result.format);
-      const url = URL.createObjectURL(job.result.blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = name;
-      anchor.rel = 'noopener';
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      triggerDownload(job.result.blob, outputName(job.file.name, job.result.format));
     },
     [],
   );
@@ -442,15 +433,7 @@ export function useImageJobs() {
           blob: job.result!.blob,
         })),
       );
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `cantstop-images-${todayStamp()}.zip`;
-      anchor.rel = 'noopener';
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 6000);
+      triggerDownload(blob, `cantstop-images-${todayStamp()}.zip`);
       toast.push(`已打包 ${done.length} 张图片`, 'success');
     } catch {
       toast.push('打包下载失败，请尝试逐张下载', 'error');

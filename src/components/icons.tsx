@@ -165,12 +165,6 @@ export const ChevronDownIcon = (props: IconProps) => (
   </Icon>
 );
 
-export const ExternalIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <path d="M14 4.5h5.5V10M19 5l-7.5 7.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" />
-  </Icon>
-);
-
 export const PasteIcon = (props: IconProps) => (
   <Icon {...props}>
     <rect x="6" y="4.5" width="12" height="16" rx="2" />
@@ -178,9 +172,3 @@ export const PasteIcon = (props: IconProps) => (
   </Icon>
 );
 
-export const KeyboardIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <rect x="2.5" y="6" width="19" height="12" rx="2" />
-    <path d="M6 9.5h.01M9.5 9.5h.01M13 9.5h.01M16.5 9.5h.01M6 13h.01M9.5 13h.01M13 13h.01M16.5 13h.01M8 15.5h8" />
-  </Icon>
-);

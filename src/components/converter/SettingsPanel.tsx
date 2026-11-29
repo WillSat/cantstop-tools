@@ -417,6 +417,8 @@ export function SettingsPanel({
               loading={isConverting}
               disabled={!hasJobs || isConverting || needsConvertCount === 0}
               onClick={onConvert}
+              title="快捷键：⌘ / Ctrl + Enter"
+              aria-keyshortcuts="Meta+Enter Control+Enter"
             >
               {buttonLabel}
             </Button>

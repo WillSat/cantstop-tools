@@ -131,18 +131,6 @@ export const SOURCE_LABEL: Record<SourceFormat, string> = {
   unknown: '未知',
 };
 
-export const SOURCE_MIME: Partial<Record<SourceFormat, string>> = {
-  avif: 'image/avif',
-  png: 'image/png',
-  webp: 'image/webp',
-  jpg: 'image/jpeg',
-};
-
-/** Formats that we can turn into raw pixels in the worker with the native decoder. */
-export function isNativeDecodable(source: SourceFormat): boolean {
-  return source === 'png' || source === 'webp' || source === 'jpg' || source === 'avif';
-}
-
 export function detectSourceFormat(file: File): SourceFormat {
   const mime = (file.type || '').toLowerCase();
   const name = file.name.toLowerCase();

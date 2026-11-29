@@ -34,7 +34,7 @@ npm run build      # 产物输出到 dist/
 npm run preview    # 预览生产构建
 ```
 
-要求 Node.js 20+。
+要求 Node.js 20+（仓库附带 `.nvmrc`，GitHub Actions 中使用 Node 22 执行类型检查与生产构建）。
 
 ## 部署到 Cloudflare Pages
 
@@ -42,7 +42,7 @@ npm run preview    # 预览生产构建
 2. 构建配置：
    - **Build command**：`npm run build`
    - **Build output directory**：`dist`
-   - **Node version**：20 或更高
+   - **Node version**：20 或更高（推荐在 Pages 环境变量中设置 `NODE_VERSION=22`）
 3. 无需环境变量、无需函数。`public/` 中的文件会原样进入产物：
 
 | 文件 | 作用 |

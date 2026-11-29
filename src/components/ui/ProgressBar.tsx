@@ -32,19 +32,3 @@ export function ProgressBar({ value = 0, indeterminate = false, className, label
     </div>
   );
 }
-
-export function StepDots({ steps, active }: { steps: number; active: number }) {
-  return (
-    <div className="flex items-center gap-1" aria-hidden="true">
-      {Array.from({ length: steps }, (_, index) => (
-        <span
-          key={index}
-          className={cn(
-            'h-1 rounded-full transition-all duration-300',
-            index < active ? 'w-4 bg-accent' : 'w-1.5 bg-line-strong',
-          )}
-        />
-      ))}
-    </div>
-  );
-}

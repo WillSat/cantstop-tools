@@ -22,12 +22,6 @@ export function usePageMeta(title: string, description?: string) {
   }, [title, description]);
 }
 
-export function useScrollToTop() {
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
-  }, []);
-}
-
 export function useWindowPaste(onFiles: (files: File[]) => void, enabled = true) {
   const handlePaste = useCallback(
     (event: ClipboardEvent) => {

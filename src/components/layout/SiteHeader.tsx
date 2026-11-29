@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTheme } from '../../hooks/useTheme';
 import { LogoMark, MoonIcon, SunIcon } from '../icons';
 
@@ -30,6 +30,7 @@ function ThemeToggle() {
 }
 
 export function SiteHeader() {
+  const { pathname } = useLocation();
   return (
     <header className="sticky top-0 z-50 border-b border-line/80 bg-paper/80 backdrop-blur-xl">
       <div className="container-page flex h-16 items-center justify-between gap-4">
@@ -65,7 +66,8 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           <Link
             to="/image-converter"
-            className="hidden h-9 items-center rounded-full border border-line-strong px-4 text-[12.5px] font-medium text-ink transition-colors hover:bg-sunken sm:inline-flex"
+            aria-current={pathname === '/image-converter' ? 'page' : undefined}
+            className="hidden h-9 items-center rounded-full border border-line-strong px-4 text-[12.5px] font-medium text-ink transition-colors hover:bg-sunken aria-[current=page]:bg-sunken sm:inline-flex"
           >
             图片转换
           </Link>
