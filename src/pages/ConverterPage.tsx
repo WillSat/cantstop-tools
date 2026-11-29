@@ -3,7 +3,6 @@ import { useImageJobs } from '../hooks/useImageJobs';
 import { usePageMeta, useWindowPaste } from '../hooks/useSiteMeta';
 import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { FileDropzone } from '../components/common/FileDropzone';
-import { MobileActionBar } from '../components/converter/MobileActionBar';
 import { QueuePanel } from '../components/converter/QueuePanel';
 import { SettingsPanel } from '../components/converter/SettingsPanel';
 
@@ -44,7 +43,7 @@ export function ConverterPage() {
   const hasJobs = queue.jobs.length > 0;
 
   return (
-    <div className="container-page pb-32 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
+    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
       <ToolPageHeader title="图片格式转换器" />
 
       <div className="mt-8 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_356px] lg:gap-6">
@@ -91,22 +90,6 @@ export function ConverterPage() {
         </aside>
       </div>
 
-      <MobileActionBar
-        count={queue.jobs.length}
-        totalBytes={queue.stats.totalBytes}
-        format={queue.format}
-        mode={queue.mode}
-        quality={queue.quality}
-        doneCount={queue.stats.doneCount}
-        needsConvertCount={queue.needsConvertCount}
-        isConverting={queue.isConverting}
-        isZipping={queue.isZipping}
-        overallProgress={queue.overallProgress}
-        runProgress={queue.runProgress}
-        onConvert={() => void queue.convertAll()}
-        onDownloadAll={() => void queue.downloadAll()}
-        onCancel={queue.cancelConversion}
-      />
     </div>
   );
 }

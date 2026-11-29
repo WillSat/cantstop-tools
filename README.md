@@ -11,6 +11,8 @@
 
 所有工具共享同一套交互：拖拽、点击或粘贴导入，明确的任务进度，明暗主题与完整响应式布局。导出时剥离 EXIF / GPS 等元数据，颜色统一到 sRGB。
 
+视觉与交互偏好记录在 [DESIGN.md](DESIGN.md)：移动端不使用吸顶 / 吸底悬浮条，主要操作留在正常文档流中；桌面端工具页使用「工作区 + 设置」两栏布局。
+
 ## 预览
 
 | 首页 | 图片格式转换器 |
@@ -91,7 +93,7 @@ WASM 编解码器按需加载，并带有内容哈希，缓存头为 `immutable`
 src/
 ├── components/
 │   ├── common/             # FileDropzone、ToolPageHeader（两个工具共用）
-│   ├── converter/          # 转换器：文件队列、导出设置、移动端操作栏
+│   ├── converter/          # 转换器：文件队列、导出设置
 │   ├── cropper/            # 裁剪器：交互画布、裁剪设置、校正预览
 │   ├── layout/             # 页头、页脚、站点布局
 │   ├── ui/                 # Button、IconButton、ProgressBar、Toast

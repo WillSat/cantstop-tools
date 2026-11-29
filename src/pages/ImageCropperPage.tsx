@@ -2,12 +2,10 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useImageCropper } from '../hooks/useImageCropper';
 import { usePageMeta, useWindowPaste } from '../hooks/useSiteMeta';
 import { FILE_ACCEPT, SOURCE_LABEL } from '../lib/formats';
-import { CROP_FORMATS, CROP_STAGE_LABEL } from '../lib/crop/presets';
 import { FileDropzone } from '../components/common/FileDropzone';
 import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { ImageStage } from '../components/cropper/ImageStage';
 import { CropSettingsPanel } from '../components/cropper/CropSettingsPanel';
-import { MobileCropBar } from '../components/cropper/MobileCropBar';
 import { Button } from '../components/ui/Button';
 import { IconButton } from '../components/ui/IconButton';
 import { ImagePlusIcon, RotateCcwIcon, SpinnerIcon } from '../components/icons';
@@ -38,17 +36,9 @@ export function ImageCropperPage() {
   useWindowPaste(handleFiles);
 
   const source = cropper.source;
-  const canExport =
-    Boolean(source) &&
-    !cropper.isExporting &&
-    cropper.outputSize.width > 0 &&
-    cropper.outputSize.height > 0 &&
-    (cropper.mode !== 'calibration' || cropper.quadValid);
-  const formatLabel = CROP_FORMATS.find((item) => item.id === cropper.format)?.label ?? 'JPG';
-  const stageLabel = cropper.exportStage ? CROP_STAGE_LABEL[cropper.exportStage] : null;
 
   return (
-    <div className="container-page pb-32 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
+    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
       <ToolPageHeader title="图片裁剪" />
 
       {!source ? (
@@ -163,15 +153,6 @@ export function ImageCropperPage() {
             </aside>
           </div>
 
-          <MobileCropBar
-            formatLabel={formatLabel}
-            outputWidth={cropper.outputSize.width}
-            outputHeight={cropper.outputSize.height}
-            isExporting={cropper.isExporting}
-            stageLabel={stageLabel}
-            disabled={!canExport}
-            onExport={() => void cropper.exportImage()}
-          />
         </>
       )}
     </div>

@@ -303,17 +303,15 @@ export function QueuePanel({
               {savings >= 0 ? '节省' : '增加'} {Math.abs(savings * 100).toFixed(0)}%
             </span>
           </div>
-          <span className="hidden lg:block">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={onDownloadAll}
-              loading={isZipping}
-              icon={<DownloadTrayIcon size={13} />}
-            >
-              下载全部 ZIP
-            </Button>
-          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={onDownloadAll}
+            loading={isZipping}
+            icon={<DownloadTrayIcon size={13} />}
+          >
+            下载全部 ZIP
+          </Button>
         </div>
       ) : null}
 
