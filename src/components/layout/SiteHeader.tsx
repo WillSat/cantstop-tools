@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useTheme } from '../../hooks/useTheme';
 import { LogoMark, MoonIcon, SunIcon } from '../icons';
 
@@ -30,8 +30,6 @@ function ThemeToggle() {
 }
 
 export function SiteHeader() {
-  const { pathname } = useLocation();
-
   return (
     <header className="relative border-b border-line/80 bg-paper lg:sticky lg:top-0 lg:z-50 lg:bg-paper/80 lg:backdrop-blur-xl">
       <div className="container-page flex h-16 items-center justify-between gap-4">
@@ -49,27 +47,9 @@ export function SiteHeader() {
         </Link>
 
         <div className="flex items-center gap-4 sm:gap-6">
-          <nav className="flex items-center gap-4 text-[13px] text-muted sm:gap-6" aria-label="主导航">
-            <Link
-              to="/image-converter"
-              aria-current={pathname === '/image-converter' ? 'page' : undefined}
-              className="transition-colors hover:text-ink aria-[current=page]:text-ink"
-            >
-              转换
-            </Link>
-            <Link
-              to="/image-cropper"
-              aria-current={pathname === '/image-cropper' ? 'page' : undefined}
-              className="transition-colors hover:text-ink aria-[current=page]:text-ink"
-            >
-              裁剪
-            </Link>
-            <Link
-              to="/encoder"
-              aria-current={pathname === '/encoder' ? 'page' : undefined}
-              className="transition-colors hover:text-ink aria-[current=page]:text-ink"
-            >
-              编码
+          <nav className="flex items-center text-[13px] text-muted" aria-label="主导航">
+            <Link to="/#tools" className="transition-colors hover:text-ink">
+              工具
             </Link>
           </nav>
           <ThemeToggle />

@@ -2,13 +2,15 @@
 
 [![CI](https://github.com/WillSat/cantstop-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/WillSat/cantstop-tools/actions/workflows/ci.yml)
 
-一组在浏览器里安静运行图像工具。没有后端、没有上传、没有账号 —— 所有解码与编码都在本机完成，适合部署到 Cloudflare Workers（Static Assets）或 Cloudflare Pages。
+一组在浏览器里安静运行的工具。没有后端、没有上传、没有账号 —— 所有处理都在本机完成，适合部署到 Cloudflare Workers（Static Assets）或 Cloudflare Pages。
 
 当前包含三个工具：
 
-- **图片格式转换器** — 读取 HEIC / HEIF、AVIF、JPEG XL、PNG、WebP、JPG，导出 JPG、PNG、WebP、AVIF、JPEG XL。有损 / 无损明确区分，支持批量、透明通道与 ZIP 打包。
-- **图片裁剪** — 固定比例、自定义比例、按像素精确裁剪，以及四点透视校正。可导出 JPG / PNG / WebP。
-- **编码与加密** — Base64 / URL / Hex 编解码，MD5 / SHA-1 / SHA-256 / SHA-512 哈希，AES-256-GCM 加解密；支持文本与图片输入。
+- **图像 · 图片格式转换器** — 读取 HEIC / HEIF、AVIF、JPEG XL、PNG、WebP、JPG，导出 JPG、PNG、WebP、AVIF、JPEG XL。有损 / 无损明确区分，支持批量、透明通道与 ZIP 打包。
+- **图像 · 图片裁剪** — 固定比例、自定义比例、按像素精确裁剪，以及四点透视校正。可导出 JPG / PNG / WebP。
+- **文本 · 编码与加密** — Base64 / URL / Hex 编解码，MD5 / SHA-1 / SHA-256 / SHA-512 哈希，AES-256-GCM 加解密；支持文本与图片输入。
+
+工具箱会继续加入其他类型的工具；顶栏只保留工具入口，具体工具以「类别 · 编号」列在首页。
 
 所有工具共享同一套交互：拖拽、点击或粘贴导入，明确的任务进度，明暗主题与完整响应式布局。导出时剥离 EXIF / GPS 等元数据，颜色统一到 sRGB。
 
@@ -46,14 +48,19 @@ npm run preview    # 预览生产构建
 
 ### Workers Static Assets（推荐）
 
-仓库根目录的 `wrangler.jsonc` 已经配置好静态资源与 SPA 回退：
+仓库根目录的 `wrangler.jsonc` 已配置一个小型 Worker 包装静态资源：
 
 ```jsonc
+"main": "./src/worker.ts",
 "assets": {
   "directory": "./dist",
-  "not_found_handling": "single-page-application"
+  "binding": "ASSETS",
+  "not_found_handling": "single-page-application",
+  "run_worker_first": true
 }
 ```
+
+Worker 负责两件事：把请求交给静态资源，以及根据请求 hostname 添加 canonical / 索引响应头。`run_worker_first` 让首页 HTML 也经过 Worker，否则静态资源会绕过 Worker 直接返回。
 
 在 Cloudflare Dashboard → **Workers & Pages** → 创建 / 导入 Git 仓库：
 
@@ -71,6 +78,15 @@ npm run build
 npx wrangler deploy --dry-run
 ```
 
+### SEO 与域名
+
+站点 canonical origin 固定为 `https://cantstop.win`，定义在 `src/lib/site.ts`。
+
+- 主域：`robots.txt` 允许抓取并指向 sitemap；已知工具页的 HTML 响应带 `X-Robots-Tag: index, follow` 与 `Link: <https://cantstop.win/...>; rel="canonical"`。页面同时输出 canonical、Open Graph 与 JSON-LD；未知路径与 404 会返回 noindex。
+- 其他 host（`*.workers.dev`、预览地址、任何二级域名，包括 `www`）：Worker 返回 `robots.txt: Disallow: /`，所有响应带 `X-Robots-Tag: noindex, nofollow, noarchive`，canonical 仍指向主域；前端也会在非主域写入 `noindex` meta 作为兜底。
+- 如果以后更换域名，需要同步修改 `src/lib/site.ts`、`index.html`、`public/robots.txt`、`public/sitemap.xml`。
+- 这套规则只对「由本 Worker 提供服务」的 host 生效；如果二级域名部署在别处，需要在该 host 自己的 `robots.txt` 或 Cloudflare 配置中禁止抓取。
+
 ### Cloudflare Pages（旧版）
 
 如果使用 Pages 而不是 Workers：
@@ -87,7 +103,7 @@ npx wrangler deploy --dry-run
 | 文件 | 作用 |
 | --- | --- |
 | `_headers` | hash 资源一年缓存 + 基础安全响应头 |
-| `robots.txt` / `site.webmanifest` | 抓取与 PWA |
+| `robots.txt` / `sitemap.xml` / `site.webmanifest` | 抓取、索引与 PWA |
 | `og.png` / 图标 | 分享卡片与图标 |
 
 WASM 编解码器按需加载，并带有内容哈希，缓存头为 `immutable`。首次使用某种格式时会下载对应的编码器（约 0.1–3.5 MB，gzip 后更小）。
@@ -97,7 +113,7 @@ WASM 编解码器按需加载，并带有内容哈希，缓存头为 `immutable`
 ```
 src/
 ├── components/
-│   ├── common/             # FileDropzone、ToolPageHeader（两个工具共用）
+│   ├── common/             # FileDropzone、ToolPageHeader（三个工具共用）
 │   ├── converter/          # 转换器：文件队列、导出设置
 │   ├── cropper/            # 裁剪器：交互画布、裁剪设置、校正预览
 │   ├── encoder/            # 编码与加密：输入、操作面板、输出
@@ -130,14 +146,18 @@ src/
 │   │   ├── decode.ts            # 统一解码（HEIC / JXL / 浏览器原生）
 │   │   └── encode.ts            # 统一编码（JPG / PNG / WebP / AVIF / JXL）
 │   ├── formats.ts               # 格式能力与默认值
+│   ├── site.ts                  # 站点 origin、canonical host、路径
 │   ├── preview.ts               # 主线程快速缩略图
 │   ├── zip.ts                   # fflate 打包
 │   └── utils.ts
+├── worker.ts                    # Cloudflare Worker：静态资源 + SEO 响应头
 ├── pages/                       # Home / Converter / Cropper / Encoder / 404
 └── styles/global.css            # 设计 tokens、字体、动效、组件原语
 
 scripts/pages-redirects.mjs      # 仅 Pages 构建使用的 SPA 回退
-wrangler.jsonc                   # Workers Static Assets 配置（SPA 回退）
+wrangler.jsonc                   # Workers 配置（Worker + Static Assets）
+public/robots.txt                # 主域允许抓取（Pages 回退）
+public/sitemap.xml               # 主域页面列表
 ```
 
 ### 转换管线

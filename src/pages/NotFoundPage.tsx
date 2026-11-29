@@ -4,7 +4,7 @@ import { buttonClasses } from '../components/ui/Button';
 import { ArrowRightIcon } from '../components/icons';
 
 export function NotFoundPage() {
-  usePageMeta('页面不存在 · Cantstop Tools');
+  usePageMeta('页面不存在 · Cantstop Tools', undefined, { noIndex: true });
 
   return (
     <div className="container-page flex min-h-[60vh] flex-col items-center justify-center py-20 text-center">

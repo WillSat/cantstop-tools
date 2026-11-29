@@ -1,9 +1,26 @@
 import { useCallback, useEffect } from 'react';
+import { canonicalUrl, isIndexableHost } from '../lib/site';
 
-export function usePageMeta(title: string, description?: string) {
+export function usePageMeta(
+  title: string,
+  description?: string,
+  options?: { noIndex?: boolean },
+) {
   useEffect(() => {
     const previousTitle = document.title;
     document.title = title;
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonical) canonical.setAttribute('href', canonicalUrl(window.location.pathname));
+    const ogUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
+    if (ogUrl) ogUrl.setAttribute('content', canonicalUrl(window.location.pathname));
+
+    const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    const previousRobots = robots?.getAttribute('content') ?? null;
+    if (robots) {
+      const noIndex = options?.noIndex || !isIndexableHost(window.location.hostname);
+      robots.setAttribute('content', noIndex ? 'noindex, nofollow' : 'index, follow');
+    }
+
     let meta: HTMLMetaElement | null = null;
     let previousDescription: string | null = null;
     if (description) {
@@ -18,8 +35,11 @@ export function usePageMeta(title: string, description?: string) {
       if (meta && previousDescription !== null) {
         meta.setAttribute('content', previousDescription);
       }
+      if (robots && previousRobots !== null) {
+        robots.setAttribute('content', previousRobots);
+      }
     };
-  }, [title, description]);
+  }, [title, description, options?.noIndex]);
 }
 
 export function useWindowPaste(onFiles: (files: File[]) => void, enabled = true) {

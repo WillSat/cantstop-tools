@@ -34,7 +34,7 @@
     "vite": "^8.4.0",
     "wrangler": "^4.169.0"
   },
-  "description": "浏览器本地图像工具：图片格式转换（HEIC / AVIF / JPEG XL / PNG / WebP / JPG），支持批量、有损与无损。",
+  "description": "浏览器本地工具箱：图片格式转换、图片裁剪、编码与加密。无需上传，所有处理都在本地完成。",
   "engines": {
     "node": ">=20"
   }

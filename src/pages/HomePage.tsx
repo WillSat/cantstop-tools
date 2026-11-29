@@ -12,31 +12,25 @@ function SpecimenCard() {
       >
         <img
           src="/images/specimen.webp"
-          alt="图像处理样例：暖色背景上的抽象几何构图"
+          alt="暖色背景上的抽象几何构图"
           className="h-full w-full object-cover"
           width={1200}
           height={1500}
           fetchPriority="high"
         />
-        <div className="absolute left-4 top-4 rounded-full border border-white/25 bg-ink/45 px-2.5 py-1 font-mono text-[10px] tracking-[0.04em] text-white backdrop-blur-md">
-          kyoto-023.heic
+        <div className="absolute left-4 top-4 rounded-full border border-white/25 bg-ink/45 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-white backdrop-blur-md">
+          Local
         </div>
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 via-black/25 to-transparent px-5 pb-5 pt-20">
           <div className="flex items-end justify-between gap-4 text-white">
             <div>
               <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/65">
-                HEIC → AVIF
+                Browser-native tools
               </div>
-              <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <span className="text-[17px] tabular-nums text-white/60 line-through decoration-white/30">
-                  12.4 MB
-                </span>
-                <ArrowRightIcon size={13} className="translate-y-px text-white/50" />
-                <span className="text-[19px] font-medium tabular-nums">2.1 MB</span>
-              </div>
+              <div className="mt-1.5 text-[19px] font-medium">无需上传，无需安装。</div>
             </div>
-            <span className="rounded-full bg-white/15 px-2.5 py-1 font-mono text-[11px] tabular-nums backdrop-blur-md">
-              −83%
+            <span className="rounded-full bg-white/15 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.06em] backdrop-blur-md">
+              100% local
             </span>
           </div>
         </div>
@@ -50,20 +44,20 @@ function Hero() {
     <section className="relative overflow-hidden">
       <div className="container-page grid items-center gap-14 pb-16 pt-12 sm:pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:pb-20 lg:pt-24">
         <div className="max-w-[560px]">
-          <span className="eyebrow animate-rise">浏览器本地图像工具</span>
+          <span className="eyebrow animate-rise">浏览器本地工具箱</span>
           <h1
             className="display mt-6 text-[clamp(2.55rem,7vw,4.4rem)] text-ink animate-rise"
             style={{ animationDelay: '60ms' }}
           >
-            把图像处理，
+            把工具，
             <br />
-            留在设备上。
+            留在浏览器里。
           </h1>
           <p
             className="mt-6 max-w-[420px] text-[14.5px] leading-[1.9] text-muted animate-rise"
             style={{ animationDelay: '120ms' }}
           >
-            无需上传，所有处理都在浏览器里完成。
+            无需上传，也无需安装。所有处理都在浏览器里完成。
           </p>
         </div>
         <SpecimenCard />
@@ -75,6 +69,7 @@ function Hero() {
 const tools = [
   {
     index: '01',
+    category: '图像',
     to: '/image-converter',
     title: '图片格式转换器',
     description: '在 HEIC、AVIF、JXL、PNG、WebP 与 JPG 之间批量转换。',
@@ -82,6 +77,7 @@ const tools = [
   },
   {
     index: '02',
+    category: '图像',
     to: '/image-cropper',
     title: '图片裁剪',
     description: '校正透视，或裁成想要的尺寸。',
@@ -89,6 +85,7 @@ const tools = [
   },
   {
     index: '03',
+    category: '文本',
     to: '/encoder',
     title: '编码与加密',
     description: 'Base64、哈希与 AES 加解密。',
@@ -113,7 +110,7 @@ function ToolsSection() {
               )}
             >
               <div className="flex items-center justify-between">
-                <span className="mono-label">{tool.index}</span>
+                <span className="mono-label">{tool.category} · {tool.index}</span>
                 <ArrowRightIcon
                   size={16}
                   className="text-faint transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-ink"
@@ -145,8 +142,8 @@ function ToolsSection() {
 
 export function HomePage() {
   usePageMeta(
-    'Cantstop Tools · 浏览器本地图像工具',
-    '浏览器本地图像与文本工具：格式转换、图片裁剪，以及 Base64 / 哈希 / AES 编码加密。文件从不离开你的设备。',
+    'Cantstop Tools · 浏览器本地工具箱',
+    '浏览器本地工具箱：图片格式转换、图片裁剪、编码与加密。无需上传，所有处理都在本地完成。',
   );
 
   return (

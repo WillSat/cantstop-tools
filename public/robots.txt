@@ -1,2 +1,9 @@
+# robots.txt is host-scoped: this file only applies to the host serving it.
+# The canonical site is https://cantstop.win/.
+# Every other host (previews, subdomains) is served with an X-Robots-Tag
+# noindex header by the Worker in src/worker.ts.
+
 User-agent: *
 Allow: /
+
+Sitemap: https://cantstop.win/sitemap.xml
