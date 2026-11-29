@@ -49,7 +49,7 @@ export function SiteHeader() {
         </Link>
 
         <div className="flex items-center gap-4 sm:gap-6">
-          <nav className="flex items-center gap-4 text-[13px] text-muted sm:gap-7" aria-label="主导航">
+          <nav className="flex items-center gap-4 text-[13px] text-muted sm:gap-6" aria-label="主导航">
             <Link
               to="/image-converter"
               aria-current={pathname === '/image-converter' ? 'page' : undefined}
@@ -57,8 +57,12 @@ export function SiteHeader() {
             >
               转换器
             </Link>
-            <Link to="/#formats" className="hidden transition-colors hover:text-ink sm:inline">
-              支持格式
+            <Link
+              to="/image-cropper"
+              aria-current={pathname === '/image-cropper' ? 'page' : undefined}
+              className="transition-colors hover:text-ink aria-[current=page]:text-ink"
+            >
+              裁剪
             </Link>
           </nav>
           <ThemeToggle />

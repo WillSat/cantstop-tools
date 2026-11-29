@@ -1,16 +1,17 @@
 import { Link } from 'react-router-dom';
-import { ArrowRightIcon, CheckIcon } from '../components/icons';
-import { buttonClasses } from '../components/ui/Button';
-import { FORMAT_SUPPORT_ROWS } from '../lib/formats';
+import { ArrowRightIcon } from '../components/icons';
 import { usePageMeta } from '../hooks/useSiteMeta';
 
 function SpecimenCard() {
   return (
     <div className="relative mx-auto w-full max-w-[420px]">
-      <div className="animate-rise relative aspect-[4/5] overflow-hidden rounded-[26px] border border-line bg-sunken shadow-float" style={{ animationDelay: '140ms' }}>
+      <div
+        className="animate-rise relative aspect-[4/5] overflow-hidden rounded-[26px] border border-line bg-sunken shadow-float"
+        style={{ animationDelay: '140ms' }}
+      >
         <img
           src="/images/specimen.webp"
-          alt="转换样例：暖色背景上的抽象几何构图"
+          alt="图像处理样例：暖色背景上的抽象几何构图"
           className="h-full w-full object-cover"
           width={1200}
           height={1500}
@@ -46,10 +47,9 @@ function SpecimenCard() {
 function Hero() {
   return (
     <section className="relative overflow-hidden">
-      <div className="container-page grid items-center gap-14 pb-16 pt-12 sm:pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:pb-24 lg:pt-24">
+      <div className="container-page grid items-center gap-14 pb-16 pt-12 sm:pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:pb-20 lg:pt-24">
         <div className="max-w-[560px]">
-          <span className="eyebrow animate-rise">图片格式转换器</span>
-
+          <span className="eyebrow animate-rise">浏览器本地图像工具</span>
           <h1
             className="display mt-6 text-[clamp(2.55rem,7vw,4.4rem)] text-ink animate-rise"
             style={{ animationDelay: '60ms' }}
@@ -58,130 +58,74 @@ function Hero() {
             <br />
             留在设备上。
           </h1>
-
-          <p className="mt-6 max-w-[420px] text-[14.5px] leading-[1.9] text-muted animate-rise" style={{ animationDelay: '120ms' }}>
-            无需上传，所有转换都在浏览器里完成。
+          <p
+            className="mt-6 max-w-[420px] text-[14.5px] leading-[1.9] text-muted animate-rise"
+            style={{ animationDelay: '120ms' }}
+          >
+            无需上传，所有处理都在浏览器里完成。
           </p>
-
-          <div className="mt-9 animate-rise" style={{ animationDelay: '180ms' }}>
-            <Link to="/image-converter" className={buttonClasses({ size: 'lg' })}>
-              开始转换
-              <ArrowRightIcon size={16} />
-            </Link>
-          </div>
         </div>
-
         <SpecimenCard />
       </div>
     </section>
   );
 }
 
-function Check() {
-  return (
-    <span className="inline-flex size-5 items-center justify-center rounded-full bg-accent-soft text-accent">
-      <CheckIcon size={11} />
-    </span>
-  );
-}
+const tools = [
+  {
+    index: '01',
+    to: '/image-converter',
+    title: '图片格式转换器',
+    description: '在 HEIC、AVIF、JXL、PNG、WebP 与 JPG 之间批量转换。',
+    tags: ['批量', '有损 / 无损', '透明通道'],
+  },
+  {
+    index: '02',
+    to: '/image-cropper',
+    title: '图片裁剪',
+    description: '校正透视，或裁成想要的尺寸。',
+    tags: ['比例', '像素', '校准'],
+  },
+];
 
-function SupportMark({ value, label }: { value: boolean; label: string }) {
+function ToolsSection() {
   return (
-    <span className="inline-flex items-center justify-center" title={label}>
-      <span className="sr-only">{label}</span>
-      {value ? <Check /> : <span className="inline-block h-px w-3 bg-line-strong" aria-hidden="true" />}
-    </span>
-  );
-}
-
-function MobileSupportFlag({ on, label }: { on: boolean; label: string }) {
-  if (!on) return null;
-  return (
-    <span className="rounded-full border border-accent/20 bg-accent-soft px-2 py-0.5 text-[9.5px] text-accent">
-      {label}
-    </span>
-  );
-}
-
-function FormatsSection() {
-  return (
-    <section id="formats" className="scroll-mt-24 border-t border-line">
+    <section id="tools" className="scroll-mt-24 border-t border-line">
       <div className="container-page py-14 lg:py-20">
-        <h2 className="display text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink">支持格式</h2>
+        <h2 className="display text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink">工具</h2>
 
-        <div className="mt-8 overflow-hidden rounded-2xl border border-line bg-surface shadow-panel">
-          <div className="hidden sm:block">
-            <table className="w-full border-collapse text-left">
-              <thead>
-                <tr className="border-b border-line text-[11px] text-faint">
-                  <th scope="col" className="px-5 py-3.5 font-normal">
-                    格式
-                  </th>
-                  <th scope="col" className="px-4 py-3.5 text-center font-normal">
-                    读取
-                  </th>
-                  <th scope="col" className="px-4 py-3.5 text-center font-normal">
-                    有损导出
-                  </th>
-                  <th scope="col" className="px-4 py-3.5 text-center font-normal">
-                    无损导出
-                  </th>
-                  <th scope="col" className="px-4 py-3.5 text-center font-normal">
-                    透明
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {FORMAT_SUPPORT_ROWS.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="border-b border-line/70 transition-colors last:border-b-0 hover:bg-sunken/50"
-                  >
-                    <th scope="row" className="px-5 py-4 text-left">
-                      <div className="flex items-baseline gap-2.5">
-                        <span className="font-mono text-[12px] tracking-[0.04em] text-ink">
-                          {row.label}
-                        </span>
-                        {row.note ? <span className="text-[10.5px] text-faint">{row.note}</span> : null}
-                      </div>
-                    </th>
-                    <td className="px-4 py-4 text-center">
-                      <SupportMark value={row.read} label={row.read ? '支持读取' : '不支持读取'} />
-                    </td>
-                    <td className="px-4 py-4 text-center">
-                      <SupportMark value={row.lossy} label={row.lossy ? '支持有损导出' : '不支持有损导出'} />
-                    </td>
-                    <td className="px-4 py-4 text-center">
-                      <SupportMark
-                        value={row.lossless}
-                        label={row.lossless ? '支持无损导出' : '不支持无损导出'}
-                      />
-                    </td>
-                    <td className="px-4 py-4 text-center">
-                      <SupportMark value={row.alpha} label={row.alpha ? '支持透明通道' : '不支持透明通道'} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <ul className="divide-y divide-line sm:hidden">
-            {FORMAT_SUPPORT_ROWS.map((row) => (
-              <li key={row.id} className="flex items-center justify-between gap-3 px-4 py-3.5">
-                <div className="flex items-baseline gap-2">
-                  <span className="font-mono text-[12px] tracking-[0.04em] text-ink">{row.label}</span>
-                  {row.note ? <span className="text-[10px] text-faint">{row.note}</span> : null}
+        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          {tools.map((tool) => (
+            <Link
+              key={tool.to}
+              to={tool.to}
+              className="group flex flex-col justify-between rounded-[24px] border border-line bg-surface p-6 shadow-panel transition-colors duration-300 hover:border-line-strong lg:p-7"
+            >
+              <div className="flex items-center justify-between">
+                <span className="mono-label">{tool.index}</span>
+                <ArrowRightIcon
+                  size={16}
+                  className="text-faint transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-ink"
+                />
+              </div>
+              <div className="mt-10">
+                <h3 className="text-[21px] font-medium tracking-[-0.03em] text-ink">
+                  {tool.title}
+                </h3>
+                <p className="mt-2 text-[12.5px] leading-relaxed text-muted">{tool.description}</p>
+                <div className="mt-5 flex flex-wrap gap-1.5">
+                  {tool.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full border border-line bg-raised px-2 py-0.5 font-mono text-[9.5px] tracking-[0.03em] text-muted"
+                    >
+                      {tag}
+                    </span>
+                  ))}
                 </div>
-                <div className="flex flex-wrap justify-end gap-1">
-                  <MobileSupportFlag on={row.read} label="读取" />
-                  <MobileSupportFlag on={row.lossy} label="有损" />
-                  <MobileSupportFlag on={row.lossless} label="无损" />
-                  <MobileSupportFlag on={row.alpha} label="透明" />
-                </div>
-              </li>
-            ))}
-          </ul>
+              </div>
+            </Link>
+          ))}
         </div>
       </div>
     </section>
@@ -191,13 +135,13 @@ function FormatsSection() {
 export function HomePage() {
   usePageMeta(
     'Cantstop Tools · 浏览器本地图像工具',
-    '在浏览器里完成图像格式转换：HEIC、AVIF、JPEG XL、PNG、WebP 与 JPG。支持批量、有损与无损，文件从不离开你的设备。',
+    '在浏览器里完成图像格式转换与裁剪：HEIC、AVIF、JPEG XL、PNG、WebP 与 JPG。支持批量、有损与无损、比例裁剪与透视校正，文件从不离开你的设备。',
   );
 
   return (
     <>
       <Hero />
-      <FormatsSection />
+      <ToolsSection />
     </>
   );
 }

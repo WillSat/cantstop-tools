@@ -150,33 +150,6 @@ export function supportsMode(format: OutputFormat, mode: Mode): boolean {
   return OUTPUT_FORMAT_MAP[format].modes.includes(mode);
 }
 
-export interface FormatSupportRow {
-  id: string;
-  label: string;
-  read: boolean;
-  lossy: boolean;
-  lossless: boolean;
-  alpha: boolean;
-  note?: string;
-}
-
-export const FORMAT_SUPPORT_ROWS: FormatSupportRow[] = [
-  {
-    id: 'heic',
-    label: 'HEIC / HEIF',
-    read: true,
-    lossy: false,
-    lossless: false,
-    alpha: true,
-    note: '仅支持读取',
-  },
-  { id: 'avif', label: 'AVIF', read: true, lossy: true, lossless: true, alpha: true },
-  { id: 'jxl', label: 'JPEG XL', read: true, lossy: true, lossless: true, alpha: true },
-  { id: 'png', label: 'PNG', read: true, lossy: false, lossless: true, alpha: true },
-  { id: 'webp', label: 'WebP', read: true, lossy: true, lossless: true, alpha: true },
-  { id: 'jpg', label: 'JPG', read: true, lossy: true, lossless: false, alpha: false },
-];
-
 export const MODE_META: Record<Mode, { label: string; en: string; description: string }> = {
   lossy: {
     label: '有损',

@@ -1,9 +1,8 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { useImageJobs } from '../hooks/useImageJobs';
 import { usePageMeta, useWindowPaste } from '../hooks/useSiteMeta';
-import { ArrowLeftIcon } from '../components/icons';
-import { FileDropzone } from '../components/converter/FileDropzone';
+import { ToolPageHeader } from '../components/common/ToolPageHeader';
+import { FileDropzone } from '../components/common/FileDropzone';
 import { MobileActionBar } from '../components/converter/MobileActionBar';
 import { QueuePanel } from '../components/converter/QueuePanel';
 import { SettingsPanel } from '../components/converter/SettingsPanel';
@@ -46,15 +45,7 @@ export function ConverterPage() {
 
   return (
     <div className="container-page pb-32 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <Link
-        to="/"
-        className="inline-flex items-center gap-1.5 text-[11px] text-faint transition-colors hover:text-ink"
-      >
-        <ArrowLeftIcon size={12} />
-        返回首页
-      </Link>
-
-      <h1 className="display mt-4 text-[clamp(2rem,4.6vw,2.9rem)] text-ink">图片格式转换器</h1>
+      <ToolPageHeader title="图片格式转换器" />
 
       <div className="mt-8 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_356px] lg:gap-6">
         <div className="min-w-0 space-y-3">

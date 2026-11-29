@@ -3,6 +3,7 @@ import { SiteLayout } from './components/layout/SiteLayout';
 import { ToastProvider } from './components/ui/Toast';
 import { HomePage } from './pages/HomePage';
 import { ConverterPage } from './pages/ConverterPage';
+import { ImageCropperPage } from './pages/ImageCropperPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export function App() {
@@ -13,6 +14,7 @@ export function App() {
           <Route element={<SiteLayout />}>
             <Route index element={<HomePage />} />
             <Route path="image-converter" element={<ConverterPage />} />
+            <Route path="image-cropper" element={<ImageCropperPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

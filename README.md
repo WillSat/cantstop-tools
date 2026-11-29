@@ -4,25 +4,20 @@
 
 一组在浏览器里安静运行图像工具。没有后端、没有上传、没有账号 —— 所有解码与编码都在本机完成，适合部署到 Cloudflare Workers（Static Assets）或 Cloudflare Pages。
 
-当前包含第一个工具：**图片格式转换器**。
+当前包含两个工具：
 
-- 读取：HEIC / HEIF、AVIF、JPEG XL、PNG、WebP、JPG
-- 导出：JPG、PNG、WebP、AVIF、JPEG XL
-- 有损 / 无损明确区分；WebP、AVIF、JXL 同时支持两种模式
-- 批量选择、拖拽、粘贴，统一进度，逐张下载或 ZIP 打包
-- 保留透明通道（JPG 可指定填充背景色）
-- 导出时剥离 EXIF / GPS 等元数据，颜色统一到 sRGB
-- 浅色 / 深色主题、完整响应式布局
+- **图片格式转换器** — 读取 HEIC / HEIF、AVIF、JPEG XL、PNG、WebP、JPG，导出 JPG、PNG、WebP、AVIF、JPEG XL。有损 / 无损明确区分，支持批量、透明通道与 ZIP 打包。
+- **图片裁剪** — 固定比例、自定义比例、按像素精确裁剪，以及四点透视校正。可导出 JPG / PNG / WebP。
+
+所有工具共享同一套交互：拖拽、点击或粘贴导入，明确的任务进度，明暗主题与完整响应式布局。导出时剥离 EXIF / GPS 等元数据，颜色统一到 sRGB。
 
 ## 预览
 
 | 首页 | 图片格式转换器 |
 | --- | --- |
 | ![首页](docs/screenshots/home.jpg) | ![图片格式转换器](docs/screenshots/converter.jpg) |
-
-<p align="center">
-  <img src="docs/screenshots/mobile.jpg" width="320" alt="移动端转换器界面" />
-</p>
+| **图片裁剪** | **移动端** |
+| ![图片裁剪](docs/screenshots/cropper.jpg) | ![移动端图片裁剪](docs/screenshots/mobile.jpg) |
 
 ---
 
@@ -95,28 +90,40 @@ WASM 编解码器按需加载，并带有内容哈希，缓存头为 `immutable`
 ```
 src/
 ├── components/
-│   ├── converter/          # 工具页专属：文件选择、队列、设置、移动端操作栏
-│   ├── layout/             # 站点框架：页头、页脚、布局
-│   ├── ui/                 # 设计系统基础件：Button、ProgressBar、Toast
+│   ├── common/             # FileDropzone、ToolPageHeader（两个工具共用）
+│   ├── converter/          # 转换器：文件队列、导出设置、移动端操作栏
+│   ├── cropper/            # 裁剪器：交互画布、裁剪设置、校正预览
+│   ├── layout/             # 页头、页脚、站点布局
+│   ├── ui/                 # Button、IconButton、ProgressBar、Toast
 │   └── icons.tsx
 ├── hooks/
-│   ├── useImageJobs.ts     # 任务队列状态机（探测 → 转换 → 结果）
+│   ├── useImageJobs.ts     # 转换任务状态机（探测 → 转换 → 结果）
+│   ├── useImageCropper.ts  # 裁剪状态、比例/像素/校准模式与导出
 │   ├── useTheme.ts
 │   └── useSiteMeta.ts
 ├── lib/
 │   ├── conversion/
-│   │   ├── converter.worker.ts  # 解码 / 编码管线（WASM，按需 import）
+│   │   ├── converter.worker.ts  # 转换任务：解码 → 编码
 │   │   ├── client.ts            # Worker 池 + 优先级队列
 │   │   └── protocol.ts
-│   ├── formats.ts          # 格式能力矩阵与文案
-│   ├── preview.ts          # 主线程快速缩略图
-│   ├── zip.ts              # fflate 打包
+│   ├── crop/
+│   │   ├── worker.ts            # 高分辨率裁剪 / 透视采样 / 编码
+│   │   ├── client.ts            # 裁剪 Worker 客户端
+│   │   ├── geometry.ts          # 比例拟合、四边形校验、单应变换、双线性采样
+│   │   ├── presets.ts           # 比例预设、导出格式
+│   │   └── protocol.ts
+│   ├── image/
+│   │   ├── decode.ts            # 统一解码（HEIC / JXL / 浏览器原生）
+│   │   └── encode.ts            # 统一编码（JPG / PNG / WebP / AVIF / JXL）
+│   ├── formats.ts               # 格式能力与默认值
+│   ├── preview.ts               # 主线程快速缩略图
+│   ├── zip.ts                   # fflate 打包
 │   └── utils.ts
-├── pages/                  # Home / Converter / 404
-└── styles/global.css       # 设计 tokens、字体、动效、组件原语
+├── pages/                       # Home / Converter / Cropper / 404
+└── styles/global.css            # 设计 tokens、字体、动效、组件原语
 
-scripts/pages-redirects.mjs # 仅 Pages 构建使用的 SPA 回退
-wrangler.jsonc              # Workers Static Assets 配置（SPA 回退）
+scripts/pages-redirects.mjs      # 仅 Pages 构建使用的 SPA 回退
+wrangler.jsonc                   # Workers Static Assets 配置（SPA 回退）
 ```
 
 ### 转换管线
@@ -137,6 +144,13 @@ wrangler.jsonc              # Workers Static Assets 配置（SPA 回退）
 | JPEG XL 编 / 解 | `@jsquash/jxl`（libjxl） |
 | HEIC / HEIF 解码 | `libheif-js`（libheif + libde265） |
 
+### 裁剪管线
+
+1. **预览**：Worker 解码一次原图，缓存完整像素，并返回最长边 1800px 的 WebP 预览。HEIC / JXL 与普通格式走同一套解码逻辑。
+2. **交互**：裁剪框与四角坐标都以归一化值保存；比例模式、像素模式锁定宽高比，校准模式自由拖动四个角。全程无网络请求。
+3. **导出**：普通裁剪通过 Canvas 从原始像素重新采样到目标尺寸；透视校正使用单应变换 + 双线性采样把四边形拉直。随后选择 JPG / PNG / WebP 编码并自动下载。
+4. **输出尺寸**：比例模式等于裁剪区域原始像素；像素模式严格等于输入数值；校准模式根据四边形边长自动计算。
+
 ### 格式能力
 
 | 格式 | 读取 | 有损导出 | 无损导出 | 透明通道 |
@@ -153,6 +167,8 @@ wrangler.jsonc              # Workers Static Assets 配置（SPA 回退）
 - **不能导出 HEIF / HEIC**：浏览器中没有可用的 HEVC 编码器。界面会明确标注「仅支持读取」，并建议使用 AVIF 作为同一 HEIF 容器的现代替代。
 - **元数据不保留**：解码后仅保留像素，因此 EXIF、GPS、相机信息与 ICC 配置都会丢失；颜色统一到 sRGB。
 - **动图**：GIF / 动态 WebP / 动态 HEIF 不在支持范围内。
+- **裁剪为单张**：裁剪工具一次处理一张图片；需要批量尺寸调整时，适合后续单独的工具。
+- **透视校正**：采样使用双线性插值，输出是重采样后的像素；校准模式不提供旋转 / 翻转。
 - **尺寸上限**：没有硬性限制，但超大图片会受浏览器内存约束；失败时会在对应文件行给出说明。
 - **兼容性**：需要较新的浏览器（支持 WebAssembly、OffscreenCanvas 与 module worker）。Chrome / Edge 109+、Safari 16.4+、Firefox 115+ 为推荐基线。
 

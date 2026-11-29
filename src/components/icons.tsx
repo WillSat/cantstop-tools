@@ -153,6 +153,12 @@ export const ImageIcon = (props: IconProps) => (
   </Icon>
 );
 
+export const RotateCcwIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M4.5 9.5A8 8 0 1 1 4 14M4.5 4.5v5h5" />
+  </Icon>
+);
+
 export const SpinnerIcon = (props: IconProps) => (
   <Icon {...props} className={`animate-spin-slow ${props.className ?? ''}`}>
     <path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5" />

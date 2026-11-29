@@ -13,8 +13,8 @@ export function SiteFooter() {
           <Link to="/image-converter" className="transition-colors hover:text-ink">
             图片转换器
           </Link>
-          <Link to="/#formats" className="transition-colors hover:text-ink">
-            支持格式
+          <Link to="/image-cropper" className="transition-colors hover:text-ink">
+            图片裁剪
           </Link>
           <a
             href="https://github.com/WillSat/cantstop-tools"
