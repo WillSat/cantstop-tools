@@ -197,17 +197,17 @@ export function SpectrogramSettings({
                 aria-label="峰值保持"
                 onClick={() => onChange({ maxHold: !settings.maxHold })}
                 className={cn(
-                  'relative h-5 w-9 rounded-full border transition-colors',
+                  'relative h-5 w-9 rounded-full ring-1 ring-inset transition-colors',
                   settings.maxHold
-                    ? 'border-[#b34a52]/45 bg-[#b34a52]/55'
-                    : 'border-white/10 bg-white/10',
+                    ? 'bg-[#b34a52]/55 ring-[#b34a52]/45'
+                    : 'bg-white/10 ring-white/10',
                 )}
               >
                 <span
-                  className={cn(
-                    'absolute left-0.5 top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform',
-                    settings.maxHold ? 'translate-x-4' : 'translate-x-0',
-                  )}
+                  className="absolute left-[3px] top-1/2 size-3.5 rounded-full bg-white shadow-sm transition-transform"
+                  style={{
+                    transform: `translate(${settings.maxHold ? 16 : 0}px, -50%)`,
+                  }}
                 />
               </button>
               <span className="font-mono text-[9px] text-white/30">

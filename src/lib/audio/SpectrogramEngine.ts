@@ -714,10 +714,15 @@ export class SpectrogramEngine {
   }
 
   private drawSpectrum(ctx: CanvasRenderingContext2D): void {
-    const drawLine = (values: Float32Array | null, color: string, width: number) => {
-      if (!values || values.length === 0) return;
+    const tracePath = (
+      values: Float32Array | null,
+    ): { firstX: number; lastX: number } | null => {
+      if (!values || values.length === 0) return null;
       ctx.beginPath();
       let started = false;
+      let firstX = 0;
+      let lastX = 0;
+      let hasPoint = false;
       for (let x = 0; x < this.specBins.length; x += 1) {
         const db = sampleSpectrum(values, this.specBins, x);
         if (!Number.isFinite(db)) {
@@ -728,19 +733,69 @@ export class SpectrogramEngine {
         const py = this.dbY(db);
         if (!started) {
           ctx.moveTo(px, py);
+          if (!hasPoint) firstX = px;
           started = true;
+          hasPoint = true;
         } else {
           ctx.lineTo(px, py);
         }
+        lastX = px;
       }
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
-      ctx.lineJoin = 'round';
-      ctx.stroke();
+      return hasPoint ? { firstX, lastX } : null;
     };
 
-    if (this.settings.maxHold) drawLine(this.maxHold, 'rgba(186,62,73,0.9)', 1.1);
-    drawLine(this.data, '#ffd166', 1.6);
+    // Soft vertical veil under the live trace. This makes the curve sit in the
+    // plot instead of looking like a hard, floating stroke.
+    const area = tracePath(this.data);
+    if (area) {
+      const fill = ctx.createLinearGradient(
+        0,
+        this.spectrumTop,
+        0,
+        this.spectrumTop + this.spectrumH,
+      );
+      fill.addColorStop(0, 'rgba(255, 209, 102, 0.16)');
+      fill.addColorStop(0.55, 'rgba(255, 209, 102, 0.045)');
+      fill.addColorStop(1, 'rgba(255, 209, 102, 0)');
+      ctx.lineTo(area.lastX, this.spectrumTop + this.spectrumH);
+      ctx.lineTo(area.firstX, this.spectrumTop + this.spectrumH);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+
+    const edgeFade = (center: string, edge: string) => {
+      const gradient = ctx.createLinearGradient(
+        this.plotX,
+        0,
+        this.plotX + this.plotW,
+        0,
+      );
+      gradient.addColorStop(0, edge);
+      gradient.addColorStop(0.045, center);
+      gradient.addColorStop(0.955, center);
+      gradient.addColorStop(1, edge);
+      return gradient;
+    };
+
+    if (this.settings.maxHold) {
+      tracePath(this.maxHold);
+      ctx.strokeStyle = edgeFade('rgba(186, 62, 73, 0.9)', 'rgba(186, 62, 73, 0.25)');
+      ctx.lineWidth = 1.1;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+
+    if (tracePath(this.data)) {
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.11)';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.strokeStyle = edgeFade('#ffd166', 'rgba(255, 209, 102, 0.28)');
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
   }
 
   private drawPeaks(ctx: CanvasRenderingContext2D): void {
