@@ -19,6 +19,9 @@ export function SiteFooter() {
           <Link to="/encoder" className="transition-colors hover:text-ink">
             编码与加密
           </Link>
+          <Link to="/timestamp" className="transition-colors hover:text-ink">
+            时间戳转换
+          </Link>
           <a
             href="https://github.com/WillSat/cantstop-tools"
             target="_blank"

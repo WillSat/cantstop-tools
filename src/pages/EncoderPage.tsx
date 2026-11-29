@@ -7,22 +7,7 @@ import { InputCard } from '../components/encoder/InputCard';
 import { OperationPanel } from '../components/encoder/OperationPanel';
 import { OutputCard } from '../components/encoder/OutputCard';
 import { triggerDownload } from '../lib/utils';
-
-function copyWithFallback(text: string): boolean {
-  try {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand('copy');
-    area.remove();
-    return ok;
-  } catch {
-    return false;
-  }
-}
+import { copyText } from '../lib/clipboard';
 
 export function EncoderPage() {
   const encoder = useEncoder();
@@ -57,13 +42,8 @@ export function EncoderPage() {
 
   const copyResult = async () => {
     if (encoder.result?.kind !== 'text') return;
-    try {
-      await navigator.clipboard.writeText(encoder.result.text);
-      toast.push('已复制', 'success');
-    } catch {
-      if (copyWithFallback(encoder.result.text)) toast.push('已复制', 'success');
-      else toast.push('复制失败，请手动选择文本', 'error');
-    }
+    const ok = await copyText(encoder.result.text);
+    toast.push(ok ? '已复制' : '复制失败，请手动选择文本', ok ? 'success' : 'error');
   };
 
   const downloadResult = () => {

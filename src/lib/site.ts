@@ -3,7 +3,13 @@ export const INDEXABLE_HOST = 'cantstop.win';
 export const SITE_NAME = 'Cantstop Tools';
 
 /** Add tool routes here so search engines can index them. */
-export const INDEXABLE_PATHS = ['/', '/image-converter', '/image-cropper', '/encoder'] as const;
+export const INDEXABLE_PATHS = [
+  '/',
+  '/image-converter',
+  '/image-cropper',
+  '/encoder',
+  '/timestamp',
+] as const;
 
 export function canonicalPath(pathname: string): string {
   if (!pathname || pathname === '/') return '/';

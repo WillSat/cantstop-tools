@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { ArrowRightIcon } from '../components/icons';
-import { cn } from '../lib/utils';
 import { usePageMeta } from '../hooks/useSiteMeta';
 
 function SpecimenCard() {
@@ -24,12 +23,12 @@ function SpecimenCard() {
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 via-black/25 to-transparent px-5 pb-5 pt-20">
           <div className="flex items-end justify-between gap-4 text-white">
             <div>
-              <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/65">
+              <div className="hidden font-mono text-[10px] uppercase tracking-[0.14em] text-white/65 sm:block">
                 Browser-native tools
               </div>
-              <div className="mt-1.5 text-[19px] font-medium">无需上传，无需安装。</div>
+              <div className="mt-1.5 text-[17px] font-medium sm:text-[19px]">无需上传，无需安装。</div>
             </div>
-            <span className="rounded-full bg-white/15 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.06em] backdrop-blur-md">
+            <span className="hidden shrink-0 rounded-full bg-white/15 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.06em] backdrop-blur-md sm:inline-flex">
               100% local
             </span>
           </div>
@@ -66,30 +65,44 @@ function Hero() {
   );
 }
 
-const tools = [
+const toolGroups = [
   {
-    index: '01',
     category: '图像',
-    to: '/image-converter',
-    title: '图片格式转换器',
-    description: '在 HEIC、AVIF、JXL、PNG、WebP 与 JPG 之间批量转换。',
-    tags: ['批量', '有损 / 无损', '透明通道'],
+    tools: [
+      {
+        index: '01',
+        to: '/image-converter',
+        title: '图片格式转换器',
+        description: '在 HEIC、AVIF、JXL、PNG、WebP 与 JPG 之间批量转换。',
+        tags: ['批量', '有损 / 无损', '透明通道'],
+      },
+      {
+        index: '02',
+        to: '/image-cropper',
+        title: '图片裁剪',
+        description: '校正透视，或裁成想要的尺寸。',
+        tags: ['比例', '像素', '校准'],
+      },
+    ],
   },
   {
-    index: '02',
-    category: '图像',
-    to: '/image-cropper',
-    title: '图片裁剪',
-    description: '校正透视，或裁成想要的尺寸。',
-    tags: ['比例', '像素', '校准'],
-  },
-  {
-    index: '03',
-    category: '文本',
-    to: '/encoder',
-    title: '编码与加密',
-    description: 'Base64、哈希与 AES 加解密。',
-    tags: ['Base64', '哈希', 'AES'],
+    category: '文本与时间',
+    tools: [
+      {
+        index: '03',
+        to: '/encoder',
+        title: '编码与加密',
+        description: 'Base64、哈希与 AES 加解密。',
+        tags: ['Base64', '哈希', 'AES'],
+      },
+      {
+        index: '04',
+        to: '/timestamp',
+        title: '时间戳转换',
+        description: 'Unix 时间戳与标准日期格式互转。',
+        tags: ['秒 / 毫秒', 'ISO 8601', '本地时间'],
+      },
+    ],
   },
 ];
 
@@ -99,40 +112,51 @@ function ToolsSection() {
       <div className="container-page py-14 lg:py-20">
         <h2 className="display text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink">工具</h2>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {tools.map((tool, index) => (
-            <Link
-              key={tool.to}
-              to={tool.to}
-              className={cn(
-                'group flex flex-col justify-between rounded-[24px] border border-line bg-surface p-6 shadow-panel transition-colors duration-300 hover:border-line-strong lg:p-7',
-                index === tools.length - 1 && 'sm:col-span-2 lg:col-span-1',
-              )}
-            >
-              <div className="flex items-center justify-between">
-                <span className="mono-label">{tool.category} · {tool.index}</span>
-                <ArrowRightIcon
-                  size={16}
-                  className="text-faint transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-ink"
-                />
-              </div>
-              <div className="mt-10">
-                <h3 className="text-[21px] font-medium tracking-[-0.03em] text-ink">
-                  {tool.title}
+        <div className="mt-8 grid gap-8 lg:grid-cols-2 lg:gap-x-8">
+          {toolGroups.map((group) => (
+            <section key={group.category}>
+              <div className="flex items-baseline justify-between border-b border-line pb-3">
+                <h3 className="text-[14px] font-medium tracking-[-0.01em] text-ink">
+                  {group.category}
                 </h3>
-                <p className="mt-2 text-[12.5px] leading-relaxed text-muted">{tool.description}</p>
-                <div className="mt-5 flex flex-wrap gap-1.5">
-                  {tool.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full border border-line bg-raised px-2 py-0.5 font-mono text-[9.5px] tracking-[0.03em] text-muted"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+                <span className="mono-label">{String(group.tools.length).padStart(2, '0')}</span>
               </div>
-            </Link>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                {group.tools.map((tool) => (
+                  <Link
+                    key={tool.to}
+                    to={tool.to}
+                    className="group flex items-start gap-4 rounded-2xl border border-line bg-surface p-4 shadow-panel transition-colors duration-300 hover:border-line-strong sm:p-5"
+                  >
+                    <span className="mono-label mt-1 w-6 shrink-0">{tool.index}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-3">
+                        <h4 className="text-[16px] font-medium tracking-[-0.025em] text-ink">
+                          {tool.title}
+                        </h4>
+                        <ArrowRightIcon
+                          size={15}
+                          className="mt-1 shrink-0 text-faint transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-ink"
+                        />
+                      </div>
+                      <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
+                        {tool.description}
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {tool.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-full border border-line bg-raised px-2 py-0.5 font-mono text-[9.5px] tracking-[0.03em] text-muted"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       </div>
@@ -143,7 +167,7 @@ function ToolsSection() {
 export function HomePage() {
   usePageMeta(
     'Cantstop Tools · 浏览器本地工具箱',
-    '浏览器本地工具箱：图片格式转换、图片裁剪、编码与加密。无需上传，所有处理都在本地完成。',
+    '浏览器本地工具箱：图片格式转换、图片裁剪、编码与加密、时间戳转换。无需上传，所有处理都在本地完成。',
   );
 
   return (

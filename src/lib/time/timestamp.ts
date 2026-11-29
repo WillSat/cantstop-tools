@@ -1,0 +1,153 @@
+export type TimeInputMode = 'timestamp' | 'date';
+
+export interface TimeFormatResult {
+  iso: string;
+  seconds: string;
+  milliseconds: string;
+  local: string;
+  localZone: string;
+  offset: string;
+  rfc2822: string;
+}
+
+const pad = (value: number, length = 2) => String(value).padStart(length, '0');
+
+export function getLocalTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || '本地时区';
+  } catch {
+    return '本地时区';
+  }
+}
+
+export function formatLocal(date: Date): string {
+  return [
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`,
+  ].join(' ');
+}
+
+export function formatUtcOffset(date: Date): string {
+  const minutes = -date.getTimezoneOffset();
+  const sign = minutes >= 0 ? '+' : '-';
+  const absolute = Math.abs(minutes);
+  return `UTC${sign}${pad(Math.floor(absolute / 60))}:${pad(absolute % 60)}`;
+}
+
+function ensureRange(date: Date): Date {
+  const year = date.getUTCFullYear();
+  if (year < 1 || year > 9999) throw new Error('时间超出支持范围。');
+  return date;
+}
+
+export function parseTimestamp(input: string): Date {
+  const value = input.trim();
+  if (!/^[+-]?\d+(?:\.\d+)?$/.test(value)) {
+    throw new Error('请输入 Unix 时间戳，支持秒或毫秒。');
+  }
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) throw new Error('时间戳数值无效。');
+
+  // 10-digit values are seconds; 13-digit values are milliseconds.
+  // Decimals are treated as seconds.
+  const milliseconds = value.includes('.')
+    ? Math.round(numeric * 1000)
+    : Math.abs(numeric) >= 1e11
+      ? numeric
+      : numeric * 1000;
+
+  if (!Number.isSafeInteger(milliseconds)) throw new Error('时间戳超出支持范围。');
+  const date = new Date(milliseconds);
+  if (Number.isNaN(date.getTime())) throw new Error('时间戳超出支持范围。');
+  return ensureRange(date);
+}
+
+export function parseDateText(input: string): Date {
+  const value = input.trim();
+  if (!value) throw new Error('请输入日期时间。');
+
+  // ISO 8601 with an explicit timezone.
+  if (
+    /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(
+      value,
+    )
+  ) {
+    const date = new Date(value.replace(' ', 'T'));
+    if (Number.isNaN(date.getTime())) throw new Error('日期时间无效。');
+    return ensureRange(date);
+  }
+
+  // RFC 2822, e.g. "Sun, 29 Nov 2026 08:00:00 GMT".
+  if (
+    /^[A-Za-z]{3},?\s+\d{1,2}\s+[A-Za-z]{3}\s+\d{4}\s+\d{2}:\d{2}(?::\d{2})?\s+(?:GMT|UTC|[+-]\d{4})$/i.test(
+      value,
+    )
+  ) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) throw new Error('日期时间无效。');
+    return ensureRange(date);
+  }
+
+  // Local date/time without a timezone: YYYY-MM-DD, YYYY/MM/DD, 中文日期，
+  // optionally followed by HH:mm[:ss[.SSS]].
+  const normalized = value
+    .replace(/[年月]/g, '-')
+    .replace(/日/g, ' ')
+    .replace(/\//g, '-')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const match =
+    /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?$/.exec(
+      normalized,
+    );
+
+  if (!match) {
+    throw new Error('无法识别日期格式。支持 ISO 8601、YYYY-MM-DD HH:mm:ss 或 RFC 2822。');
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4] ?? 0);
+  const minute = Number(match[5] ?? 0);
+  const second = Number(match[6] ?? 0);
+  const millisecond = Number((match[7] ?? '0').padEnd(3, '0'));
+
+  const date = new Date(0);
+  date.setFullYear(year, month - 1, day);
+  date.setHours(hour, minute, second, millisecond);
+
+  const valid =
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day &&
+    date.getHours() === hour &&
+    date.getMinutes() === minute &&
+    date.getSeconds() === second &&
+    date.getMilliseconds() === millisecond;
+
+  if (!valid) throw new Error('日期或时间不存在。');
+  return ensureRange(date);
+}
+
+export function parseTimeInput(input: string, mode: TimeInputMode): Date {
+  return mode === 'timestamp' ? parseTimestamp(input) : parseDateText(input);
+}
+
+export function formatDateTime(date: Date): TimeFormatResult {
+  return {
+    iso: date.toISOString(),
+    seconds: String(Math.floor(date.getTime() / 1000)),
+    milliseconds: String(date.getTime()),
+    local: formatLocal(date),
+    localZone: getLocalTimeZone(),
+    offset: formatUtcOffset(date),
+    rfc2822: date.toUTCString(),
+  };
+}
+
+export function formatInputForMode(date: Date, mode: TimeInputMode): string {
+  return mode === 'timestamp'
+    ? String(Math.floor(date.getTime() / 1000))
+    : formatLocal(date);
+}

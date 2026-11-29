@@ -4,17 +4,18 @@
 
 一组在浏览器里安静运行的工具。没有后端、没有上传、没有账号 —— 所有处理都在本机完成，适合部署到 Cloudflare Workers（Static Assets）或 Cloudflare Pages。
 
-当前包含三个工具：
+当前包含四个工具：
 
 - **图像 · 图片格式转换器** — 读取 HEIC / HEIF、AVIF、JPEG XL、PNG、WebP、JPG，导出 JPG、PNG、WebP、AVIF、JPEG XL。有损 / 无损明确区分，支持批量、透明通道与 ZIP 打包。
 - **图像 · 图片裁剪** — 固定比例、自定义比例、按像素精确裁剪，以及四点透视校正。可导出 JPG / PNG / WebP。
-- **文本 · 编码与加密** — Base64 / URL / Hex 编解码，MD5 / SHA-1 / SHA-256 / SHA-512 哈希，AES-256-GCM 加解密；支持文本与图片输入。
+- **文本与时间 · 编码与加密** — Base64 / URL / Hex 编解码，MD5 / SHA-1 / SHA-256 / SHA-512 哈希，AES-256-GCM 加解密；支持文本与图片输入。
+- **文本与时间 · 时间戳转换** — Unix 秒 / 毫秒与 ISO 8601、本地时间、RFC 2822 等标准格式互相转换，支持获取当前时间。
 
-工具箱会继续加入其他类型的工具；顶栏只保留工具入口，具体工具以「类别 · 编号」列在首页。
+工具箱会继续加入其他类型的工具；顶栏只保留工具入口，首页按类别分组展示工具。
 
-所有工具共享同一套交互：拖拽、点击或粘贴导入，明确的任务进度，明暗主题与完整响应式布局。导出时剥离 EXIF / GPS 等元数据，颜色统一到 sRGB。
+工具共享暗色 / 浅色主题、响应式布局与一致的卡片语言；图像工具支持拖拽、点击或粘贴导入，导出时剥离 EXIF / GPS 等元数据，颜色统一到 sRGB。
 
-视觉与交互偏好记录在 [DESIGN.md](DESIGN.md)：移动端不使用吸顶 / 吸底悬浮条，主要操作留在正常文档流中；桌面端工具页使用「工作区 + 设置」两栏布局。
+视觉与交互偏好记录在 [DESIGN.md](DESIGN.md)：移动端不使用吸顶 / 吸底悬浮条，主要操作留在正常文档流中；复杂工具使用「工作区 + 设置」布局，纯转换工具使用单卡左右分栏。
 
 ## 预览
 
@@ -23,6 +24,10 @@
 | ![首页](docs/screenshots/home.jpg) | ![图片格式转换器](docs/screenshots/converter.jpg) |
 | **图片裁剪** | **编码与加密** |
 | ![图片裁剪](docs/screenshots/cropper.jpg) | ![编码与加密](docs/screenshots/encoder.jpg) |
+
+<p align="center">
+  <img src="docs/screenshots/timestamp.jpg" width="760" alt="时间戳转换界面" />
+</p>
 
 <p align="center">
   <img src="docs/screenshots/mobile.jpg" width="320" alt="移动端图片裁剪界面" />
@@ -113,10 +118,11 @@ WASM 编解码器按需加载，并带有内容哈希，缓存头为 `immutable`
 ```
 src/
 ├── components/
-│   ├── common/             # FileDropzone、ToolPageHeader（三个工具共用）
+│   ├── common/             # FileDropzone、ToolPageHeader（四个工具共用）
 │   ├── converter/          # 转换器：文件队列、导出设置
 │   ├── cropper/            # 裁剪器：交互画布、裁剪设置、校正预览
 │   ├── encoder/            # 编码与加密：输入、操作面板、输出
+│   ├── timestamp/          # 时间戳：输入与结果
 │   ├── layout/             # 页头、页脚、站点布局
 │   ├── ui/                 # Button、IconButton、ProgressBar、Toast
 │   └── icons.tsx
@@ -124,6 +130,7 @@ src/
 │   ├── useImageJobs.ts     # 转换任务状态机（探测 → 转换 → 结果）
 │   ├── useImageCropper.ts  # 裁剪状态、比例/像素/校准模式与导出
 │   ├── useEncoder.ts       # 编码 / 哈希 / AES 状态与结果
+│   ├── useTimestamp.ts     # 时间戳解析、格式化与当前时间
 │   ├── useTheme.ts
 │   └── useSiteMeta.ts
 ├── lib/
@@ -142,16 +149,19 @@ src/
 │   │   ├── hashes.ts            # MD5、SHA-1/256/512
 │   │   ├── aes.ts               # AES-256-GCM + PBKDF2
 │   │   └── operations.ts        # 操作列表与方向
+│   ├── time/
+│   │   └── timestamp.ts         # 时间戳 / 日期解析、格式与本地时区
 │   ├── image/
 │   │   ├── decode.ts            # 统一解码（HEIC / JXL / 浏览器原生）
 │   │   └── encode.ts            # 统一编码（JPG / PNG / WebP / AVIF / JXL）
 │   ├── formats.ts               # 格式能力与默认值
 │   ├── site.ts                  # 站点 origin、canonical host、路径
+│   ├── clipboard.ts             # 复制文本（带回退）
 │   ├── preview.ts               # 主线程快速缩略图
 │   ├── zip.ts                   # fflate 打包
 │   └── utils.ts
 ├── worker.ts                    # Cloudflare Worker：静态资源 + SEO 响应头
-├── pages/                       # Home / Converter / Cropper / Encoder / 404
+├── pages/                       # Home / Converter / Cropper / Encoder / Timestamp / 404
 └── styles/global.css            # 设计 tokens、字体、动效、组件原语
 
 scripts/pages-redirects.mjs      # 仅 Pages 构建使用的 SPA 回退
@@ -194,6 +204,13 @@ public/sitemap.xml               # 主域页面列表
 - AES 使用 PBKDF2-SHA256（210,000 次）派生密钥，输出格式为 `v1.salt.iv.ciphertext`；密码、明文、密文均不离开浏览器。
 - 所有哈希基于 `@noble/hashes`，输出小写十六进制。
 
+### 时间戳转换
+
+- 输入 Unix 时间戳（秒 / 毫秒）或日期文本，即时输出 Unix 秒、Unix 毫秒、ISO 8601、本地时间与 RFC 2822。
+- 日期文本支持 ISO 8601、`YYYY-MM-DD HH:mm:ss`、中文日期、RFC 2822；没有时区的输入按浏览器本地时区解析。
+- 输入面板的「当前」会写入此刻的时间戳或本地时间文本；页面打开时默认就是当前时间。
+- 范围限制在 1–9999 年；时间戳支持负数与小数秒。
+
 ### 格式能力
 
 | 格式 | 读取 | 有损导出 | 无损导出 | 透明通道 |
@@ -215,6 +232,7 @@ public/sitemap.xml               # 主域页面列表
 - **哈希不是加密**：MD5 / SHA-1 仅适合校验；需要保密时使用 AES 加密。
 - **AES 密码不可找回**：密码不存储，忘记密码后无法解密；输出格式为 `v1.salt.iv.ciphertext`，仅本工具可直接解密。
 - **编码工具**：文本按 UTF-8 处理；图片模式仅提供 Base64 与哈希操作。
+- **时间戳**：无时区的日期按浏览器本地时区解析；输出同时给出本地时区偏移与 UTC/RFC 2822，跨时区分享时优先使用 ISO 8601。
 - **尺寸上限**：没有硬性限制，但超大图片会受浏览器内存约束；失败时会在对应文件行给出说明。
 - **兼容性**：需要较新的浏览器（支持 WebAssembly、OffscreenCanvas 与 module worker）。Chrome / Edge 109+、Safari 16.4+、Firefox 115+ 为推荐基线。
 

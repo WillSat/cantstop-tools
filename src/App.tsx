@@ -5,6 +5,7 @@ import { HomePage } from './pages/HomePage';
 import { ConverterPage } from './pages/ConverterPage';
 import { ImageCropperPage } from './pages/ImageCropperPage';
 import { EncoderPage } from './pages/EncoderPage';
+import { TimestampPage } from './pages/TimestampPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export function App() {
@@ -17,6 +18,7 @@ export function App() {
             <Route path="image-converter" element={<ConverterPage />} />
             <Route path="image-cropper" element={<ImageCropperPage />} />
             <Route path="encoder" element={<EncoderPage />} />
+            <Route path="timestamp" element={<TimestampPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
