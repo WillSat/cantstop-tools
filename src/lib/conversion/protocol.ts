@@ -1,0 +1,32 @@
+import type { Mode, OutputFormat } from '../formats';
+
+export interface ConversionOptions {
+  format: OutputFormat;
+  mode: Mode;
+  quality: number;
+  /** Hex color used to flatten transparency for formats without alpha. */
+  background: string;
+}
+
+export type ConversionStage = 'decoding' | 'encoding';
+
+export type WorkerRequest =
+  | { id: number; kind: 'probe'; file: File }
+  | { id: number; kind: 'convert'; file: File; options: ConversionOptions };
+
+export interface ProbePayload {
+  width: number;
+  height: number;
+  thumbnail: string | null;
+}
+
+export interface ConvertPayload extends ProbePayload {
+  buffer: ArrayBuffer;
+  mimeType: string;
+}
+
+export type WorkerResponse =
+  | { id: number; kind: 'stage'; stage: ConversionStage }
+  | ({ id: number; kind: 'probe-result' } & ProbePayload)
+  | ({ id: number; kind: 'convert-result' } & ConvertPayload)
+  | { id: number; kind: 'error'; message: string };

@@ -1,0 +1,13 @@
+{
+  "name": "Cantstop Tools",
+  "short_name": "Cantstop",
+  "description": "在浏览器本地完成的图像工具：格式转换、批量处理、有损与无损。",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f2ea",
+  "theme_color": "#f5f2ea",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

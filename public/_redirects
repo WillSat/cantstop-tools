@@ -1,0 +1,2 @@
+# Single-page app fallback. Cloudflare Pages serves existing static files first.
+/*    /index.html   200

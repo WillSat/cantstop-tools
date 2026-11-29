@@ -1,0 +1,22 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { SiteLayout } from './components/layout/SiteLayout';
+import { ToastProvider } from './components/ui/Toast';
+import { HomePage } from './pages/HomePage';
+import { ConverterPage } from './pages/ConverterPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <ToastProvider>
+        <Routes>
+          <Route element={<SiteLayout />}>
+            <Route index element={<HomePage />} />
+            <Route path="image-converter" element={<ConverterPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Routes>
+      </ToastProvider>
+    </BrowserRouter>
+  );
+}
