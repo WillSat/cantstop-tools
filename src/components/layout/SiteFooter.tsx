@@ -17,7 +17,7 @@ export function SiteFooter() {
             图片裁剪
           </Link>
           <Link to="/spectrogram" className="transition-colors hover:text-ink">
-            声谱图
+            实时声谱图
           </Link>
           <Link to="/encoder" className="transition-colors hover:text-ink">
             编码与加密

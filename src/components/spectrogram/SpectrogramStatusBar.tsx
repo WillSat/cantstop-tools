@@ -26,7 +26,6 @@ export function SpectrogramStatusBar({
   const isMic = status.source === 'mic';
   const duration = status.duration || 0;
   const progress = duration > 0 ? Math.min(1, status.currentTime / duration) : 0;
-  const recordingExtension = status.recordingMime?.includes('mp4') ? 'm4a' : 'webm';
 
   return (
     <div className="mt-3 px-1.5 text-[10.5px] text-white/48">
@@ -34,23 +33,15 @@ export function SpectrogramStatusBar({
         <div className="flex shrink-0 items-center gap-2">
           <span
             className={
-              status.recording
-                ? 'size-1.5 animate-pulse rounded-full bg-[#ff6b62]'
-                : isMic
-                  ? 'size-1.5 rounded-full bg-[#82d7a9]'
-                  : isFile && status.playing
-                    ? 'size-1.5 rounded-full bg-[#ffd166]'
-                    : 'size-1.5 rounded-full bg-white/25'
+              isMic
+                ? 'size-1.5 rounded-full bg-[#82d7a9]'
+                : isFile && status.playing
+                  ? 'size-1.5 rounded-full bg-[#ffd166]'
+                  : 'size-1.5 rounded-full bg-white/25'
             }
           />
           <span>
-            {status.recording
-              ? `录制中 ${formatClock(status.recordingSeconds)}`
-              : isMic
-                ? '麦克风 · 实时'
-                : isFile
-                  ? '音频文件'
-                  : '等待输入'}
+            {isMic ? '麦克风 · 实时' : isFile ? '音频文件' : '等待输入'}
           </span>
         </div>
 
@@ -74,15 +65,6 @@ export function SpectrogramStatusBar({
         ) : null}
 
         <div className="ml-auto flex shrink-0 items-center gap-3 font-mono text-[9px] text-white/28">
-          {status.recordingUrl ? (
-            <a
-              href={status.recordingUrl}
-              download={`spectrogram-recording.${recordingExtension}`}
-              className="text-white/48 underline decoration-white/20 underline-offset-2 transition-colors hover:text-white"
-            >
-              下载录音
-            </a>
-          ) : null}
           {status.sampleRate > 0 ? (
             <span className="hidden sm:inline">
               FFT {settings.fftSize} · {(status.sampleRate / 1000).toFixed(1)} kHz
@@ -100,7 +82,7 @@ export function SpectrogramStatusBar({
           value={progress}
           aria-label="音频播放进度"
           onChange={(event) => onSeek(Number(event.target.value))}
-          className="mt-2 h-1 w-full accent-[#ffd166]"
+          className="spectrum-range mt-2 w-full"
         />
       ) : null}
     </div>

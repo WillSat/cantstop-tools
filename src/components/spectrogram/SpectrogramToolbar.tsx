@@ -2,17 +2,13 @@ import { cn } from '../../lib/utils';
 import {
   CameraIcon,
   MicIcon,
-  RecordIcon,
   SlidersIcon,
-  StopIcon,
   UploadIcon,
 } from '../icons';
 
 interface SpectrogramToolbarProps {
-  recording: boolean;
   micOn: boolean;
   settingsOpen: boolean;
-  onToggleRecording: () => void;
   onToggleMic: () => void;
   onImport: () => void;
   onScreenshot: () => void;
@@ -23,10 +19,8 @@ const buttonBase =
   'flex h-8.5 shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-[11.5px] text-white/62 transition-colors hover:bg-white/8 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 disabled:pointer-events-none disabled:opacity-40';
 
 export function SpectrogramToolbar({
-  recording,
   micOn,
   settingsOpen,
-  onToggleRecording,
   onToggleMic,
   onImport,
   onScreenshot,
@@ -35,23 +29,6 @@ export function SpectrogramToolbar({
   return (
     <div className="flex items-center justify-between gap-2 rounded-full border border-white/10 bg-[#141519] p-1.5 shadow-[0_12px_30px_-24px_rgba(0,0,0,0.9)]">
       <div className="flex min-w-0 items-center gap-0.5">
-        <button
-          type="button"
-          onClick={onToggleRecording}
-          aria-pressed={recording}
-          className={cn(
-            buttonBase,
-            'px-3',
-            recording
-              ? 'bg-[#b83f3f] text-white hover:bg-[#c94a4a]'
-              : 'text-[#ff8a80] hover:text-[#ffb2aa]',
-          )}
-          title={recording ? '停止录制' : '开始录制'}
-        >
-          {recording ? <StopIcon size={15} /> : <RecordIcon size={15} />}
-          <span>{recording ? '停止' : '录制'}</span>
-        </button>
-
         <button
           type="button"
           onClick={onToggleMic}

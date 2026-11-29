@@ -16,8 +16,8 @@ export function SpectrogramPage() {
   const status = spectrogram.status;
 
   usePageMeta(
-    '声谱图 · Cantstop Tools',
-    '浏览器本地的实时频谱与滚动声谱图：麦克风录制或导入音频，对数频率、dBFS、峰值保持与峰值标注。',
+    '实时声谱图 · Cantstop Tools',
+    '浏览器本地的实时声谱图：麦克风或导入音频，对数频率、dBFS、峰值保持、峰值标注与滚动声谱图。',
   );
 
   const saveScreenshot = async () => {
@@ -33,14 +33,12 @@ export function SpectrogramPage() {
 
   return (
     <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title="声谱图" />
+      <ToolPageHeader title="实时声谱图" />
 
       <div className="mt-8 rounded-[26px] border border-white/10 bg-[#08090b] p-2.5 text-white shadow-[0_30px_80px_-50px_rgba(0,0,0,0.65)] sm:p-4">
         <SpectrogramToolbar
-          recording={status.recording}
           micOn={status.source === 'mic'}
           settingsOpen={spectrogram.settingsOpen}
-          onToggleRecording={spectrogram.toggleRecording}
           onToggleMic={spectrogram.toggleMic}
           onImport={() => fileInputRef.current?.click()}
           onScreenshot={() => void saveScreenshot()}

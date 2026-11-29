@@ -91,7 +91,7 @@ const toolGroups = [
       {
         index: '03',
         to: '/spectrogram',
-        title: '声谱图',
+        title: '实时声谱图',
         description: '实时频谱、峰值保持与滚动声谱图。',
         tags: ['实时', 'FFT', '峰值'],
       },
@@ -179,7 +179,7 @@ function ToolsSection() {
 export function HomePage() {
   usePageMeta(
     'Cantstop Tools · 浏览器本地工具箱',
-    '浏览器本地工具箱：图片格式转换、图片裁剪、声谱图、编码与加密、时间戳转换。无需上传，所有处理都在本地完成。',
+    '浏览器本地工具箱：图片格式转换、图片裁剪、实时声谱图、编码与加密、时间戳转换。无需上传，所有处理都在本地完成。',
   );
 
   return (

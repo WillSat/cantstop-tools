@@ -18,14 +18,10 @@ export type AudioSourceKind = 'idle' | 'mic' | 'file';
 
 export interface SpectrogramStatus {
   source: AudioSourceKind;
-  recording: boolean;
-  recordingSeconds: number;
   playing: boolean;
   fileName: string | null;
   currentTime: number;
   duration: number;
-  recordingUrl: string | null;
-  recordingMime: string | null;
   sampleRate: number;
 }
 
@@ -40,16 +36,6 @@ const INACTIVE_DB = Number.NEGATIVE_INFINITY;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-function recorderMime(): string | null {
-  if (typeof MediaRecorder === 'undefined') return null;
-  const candidates = [
-    'audio/webm;codecs=opus',
-    'audio/webm',
-    'audio/mp4;codecs=mp4a.40.2',
-    'audio/mp4',
-  ];
-  return candidates.find((mime) => MediaRecorder.isTypeSupported(mime)) ?? null;
-}
 
 export class SpectrogramEngine {
   private canvas: HTMLCanvasElement;
@@ -63,11 +49,6 @@ export class SpectrogramEngine {
   private masterGain: GainNode | null = null;
   private micStream: MediaStream | null = null;
   private micSource: MediaStreamAudioSourceNode | null = null;
-  private recorder: MediaRecorder | null = null;
-  private recordingChunks: Blob[] = [];
-  private recordingStartedAt = 0;
-  private recordingUrl: string | null = null;
-  private recordingMimeType: string | null = null;
 
   private audioEl: HTMLAudioElement;
   private fileSource: MediaElementAudioSourceNode | null = null;
@@ -75,7 +56,6 @@ export class SpectrogramEngine {
 
   private source: AudioSourceKind = 'idle';
   private playing = false;
-  private recording = false;
   private disposed = false;
 
   private rafId: number | null = null;
@@ -109,14 +89,10 @@ export class SpectrogramEngine {
 
   private status: SpectrogramStatus = {
     source: 'idle',
-    recording: false,
-    recordingSeconds: 0,
     playing: false,
     fileName: null,
     currentTime: 0,
     duration: 0,
-    recordingUrl: null,
-    recordingMime: null,
     sampleRate: 0,
   };
 
@@ -237,7 +213,6 @@ export class SpectrogramEngine {
   }
 
   stopMic(): void {
-    if (this.recording) this.stopRecording();
     this.micSource?.disconnect();
     this.micSource = null;
     this.micStream?.getTracks().forEach((track) => track.stop());
@@ -247,7 +222,6 @@ export class SpectrogramEngine {
     this.stopLoop();
     this.emit({
       source: 'idle',
-      recording: false,
       playing: false,
       fileName: null,
       currentTime: 0,
@@ -256,78 +230,6 @@ export class SpectrogramEngine {
     this.draw();
   }
 
-  async toggleRecording(): Promise<void> {
-    if (this.recording) {
-      this.stopRecording();
-      return;
-    }
-    await this.startRecording();
-  }
-
-  async startRecording(): Promise<void> {
-    if (this.disposed) return;
-    if (!this.micStream) await this.startMic();
-    if (!this.micStream) return;
-    if (typeof MediaRecorder === 'undefined') {
-      throw new Error('当前浏览器不支持录音。');
-    }
-
-    const mimeType = recorderMime();
-    if (this.recordingUrl) URL.revokeObjectURL(this.recordingUrl);
-    this.recordingUrl = null;
-    this.recordingMimeType = null;
-    this.recordingChunks = [];
-
-    let recorder: MediaRecorder;
-    try {
-      recorder = mimeType
-        ? new MediaRecorder(this.micStream, { mimeType })
-        : new MediaRecorder(this.micStream);
-    } catch {
-      throw new Error('无法开始录音，请检查麦克风权限。');
-    }
-
-    recorder.addEventListener('dataavailable', (event) => {
-      if (event.data.size > 0) this.recordingChunks.push(event.data);
-    });
-    recorder.addEventListener('stop', () => {
-      if (this.disposed) return;
-      const type = recorder.mimeType || mimeType || 'audio/webm';
-      const blob = new Blob(this.recordingChunks, { type });
-      this.recordingChunks = [];
-      this.recording = false;
-      this.recordingMimeType = type;
-      if (this.recordingUrl) URL.revokeObjectURL(this.recordingUrl);
-      this.recordingUrl = URL.createObjectURL(blob);
-      this.emit({
-        recording: false,
-        recordingSeconds: (performance.now() - this.recordingStartedAt) / 1000,
-        recordingUrl: this.recordingUrl,
-        recordingMime: this.recordingMimeType,
-      });
-      this.draw();
-    });
-
-    this.recorder = recorder;
-    this.recordingStartedAt = performance.now();
-    this.recording = true;
-    this.emit({ recording: true, recordingSeconds: 0 });
-    recorder.start(250);
-  }
-
-  stopRecording(): void {
-    if (!this.recorder || this.recorder.state === 'inactive') {
-      this.recording = false;
-      this.emit({ recording: false });
-      return;
-    }
-    this.recording = false;
-    this.emit({
-      recording: false,
-      recordingSeconds: (performance.now() - this.recordingStartedAt) / 1000,
-    });
-    this.recorder.stop();
-  }
 
   async importFile(file: File): Promise<void> {
     if (this.disposed) return;
@@ -448,7 +350,6 @@ export class SpectrogramEngine {
     this.resizeObserver.disconnect();
     this.audioEl.pause();
     this.audioEl.removeEventListener('ended', this.handleEnded);
-    if (this.recorder && this.recorder.state !== 'inactive') this.recorder.stop();
     this.micStream?.getTracks().forEach((track) => track.stop());
     this.micSource?.disconnect();
     this.fileSource?.disconnect();
@@ -456,7 +357,6 @@ export class SpectrogramEngine {
     this.masterGain?.disconnect();
     this.audioEl.remove();
     if (this.fileObjectUrl) URL.revokeObjectURL(this.fileObjectUrl);
-    if (this.recordingUrl) URL.revokeObjectURL(this.recordingUrl);
     this.audioContext?.close().catch(() => {});
   }
 
@@ -683,22 +583,18 @@ export class SpectrogramEngine {
 
       if (now - this.lastStatusAt > 250) {
         this.lastStatusAt = now;
-        this.emitProgress(now);
+        this.emitProgress();
       }
     }
     this.rafId = requestAnimationFrame(this.loop);
   };
 
-  private emitProgress(now: number): void {
-    const partial: Partial<SpectrogramStatus> = {};
-    if (this.recording) {
-      partial.recordingSeconds = (now - this.recordingStartedAt) / 1000;
-    }
-    if (this.source === 'file') {
-      partial.currentTime = this.audioEl.currentTime || 0;
-      partial.duration = this.audioEl.duration || 0;
-    }
-    if (Object.keys(partial).length > 0) this.emit(partial);
+  private emitProgress(): void {
+    if (this.source !== 'file') return;
+    this.emit({
+      currentTime: this.audioEl.currentTime || 0,
+      duration: this.audioEl.duration || 0,
+    });
   }
 
   private dbY(db: number): number {

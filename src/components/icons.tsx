@@ -186,13 +186,6 @@ export const MicIcon = (props: IconProps) => (
   </Icon>
 );
 
-export const RecordIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <circle cx="12" cy="12" r="8" />
-    <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
-  </Icon>
-);
-
 export const PlayIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M8 5.5v13l10-6.5-10-6.5Z" />

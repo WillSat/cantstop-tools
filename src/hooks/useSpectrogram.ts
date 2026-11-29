@@ -9,14 +9,10 @@ import {
 
 const INITIAL_STATUS: SpectrogramStatus = {
   source: 'idle',
-  recording: false,
-  recordingSeconds: 0,
   playing: false,
   fileName: null,
   currentTime: 0,
   duration: 0,
-  recordingUrl: null,
-  recordingMime: null,
   sampleRate: 0,
 };
 
@@ -73,12 +69,6 @@ export function useSpectrogram() {
     const engine = engineRef.current;
     if (!engine) return;
     void run(() => engine.toggleMic());
-  }, [run]);
-
-  const toggleRecording = useCallback(() => {
-    const engine = engineRef.current;
-    if (!engine) return;
-    void run(() => engine.toggleRecording());
   }, [run]);
 
   const importFile = useCallback(
@@ -140,7 +130,6 @@ export function useSpectrogram() {
     error,
     maxFrequency: status.sampleRate ? Math.floor(status.sampleRate / 2) : 24000,
     toggleMic,
-    toggleRecording,
     importFile,
     togglePlayback,
     seekTo,

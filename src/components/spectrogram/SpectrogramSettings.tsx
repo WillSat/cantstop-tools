@@ -69,7 +69,7 @@ export function SpectrogramSettings({
   onResetMaxHold,
 }: SpectrogramSettingsProps) {
   return (
-    <div className="mt-3 rounded-[18px] border border-white/10 bg-[#111316] p-4">
+    <div className="mt-3 rounded-[18px] border border-white/10 bg-[#111316] p-4" style={{ colorScheme: 'dark' }}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-[12px] font-medium text-white/85">设置</h2>
         <button
@@ -107,7 +107,7 @@ export function SpectrogramSettings({
             step={0.05}
             value={settings.smoothing}
             onChange={(event) => onChange({ smoothing: Number(event.target.value) })}
-            className="mt-2 h-1.5 w-full accent-[#ffd166]"
+            className="spectrum-range mt-2"
           />
         </label>
 
@@ -182,7 +182,7 @@ export function SpectrogramSettings({
             step={5}
             value={settings.historySeconds}
             onChange={(event) => onChange({ historySeconds: Number(event.target.value) })}
-            className="mt-2 h-1.5 w-full accent-[#ffd166]"
+            className="spectrum-range mt-2"
           />
         </label>
 
@@ -194,18 +194,19 @@ export function SpectrogramSettings({
                 type="button"
                 role="switch"
                 aria-checked={settings.maxHold}
+                aria-label="峰值保持"
                 onClick={() => onChange({ maxHold: !settings.maxHold })}
                 className={cn(
-                  'relative h-6 w-10 rounded-full border transition-colors',
+                  'relative h-5 w-9 rounded-full border transition-colors',
                   settings.maxHold
-                    ? 'border-[#b34a52]/50 bg-[#b34a52]/60'
-                    : 'border-white/10 bg-white/8',
+                    ? 'border-[#b34a52]/45 bg-[#b34a52]/55'
+                    : 'border-white/10 bg-white/10',
                 )}
               >
                 <span
                   className={cn(
-                    'absolute top-0.5 size-4 rounded-full bg-white shadow transition-transform',
-                    settings.maxHold ? 'translate-x-[20px]' : 'translate-x-1',
+                    'absolute left-0.5 top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform',
+                    settings.maxHold ? 'translate-x-4' : 'translate-x-0',
                   )}
                 />
               </button>
