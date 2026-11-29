@@ -4,6 +4,7 @@ import { ToastProvider } from './components/ui/Toast';
 import { HomePage } from './pages/HomePage';
 import { ConverterPage } from './pages/ConverterPage';
 import { ImageCropperPage } from './pages/ImageCropperPage';
+import { EncoderPage } from './pages/EncoderPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export function App() {
@@ -15,6 +16,7 @@ export function App() {
             <Route index element={<HomePage />} />
             <Route path="image-converter" element={<ConverterPage />} />
             <Route path="image-cropper" element={<ImageCropperPage />} />
+            <Route path="encoder" element={<EncoderPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

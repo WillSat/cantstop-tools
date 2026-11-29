@@ -9,6 +9,7 @@ interface FileDropzoneProps {
   compact?: boolean;
   disabled?: boolean;
   multiple?: boolean;
+  accept?: string;
 }
 
 function collectFiles(list: FileList | null): File[] {
@@ -21,6 +22,7 @@ export function FileDropzone({
   compact = false,
   disabled = false,
   multiple = true,
+  accept = FILE_ACCEPT,
 }: FileDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -61,7 +63,7 @@ export function FileDropzone({
     <input
       ref={inputRef}
       type="file"
-      accept={FILE_ACCEPT}
+      accept={accept}
       multiple={multiple}
       className="sr-only"
       tabIndex={-1}

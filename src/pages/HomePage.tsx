@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRightIcon } from '../components/icons';
+import { cn } from '../lib/utils';
 import { usePageMeta } from '../hooks/useSiteMeta';
 
 function SpecimenCard() {
@@ -86,6 +87,13 @@ const tools = [
     description: '校正透视，或裁成想要的尺寸。',
     tags: ['比例', '像素', '校准'],
   },
+  {
+    index: '03',
+    to: '/encoder',
+    title: '编码与加密',
+    description: 'Base64、哈希与 AES 加解密。',
+    tags: ['Base64', '哈希', 'AES'],
+  },
 ];
 
 function ToolsSection() {
@@ -94,12 +102,15 @@ function ToolsSection() {
       <div className="container-page py-14 lg:py-20">
         <h2 className="display text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink">工具</h2>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          {tools.map((tool) => (
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {tools.map((tool, index) => (
             <Link
               key={tool.to}
               to={tool.to}
-              className="group flex flex-col justify-between rounded-[24px] border border-line bg-surface p-6 shadow-panel transition-colors duration-300 hover:border-line-strong lg:p-7"
+              className={cn(
+                'group flex flex-col justify-between rounded-[24px] border border-line bg-surface p-6 shadow-panel transition-colors duration-300 hover:border-line-strong lg:p-7',
+                index === tools.length - 1 && 'sm:col-span-2 lg:col-span-1',
+              )}
             >
               <div className="flex items-center justify-between">
                 <span className="mono-label">{tool.index}</span>
@@ -135,7 +146,7 @@ function ToolsSection() {
 export function HomePage() {
   usePageMeta(
     'Cantstop Tools · 浏览器本地图像工具',
-    '在浏览器里完成图像格式转换与裁剪：HEIC、AVIF、JPEG XL、PNG、WebP 与 JPG。支持批量、有损与无损、比例裁剪与透视校正，文件从不离开你的设备。',
+    '浏览器本地图像与文本工具：格式转换、图片裁剪，以及 Base64 / 哈希 / AES 编码加密。文件从不离开你的设备。',
   );
 
   return (

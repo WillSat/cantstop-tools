@@ -1,0 +1,170 @@
+import { cn } from '../../lib/utils';
+import {
+  IMAGE_OPERATIONS,
+  OPERATIONS,
+  isReversibleOperation,
+  type EncoderDirection,
+  type EncoderInputKind,
+  type EncoderOperation,
+} from '../../lib/encoding/operations';
+import { AES_FORMAT_NOTE } from '../../lib/encoding/aes';
+import { Button } from '../ui/Button';
+import { LockIcon } from '../icons';
+
+interface OperationPanelProps {
+  inputKind: EncoderInputKind;
+  operation: EncoderOperation;
+  direction: EncoderDirection;
+  password: string;
+  isRunning: boolean;
+  canRun: boolean;
+  runLabel: string;
+  className?: string;
+  onOperationChange: (operation: EncoderOperation) => void;
+  onDirectionChange: (direction: EncoderDirection) => void;
+  onPasswordChange: (password: string) => void;
+  onRun: () => void;
+}
+
+export function OperationPanel({
+  inputKind,
+  operation,
+  direction,
+  password,
+  isRunning,
+  canRun,
+  runLabel,
+  className,
+  onOperationChange,
+  onDirectionChange,
+  onPasswordChange,
+  onRun,
+}: OperationPanelProps) {
+  const available = OPERATIONS.filter(
+    (item) => inputKind === 'text' || IMAGE_OPERATIONS.includes(item.id),
+  );
+  const groups = ['编码', '哈希', '加密'].filter((group) =>
+    available.some((item) => item.group === group),
+  );
+  const showDirection =
+    isReversibleOperation(operation) && !(inputKind === 'image' && operation === 'base64');
+  const directionLabels = operation === 'aes' ? ['加密', '解密'] : ['编码', '解码'];
+  const legacyHash = operation === 'md5' || operation === 'sha1';
+
+  return (
+    <div
+      className={cn(
+        'overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel',
+        className,
+      )}
+    >
+      <div className="border-b border-line px-5 py-3.5">
+        <h2 className="text-[13px] font-medium text-ink">操作</h2>
+      </div>
+
+      <div className="space-y-4 px-5 py-4">
+        {groups.map((group) => (
+          <section key={group}>
+            <h3 className="mono-label mb-2">{group}</h3>
+            <div
+              className={cn(
+                'grid gap-1.5',
+                group === '编码' && inputKind === 'text' ? 'grid-cols-3' : 'grid-cols-2',
+              )}
+            >
+              {available
+                .filter((item) => item.group === group)
+                .map((item) => {
+                  const active = operation === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={active}
+                      disabled={isRunning}
+                      onClick={() => onOperationChange(item.id)}
+                      className={cn(
+                        'h-8 rounded-lg border font-mono text-[10.5px] tracking-[0.02em] transition-colors',
+                        active
+                          ? 'border-accent/50 bg-accent-soft text-ink'
+                          : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',
+                        group === '加密' && 'col-span-2',
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+            </div>
+          </section>
+        ))}
+
+        {showDirection ? (
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1" role="group" aria-label="方向">
+            {(['encode', 'decode'] as EncoderDirection[]).map((value, index) => {
+              const active = direction === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={isRunning}
+                  onClick={() => onDirectionChange(value)}
+                  className={cn(
+                    'h-8 rounded-lg text-[11.5px] transition-colors',
+                    active
+                      ? 'bg-surface font-medium text-ink shadow-sm'
+                      : 'text-muted hover:text-ink',
+                  )}
+                >
+                  {directionLabels[index]}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {operation === 'aes' ? (
+          <div>
+            <label className="flex flex-col gap-1.5">
+              <span className="flex items-center gap-1.5 text-[11px] text-muted">
+                <LockIcon size={12} />
+                密码
+              </span>
+              <input
+                type="password"
+                value={password}
+                disabled={isRunning}
+                onChange={(event) => onPasswordChange(event.target.value)}
+                placeholder="输入密码"
+                autoComplete="off"
+                className="h-9 w-full rounded-lg border border-line bg-surface px-2.5 text-[12px] text-ink outline-none transition-colors focus:border-accent/60"
+              />
+            </label>
+            <p className="mt-2 font-mono text-[9px] leading-relaxed text-faint">{AES_FORMAT_NOTE}</p>
+          </div>
+        ) : null}
+
+        {legacyHash ? (
+          <p className="text-[10px] leading-relaxed text-warn">
+            MD5 / SHA-1 仅适合校验，不适合安全用途。
+          </p>
+        ) : null}
+      </div>
+
+      <div className="border-t border-line px-5 py-4">
+        <Button
+          size="lg"
+          className="w-full"
+          loading={isRunning}
+          disabled={!canRun}
+          onClick={onRun}
+          title="快捷键：⌘ / Ctrl + Enter"
+          aria-keyshortcuts="Meta+Enter Control+Enter"
+        >
+          {runLabel}
+        </Button>
+      </div>
+    </div>
+  );
+}

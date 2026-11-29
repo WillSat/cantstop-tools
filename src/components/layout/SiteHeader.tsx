@@ -55,7 +55,7 @@ export function SiteHeader() {
               aria-current={pathname === '/image-converter' ? 'page' : undefined}
               className="transition-colors hover:text-ink aria-[current=page]:text-ink"
             >
-              转换器
+              转换
             </Link>
             <Link
               to="/image-cropper"
@@ -63,6 +63,13 @@ export function SiteHeader() {
               className="transition-colors hover:text-ink aria-[current=page]:text-ink"
             >
               裁剪
+            </Link>
+            <Link
+              to="/encoder"
+              aria-current={pathname === '/encoder' ? 'page' : undefined}
+              className="transition-colors hover:text-ink aria-[current=page]:text-ink"
+            >
+              编码
             </Link>
           </nav>
           <ThemeToggle />
