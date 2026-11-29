@@ -9,6 +9,7 @@ export const INDEXABLE_PATHS = [
   '/image-cropper',
   '/encoder',
   '/timestamp',
+  '/spectrogram',
 ] as const;
 
 export function canonicalPath(pathname: string): string {

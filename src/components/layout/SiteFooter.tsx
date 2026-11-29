@@ -16,6 +16,9 @@ export function SiteFooter() {
           <Link to="/image-cropper" className="transition-colors hover:text-ink">
             图片裁剪
           </Link>
+          <Link to="/spectrogram" className="transition-colors hover:text-ink">
+            声谱图
+          </Link>
           <Link to="/encoder" className="transition-colors hover:text-ink">
             编码与加密
           </Link>

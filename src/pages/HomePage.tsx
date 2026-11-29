@@ -86,17 +86,29 @@ const toolGroups = [
     ],
   },
   {
-    category: '文本与时间',
+    category: '音频',
     tools: [
       {
         index: '03',
+        to: '/spectrogram',
+        title: '声谱图',
+        description: '实时频谱、峰值保持与滚动声谱图。',
+        tags: ['实时', 'FFT', '峰值'],
+      },
+    ],
+  },
+  {
+    category: '文本与时间',
+    tools: [
+      {
+        index: '04',
         to: '/encoder',
         title: '编码与加密',
         description: 'Base64、哈希与 AES 加解密。',
         tags: ['Base64', '哈希', 'AES'],
       },
       {
-        index: '04',
+        index: '05',
         to: '/timestamp',
         title: '时间戳转换',
         description: 'Unix 时间戳与标准日期格式互转。',
@@ -112,7 +124,7 @@ function ToolsSection() {
       <div className="container-page py-14 lg:py-20">
         <h2 className="display text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink">工具</h2>
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-2 lg:gap-x-8">
+        <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-6">
           {toolGroups.map((group) => (
             <section key={group.category}>
               <div className="flex items-baseline justify-between border-b border-line pb-3">
@@ -121,7 +133,7 @@ function ToolsSection() {
                 </h3>
                 <span className="mono-label">{String(group.tools.length).padStart(2, '0')}</span>
               </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              <div className="mt-3 grid gap-3">
                 {group.tools.map((tool) => (
                   <Link
                     key={tool.to}
@@ -167,7 +179,7 @@ function ToolsSection() {
 export function HomePage() {
   usePageMeta(
     'Cantstop Tools · 浏览器本地工具箱',
-    '浏览器本地工具箱：图片格式转换、图片裁剪、编码与加密、时间戳转换。无需上传，所有处理都在本地完成。',
+    '浏览器本地工具箱：图片格式转换、图片裁剪、声谱图、编码与加密、时间戳转换。无需上传，所有处理都在本地完成。',
   );
 
   return (

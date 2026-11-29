@@ -179,6 +179,45 @@ export const SpinnerIcon = (props: IconProps) => (
   </Icon>
 );
 
+export const MicIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="9" y="3.5" width="6" height="10" rx="3" />
+    <path d="M6 10.5a6 6 0 0 0 12 0M12 16.5v4M9 20.5h6" />
+  </Icon>
+);
+
+export const RecordIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="12" cy="12" r="8" />
+    <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+export const PlayIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M8 5.5v13l10-6.5-10-6.5Z" />
+  </Icon>
+);
+
+export const PauseIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M8 5.5v13M16 5.5v13" />
+  </Icon>
+);
+
+export const CameraIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M4 8.5h3l1.5-2h7L17 8.5h3v10H4v-10Z" />
+    <circle cx="12" cy="13.5" r="3.2" />
+  </Icon>
+);
+
+export const UploadIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M12 16V3.5M7.5 8 12 3.5 16.5 8M4.5 15.5v5h15v-5" />
+  </Icon>
+);
+
 export const StopIcon = (props: IconProps) => (
   <Icon {...props}>
     <rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none" />

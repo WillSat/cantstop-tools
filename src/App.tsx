@@ -6,6 +6,7 @@ import { ConverterPage } from './pages/ConverterPage';
 import { ImageCropperPage } from './pages/ImageCropperPage';
 import { EncoderPage } from './pages/EncoderPage';
 import { TimestampPage } from './pages/TimestampPage';
+import { SpectrogramPage } from './pages/SpectrogramPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export function App() {
@@ -19,6 +20,7 @@ export function App() {
             <Route path="image-cropper" element={<ImageCropperPage />} />
             <Route path="encoder" element={<EncoderPage />} />
             <Route path="timestamp" element={<TimestampPage />} />
+            <Route path="spectrogram" element={<SpectrogramPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
