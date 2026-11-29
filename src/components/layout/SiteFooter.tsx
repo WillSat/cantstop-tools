@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { LogoMark } from '../icons';
+import { ArrowUpRightIcon, LogoMark } from '../icons';
 
 export function SiteFooter() {
   return (
@@ -45,7 +45,7 @@ export function SiteFooter() {
 
         <div className="mt-12 flex flex-col gap-2 border-t border-line pt-6 text-[11.5px] text-faint sm:flex-row sm:items-center sm:justify-between">
           <span>© 2026 Cantstop Tools</span>
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>本地处理</span>
             <span aria-hidden="true">·</span>
             <span>无上传</span>
@@ -53,7 +53,17 @@ export function SiteFooter() {
             <span>无跟踪</span>
             <span aria-hidden="true">·</span>
             <span>基于开源编解码器</span>
-          </span>
+            <span aria-hidden="true">·</span>
+            <a
+              href="https://github.com/WillSat/cantstop-tools"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-muted transition-colors hover:text-ink"
+            >
+              GitHub
+              <ArrowUpRightIcon size={10} />
+            </a>
+          </div>
         </div>
       </div>
     </footer>

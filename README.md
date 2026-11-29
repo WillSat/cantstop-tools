@@ -1,5 +1,7 @@
 # Cantstop Tools
 
+[![CI](https://github.com/WillSat/cantstop-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/WillSat/cantstop-tools/actions/workflows/ci.yml)
+
 一组在浏览器里安静运行图像工具。没有后端、没有上传、没有账号 —— 所有解码与编码都在本机完成，适合直接部署到 Cloudflare Pages。
 
 当前包含第一个工具：**图片格式转换器**。
