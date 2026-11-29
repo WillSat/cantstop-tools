@@ -6,12 +6,14 @@ export function ToolPageHeader({ title }: { title: string }) {
     <>
       <Link
         to="/"
-        className="inline-flex items-center gap-1.5 text-[11px] text-faint transition-colors hover:text-ink"
+        className="group inline-flex h-8 items-center gap-2 rounded-full border border-line bg-surface/80 pl-1.5 pr-3 text-[10.5px] text-muted shadow-sm transition-colors hover:border-line-strong hover:text-ink"
       >
-        <ArrowLeftIcon size={12} />
+        <span className="flex size-5 items-center justify-center rounded-full bg-sunken text-ink transition-colors group-hover:bg-accent-soft">
+          <ArrowLeftIcon size={11} />
+        </span>
         返回首页
       </Link>
-      <h1 className="display mt-4 text-[clamp(2rem,4.6vw,2.9rem)] text-ink">{title}</h1>
+      <h1 className="display mt-6 text-[clamp(2rem,4.6vw,2.9rem)] text-ink sm:mt-7">{title}</h1>
     </>
   );
 }
