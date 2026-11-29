@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/WillSat/cantstop-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/WillSat/cantstop-tools/actions/workflows/ci.yml)
 
-一组在浏览器里安静运行图像工具。没有后端、没有上传、没有账号 —— 所有解码与编码都在本机完成，适合直接部署到 Cloudflare Pages。
+一组在浏览器里安静运行图像工具。没有后端、没有上传、没有账号 —— 所有解码与编码都在本机完成，适合部署到 Cloudflare Workers（Static Assets）或 Cloudflare Pages。
 
 当前包含第一个工具：**图片格式转换器**。
 
@@ -38,20 +38,55 @@ npm run preview    # 预览生产构建
 
 要求 Node.js 20+（仓库附带 `.nvmrc`，GitHub Actions 中使用 Node 22 执行类型检查与生产构建）。
 
-## 部署到 Cloudflare Pages
+## 部署到 Cloudflare
 
-1. 将仓库连接到 Cloudflare Pages（或使用 Direct Upload 上传 `dist/`）。
-2. 构建配置：
-   - **Build command**：`npm run build`
-   - **Build output directory**：`dist`
-   - **Node version**：20 或更高（推荐在 Pages 环境变量中设置 `NODE_VERSION=22`）
-3. 无需环境变量、无需函数。`public/` 中的文件会原样进入产物：
+项目同时兼容两种部署方式。推荐 **Workers Static Assets**（Cloudflare 当前推荐形态，也是 Workers Builds 使用的配置）。
+
+### Workers Static Assets（推荐）
+
+仓库根目录的 `wrangler.jsonc` 已经配置好静态资源与 SPA 回退：
+
+```jsonc
+"assets": {
+  "directory": "./dist",
+  "not_found_handling": "single-page-application"
+}
+```
+
+在 Cloudflare Dashboard → **Workers & Pages** → 创建 / 导入 Git 仓库：
+
+- **Build command**：`npm run build`
+- **Deploy command**：`npx wrangler deploy`
+- **Worker 名称**：需与 `wrangler.jsonc` 中的 `name` 一致（`cantstop-tools`）
+- **Node version**：20 或更高（建议环境变量 `NODE_VERSION=22`）
+
+> ⚠️ 不要在 Workers 下保留 `/* /index.html 200` 形式的 `_redirects`：Workers Static Assets 会以错误 `100324`（infinite loop）拒绝部署。SPA 回退由 `not_found_handling` 处理。
+
+本地校验配置：
+
+```bash
+npm run build
+npx wrangler deploy --dry-run
+```
+
+### Cloudflare Pages（旧版）
+
+如果使用 Pages 而不是 Workers：
+
+- **Build command**：`npm run build:pages`
+- **Build output directory**：`dist`
+
+`build:pages` 会额外生成 Pages 所需的 `dist/_redirects`（`/* /index.html 200`），而 Workers 构建保持不含该文件。
+
+### 构建产物
+
+`public/` 中的文件会原样进入 `dist/`：
 
 | 文件 | 作用 |
 | --- | --- |
-| `_redirects` | SPA 回退：`/* /index.html 200` |
-| `_headers` | 静态资源一年缓存 + 基础安全响应头 |
-| `robots.txt` | 允许全部抓取 |
+| `_headers` | hash 资源一年缓存 + 基础安全响应头 |
+| `robots.txt` / `site.webmanifest` | 抓取与 PWA |
+| `og.png` / 图标 | 分享卡片与图标 |
 
 WASM 编解码器按需加载，并带有内容哈希，缓存头为 `immutable`。首次使用某种格式时会下载对应的编码器（约 0.1–3.5 MB，gzip 后更小）。
 
@@ -79,6 +114,9 @@ src/
 │   └── utils.ts
 ├── pages/                  # Home / Converter / 404
 └── styles/global.css       # 设计 tokens、字体、动效、组件原语
+
+scripts/pages-redirects.mjs # 仅 Pages 构建使用的 SPA 回退
+wrangler.jsonc              # Workers Static Assets 配置（SPA 回退）
 ```
 
 ### 转换管线

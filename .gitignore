@@ -5,3 +5,6 @@ dist
 .vite
 
 *.tsbuildinfo
+
+.wrangler
+.dev.vars
