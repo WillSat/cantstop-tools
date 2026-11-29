@@ -10,6 +10,7 @@ export const INDEXABLE_PATHS = [
   '/encoder',
   '/timestamp',
   '/spectrogram',
+  '/metronome',
 ] as const;
 
 export function canonicalPath(pathname: string): string {

@@ -4,11 +4,12 @@
 
 一组在浏览器里安静运行的工具。没有后端、没有上传、没有账号 —— 所有处理都在本机完成，适合部署到 Cloudflare Workers（Static Assets）或 Cloudflare Pages。
 
-当前包含五个工具：
+当前包含六个工具：
 
 - **图像 · 图片格式转换器** — 读取 HEIC / HEIF、AVIF、JPEG XL、PNG、WebP、JPG，导出 JPG、PNG、WebP、AVIF、JPEG XL。有损 / 无损明确区分，支持批量、透明通道与 ZIP 打包。
 - **图像 · 图片裁剪** — 固定比例、自定义比例、按像素精确裁剪，以及四点透视校正。可导出 JPG / PNG / WebP。
 - **音频 · 实时声谱图** — 麦克风实时频谱、峰值保持、峰值标注与滚动声谱图；支持导入音频与 canvas 截图导出。
+- **音频 · 节拍器** — BPM 或秒 / 拍两种速度单位，三种预设音效；使用 Web Audio 预排程，空格键可开始 / 停止。
 - **文本与时间 · 编码与加密** — Base64 / URL / Hex 编解码，MD5 / SHA-1 / SHA-256 / SHA-512 哈希，AES-256-GCM 加解密；支持文本与图片输入。
 - **文本与时间 · 时间戳转换** — Unix 秒 / 毫秒与 ISO 8601、本地时间、RFC 2822 等标准格式互相转换，支持获取当前时间。
 
@@ -27,6 +28,10 @@
 | ![图片裁剪](docs/screenshots/cropper.jpg) | ![编码与加密](docs/screenshots/encoder.jpg) |
 | **时间戳转换** | **实时声谱图** |
 | ![时间戳转换](docs/screenshots/timestamp.jpg) | ![实时声谱图](docs/screenshots/spectrogram.jpg) |
+
+<p align="center">
+  <img src="docs/screenshots/metronome.jpg" width="760" alt="节拍器界面" />
+</p>
 
 <p align="center">
   <img src="docs/screenshots/mobile.jpg" width="320" alt="移动端图片裁剪界面" />
@@ -123,6 +128,7 @@ src/
 │   ├── encoder/            # 编码与加密：输入、操作面板、输出
 │   ├── timestamp/          # 时间戳：输入与结果
 │   ├── spectrogram/        # 实时声谱图：工具栏、状态栏、设置
+│   ├── metronome/          # 节拍器：速度、单位、音效
 │   ├── layout/             # 页头、页脚、站点布局
 │   ├── ui/                 # Button、IconButton、ProgressBar、Toast
 │   └── icons.tsx
@@ -132,6 +138,7 @@ src/
 │   ├── useEncoder.ts       # 编码 / 哈希 / AES 状态与结果
 │   ├── useTimestamp.ts     # 时间戳解析、格式化与当前时间
 │   ├── useSpectrogram.ts   # 实时声谱图引擎与 React 状态
+│   ├── useMetronome.ts     # 节拍器预排程、音效与速度状态
 │   ├── useTheme.ts
 │   └── useSiteMeta.ts
 ├── lib/
@@ -154,7 +161,8 @@ src/
 │   │   └── timestamp.ts         # 时间戳 / 日期解析、格式与本地时区
 │   ├── audio/
 │   │   ├── SpectrogramEngine.ts # Web Audio 分析、绘制、麦克风 / 文件
-│   │   └── spectrum.ts          # FFT bin 映射、峰值检测、colormap
+│   │   ├── spectrum.ts          # FFT bin 映射、峰值检测、colormap
+│   │   └── metronome.ts         # BPM / 秒换算、音效预设
 │   ├── image/
 │   │   ├── decode.ts            # 统一解码（HEIC / JXL / 浏览器原生）
 │   │   └── encode.ts            # 统一编码（JPG / PNG / WebP / AVIF / JXL）
@@ -165,7 +173,7 @@ src/
 │   ├── zip.ts                   # fflate 打包
 │   └── utils.ts
 ├── worker.ts                    # Cloudflare Worker：静态资源 + SEO 响应头
-├── pages/                       # Home / Converter / Cropper / Encoder / Timestamp / Spectrogram / 404
+├── pages/                       # Home / Converter / Cropper / Encoder / Timestamp / Spectrogram / Metronome / 404
 └── styles/global.css            # 设计 tokens、字体、动效、组件原语
 
 scripts/pages-redirects.mjs      # 仅 Pages 构建使用的 SPA 回退
@@ -217,6 +225,13 @@ public/sitemap.xml               # 主域页面列表
 - 麦克风分析使用静音回放以避免啸叫；导入音频可播放、暂停和拖动进度；不提供录音，只做实时可视化与截图保存。
 - 截图直接调用 canvas `toBlob()` 导出 PNG。
 
+### 节拍器
+
+- BPM 与「秒 / 拍」两种单位互相切换，内部统一以每拍秒数保存，切换时不会改变实际速度。
+- 速度范围 20–300 BPM，对应 0.20–3.00 秒 / 拍；支持直接输入、滑杆与空格键开始 / 停止。
+- 三种音效均由 Web Audio 实时合成，无额外音频资源：木质、清脆、电子；点击音效会试听。
+- 使用 `AudioContext` 时间轴 + 25ms 调度器 + 100ms 预排程，避免 `setInterval` 直接触发声音带来的抖动；界面脉冲与下一拍时间对齐。
+
 ### 时间戳转换
 
 - 输入 Unix 时间戳（秒 / 毫秒）或日期文本，即时输出 Unix 秒、Unix 毫秒、ISO 8601、本地时间与 RFC 2822。
@@ -247,6 +262,7 @@ public/sitemap.xml               # 主域页面列表
 - **编码工具**：文本按 UTF-8 处理；图片模式仅提供 Base64 与哈希操作。
 - **时间戳**：无时区的日期按浏览器本地时区解析；输出同时给出本地时区偏移与 UTC/RFC 2822，跨时区分享时优先使用 ISO 8601。
 - **实时声谱图**：数值是 dBFS（相对满量程），不是 SPL；麦克风需要 HTTPS 或 localhost 与权限；频率上限受采样率 Nyquist 限制；导入音频按实时播放分析，不做离线加速；不提供录音文件。
+- **节拍器**：依赖 Web Audio；浏览器后台标签页可能被节流，长时间后台运行建议保持页面在前台。
 - **尺寸上限**：没有硬性限制，但超大图片会受浏览器内存约束；失败时会在对应文件行给出说明。
 - **兼容性**：需要较新的浏览器（支持 WebAssembly、OffscreenCanvas 与 module worker）。Chrome / Edge 109+、Safari 16.4+、Firefox 115+ 为推荐基线。
 

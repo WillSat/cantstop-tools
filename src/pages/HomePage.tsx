@@ -95,20 +95,27 @@ const toolGroups = [
         description: '实时频谱、峰值保持与滚动声谱图。',
         tags: ['实时', 'FFT', '峰值'],
       },
+      {
+        index: '04',
+        to: '/metronome',
+        title: '节拍器',
+        description: 'BPM 或秒 / 拍，三种预设音效。',
+        tags: ['BPM', '秒 / 拍', '音效'],
+      },
     ],
   },
   {
     category: '文本与时间',
     tools: [
       {
-        index: '04',
+        index: '05',
         to: '/encoder',
         title: '编码与加密',
         description: 'Base64、哈希与 AES 加解密。',
         tags: ['Base64', '哈希', 'AES'],
       },
       {
-        index: '05',
+        index: '06',
         to: '/timestamp',
         title: '时间戳转换',
         description: 'Unix 时间戳与标准日期格式互转。',
@@ -179,7 +186,7 @@ function ToolsSection() {
 export function HomePage() {
   usePageMeta(
     'Cantstop Tools · 浏览器本地工具箱',
-    '浏览器本地工具箱：图片格式转换、图片裁剪、实时声谱图、编码与加密、时间戳转换。无需上传，所有处理都在本地完成。',
+    '浏览器本地工具箱：图片格式转换、图片裁剪、实时声谱图、节拍器、编码与加密、时间戳转换。无需上传，所有处理都在本地完成。',
   );
 
   return (

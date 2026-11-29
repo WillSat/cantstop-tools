@@ -19,6 +19,9 @@ export function SiteFooter() {
           <Link to="/spectrogram" className="transition-colors hover:text-ink">
             实时声谱图
           </Link>
+          <Link to="/metronome" className="transition-colors hover:text-ink">
+            节拍器
+          </Link>
           <Link to="/encoder" className="transition-colors hover:text-ink">
             编码与加密
           </Link>

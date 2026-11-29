@@ -7,6 +7,7 @@ import { ImageCropperPage } from './pages/ImageCropperPage';
 import { EncoderPage } from './pages/EncoderPage';
 import { TimestampPage } from './pages/TimestampPage';
 import { SpectrogramPage } from './pages/SpectrogramPage';
+import { MetronomePage } from './pages/MetronomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export function App() {
@@ -21,6 +22,7 @@ export function App() {
             <Route path="encoder" element={<EncoderPage />} />
             <Route path="timestamp" element={<TimestampPage />} />
             <Route path="spectrogram" element={<SpectrogramPage />} />
+            <Route path="metronome" element={<MetronomePage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
