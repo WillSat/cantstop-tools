@@ -105,6 +105,24 @@ export function SymbolsPage() {
               );
             })}
           </div>
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[8.5px] text-faint">
+            <span>按钮内为字形参考线</span>
+            <div className="flex flex-wrap items-center gap-3" aria-hidden="true">
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block w-4 border-t border-dotted border-line-strong" />
+                大写线
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block w-4 border-t border-dashed border-line-strong" />
+                x 字高
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block w-4 border-t border-line-strong/80" />
+                基线
+              </span>
+            </div>
+          </div>
         </div>
 
         <div className="p-4 sm:p-5">
