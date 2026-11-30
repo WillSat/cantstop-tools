@@ -7,10 +7,17 @@ interface SymbolGridProps {
   categoryId: string;
   symbols: string[];
   size?: SymbolGridSize;
+  showGuides?: boolean;
   onCopy: (symbol: string) => void;
 }
 
-export function SymbolGrid({ categoryId, symbols, size = 'small', onCopy }: SymbolGridProps) {
+export function SymbolGrid({
+  categoryId,
+  symbols,
+  size = 'small',
+  showGuides = false,
+  onCopy,
+}: SymbolGridProps) {
   const large = size === 'large';
 
   return (
@@ -37,18 +44,22 @@ export function SymbolGrid({ categoryId, symbols, size = 'small', onCopy }: Symb
               'hover:border-accent/50 hover:bg-accent-soft focus-visible:border-accent focus-visible:outline-none',
             )}
           >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-2 top-[34.5%] h-[0.5px] bg-warn/70"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-2 top-[44%] h-[0.5px] bg-accent/60"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-2 top-[68%] h-[0.5px] bg-ink/30"
-            />
+            {showGuides ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-2 top-[34.5%] h-[0.5px] bg-warn/70"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-2 top-[44%] h-[0.5px] bg-accent/60"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-2 top-[68%] h-[0.5px] bg-ink/30"
+                />
+              </>
+            ) : null}
             <span
               className={cn(
                 'relative z-10 whitespace-nowrap text-center',

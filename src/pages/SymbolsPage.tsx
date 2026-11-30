@@ -19,6 +19,7 @@ export function SymbolsPage() {
   const [selectedId, setSelectedId] = useState(SYMBOL_CATEGORIES[0].id);
   const [query, setQuery] = useState('');
   const [symbolSize, setSymbolSize] = useState<SymbolGridSize>('small');
+  const [showGuides, setShowGuides] = useState(false);
 
   usePageMeta(
     '特殊符号大全 · Cantstop Tools',
@@ -108,20 +109,45 @@ export function SymbolsPage() {
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-            <div className="flex flex-wrap items-center gap-3 text-[8.5px] text-faint" aria-hidden="true">
-              <span>字形参考线</span>
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-[0.5px] w-4 bg-warn/70" />
-                大写线
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-[0.5px] w-4 bg-accent/60" />
-                x 字高
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-[0.5px] w-4 bg-ink/30" />
-                基线
-              </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showGuides}
+                aria-label="显示字符参考线"
+                onClick={() => setShowGuides((visible) => !visible)}
+                className="flex items-center gap-2 text-[8.5px] text-faint transition-colors hover:text-ink"
+              >
+                <span
+                  className={`relative h-4 w-7 rounded-full transition-colors ${
+                    showGuides ? 'bg-accent/70' : 'bg-line-strong/50'
+                  }`}
+                >
+                  <span
+                    className={`absolute left-0.5 top-0.5 size-3 rounded-full bg-white shadow-sm transition-transform ${
+                      showGuides ? 'translate-x-3' : 'translate-x-0'
+                    }`}
+                  />
+                </span>
+                字符参考线
+              </button>
+
+              {showGuides ? (
+                <div className="flex flex-wrap items-center gap-3 text-[8.5px] text-faint" aria-hidden="true">
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block h-[0.5px] w-4 bg-warn/70" />
+                    大写线
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block h-[0.5px] w-4 bg-accent/60" />
+                    x 字高
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block h-[0.5px] w-4 bg-ink/30" />
+                    基线
+                  </span>
+                </div>
+              ) : null}
             </div>
 
             <div className="flex items-center gap-2">
@@ -184,6 +210,7 @@ export function SymbolsPage() {
                         categoryId={group.id}
                         symbols={group.symbols}
                         size={symbolSize}
+                        showGuides={showGuides}
                         onCopy={(symbol) => void copySymbol(symbol, group.id)}
                       />
                     </section>
@@ -221,6 +248,7 @@ export function SymbolsPage() {
                   categoryId={selected.id}
                   symbols={selected.symbols}
                   size={symbolSize}
+                  showGuides={showGuides}
                   onCopy={(symbol) => void copySymbol(symbol, selected.id)}
                 />
               </div>
