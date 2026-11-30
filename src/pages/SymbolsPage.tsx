@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useToast } from '../components/ui/Toast';
 import { ToolPageHeader } from '../components/common/ToolPageHeader';
-import { SymbolGrid } from '../components/symbols/SymbolGrid';
+import { SymbolGrid, type SymbolGridSize } from '../components/symbols/SymbolGrid';
 import { CopyIcon, CloseIcon, SearchIcon } from '../components/icons';
 import { copyText } from '../lib/clipboard';
 import {
@@ -18,6 +18,7 @@ export function SymbolsPage() {
   const toast = useToast();
   const [selectedId, setSelectedId] = useState(SYMBOL_CATEGORIES[0].id);
   const [query, setQuery] = useState('');
+  const [symbolSize, setSymbolSize] = useState<SymbolGridSize>('small');
 
   usePageMeta(
     '特殊符号大全 · Cantstop Tools',
@@ -106,21 +107,50 @@ export function SymbolsPage() {
             })}
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[8.5px] text-faint">
-            <span>按钮内为字形参考线</span>
-            <div className="flex flex-wrap items-center gap-3" aria-hidden="true">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+            <div className="flex flex-wrap items-center gap-3 text-[8.5px] text-faint" aria-hidden="true">
+              <span>字形参考线</span>
               <span className="flex items-center gap-1.5">
-                <span className="inline-block w-4 border-t border-dotted border-line-strong" />
+                <span className="inline-block h-[0.5px] w-4 bg-warn/70" />
                 大写线
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="inline-block w-4 border-t border-dashed border-line-strong" />
+                <span className="inline-block h-[0.5px] w-4 bg-accent/60" />
                 x 字高
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="inline-block w-4 border-t border-line-strong/80" />
+                <span className="inline-block h-[0.5px] w-4 bg-ink/30" />
                 基线
               </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-[8.5px] text-faint">显示</span>
+              <div
+                className="flex gap-0.5 rounded-md bg-sunken p-0.5"
+                role="group"
+                aria-label="符号显示大小"
+              >
+                {([
+                  { id: 'small', label: '小' },
+                  { id: 'large', label: '大' },
+                ] as const).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={symbolSize === item.id}
+                    onClick={() => setSymbolSize(item.id)}
+                    className={`h-6 rounded px-2 text-[9.5px] transition-colors ${
+                      symbolSize === item.id
+                        ? 'bg-surface font-medium text-ink shadow-sm'
+                        : 'text-muted hover:text-ink'
+                    }`}
+                    title={item.id === 'small' ? '小模式' : '大模式'}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -153,6 +183,7 @@ export function SymbolsPage() {
                       <SymbolGrid
                         categoryId={group.id}
                         symbols={group.symbols}
+                        size={symbolSize}
                         onCopy={(symbol) => void copySymbol(symbol, group.id)}
                       />
                     </section>
@@ -189,6 +220,7 @@ export function SymbolsPage() {
                 <SymbolGrid
                   categoryId={selected.id}
                   symbols={selected.symbols}
+                  size={symbolSize}
                   onCopy={(symbol) => void copySymbol(symbol, selected.id)}
                 />
               </div>
