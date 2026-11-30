@@ -28,6 +28,9 @@ export function SiteFooter() {
           <Link to="/timestamp" className="transition-colors hover:text-ink">
             时间戳转换
           </Link>
+          <Link to="/symbols" className="transition-colors hover:text-ink">
+            特殊符号
+          </Link>
           <a
             href="https://github.com/WillSat/cantstop-tools"
             target="_blank"

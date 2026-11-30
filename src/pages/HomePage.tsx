@@ -78,6 +78,13 @@ const toolGroups = [
         description: 'Unix 时间戳与标准日期格式互转。',
         tags: ['秒 / 毫秒', 'ISO 8601', '本地时间'],
       },
+      {
+        index: '07',
+        to: '/symbols',
+        title: '特殊符号大全',
+        description: '分类浏览 Unicode 符号并一键复制。',
+        tags: ['Unicode', '分类', '复制'],
+      },
     ],
   },
 ];
@@ -143,7 +150,7 @@ function ToolsSection() {
 export function HomePage() {
   usePageMeta(
     'Cantstop Tools · 浏览器本地工具箱',
-    '浏览器本地工具箱：图片格式转换、图片裁剪、实时声谱图、节拍器、编码与加密、时间戳转换。无需上传，所有处理都在本地完成。',
+    '浏览器本地工具箱：图片格式转换、图片裁剪、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号大全。无需上传，所有处理都在本地完成。',
   );
 
   return (
