@@ -7,7 +7,7 @@ function Hero() {
     <section className="relative overflow-hidden">
       <div className="container-page pb-14 pt-12 sm:pt-16 lg:pb-20 lg:pt-20">
         <span className="eyebrow animate-rise">浏览器本地工具箱</span>
-        <div className="mt-6 grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(240px,0.34fr)] lg:gap-14">
+        <div className="mt-6">
           <h1
             className="display max-w-[780px] text-[clamp(2.55rem,7vw,4.8rem)] text-ink animate-rise"
             style={{ animationDelay: '60ms' }}
@@ -16,12 +16,6 @@ function Hero() {
             <br />
             留在浏览器里。
           </h1>
-          <p
-            className="max-w-[300px] text-[14.5px] leading-[1.9] text-muted animate-rise lg:pb-3"
-            style={{ animationDelay: '120ms' }}
-          >
-            无需上传，也无需安装。所有处理都在浏览器里完成。
-          </p>
         </div>
       </div>
     </section>
