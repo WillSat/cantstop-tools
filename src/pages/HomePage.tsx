@@ -2,50 +2,14 @@ import { Link } from 'react-router-dom';
 import { ArrowRightIcon } from '../components/icons';
 import { usePageMeta } from '../hooks/useSiteMeta';
 
-function SpecimenCard() {
-  return (
-    <div className="relative mx-auto w-full max-w-[420px]">
-      <div
-        className="animate-rise relative aspect-[4/5] overflow-hidden rounded-[26px] border border-line bg-sunken shadow-float"
-        style={{ animationDelay: '140ms' }}
-      >
-        <img
-          src="/images/specimen.webp"
-          alt="暖色背景上的抽象几何构图"
-          className="h-full w-full object-cover"
-          width={1200}
-          height={1500}
-          fetchPriority="high"
-        />
-        <div className="absolute left-4 top-4 rounded-full border border-white/25 bg-ink/45 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-white backdrop-blur-md">
-          Local
-        </div>
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 via-black/25 to-transparent px-5 pb-5 pt-20">
-          <div className="flex items-end justify-between gap-4 text-white">
-            <div>
-              <div className="hidden font-mono text-[10px] uppercase tracking-[0.14em] text-white/65 sm:block">
-                Browser-native tools
-              </div>
-              <div className="mt-1.5 text-[17px] font-medium sm:text-[19px]">无需上传，无需安装。</div>
-            </div>
-            <span className="hidden shrink-0 rounded-full bg-white/15 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.06em] backdrop-blur-md sm:inline-flex">
-              100% local
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function Hero() {
   return (
     <section className="relative overflow-hidden">
-      <div className="container-page grid items-center gap-14 pb-16 pt-12 sm:pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:pb-20 lg:pt-24">
-        <div className="max-w-[560px]">
-          <span className="eyebrow animate-rise">浏览器本地工具箱</span>
+      <div className="container-page pb-14 pt-12 sm:pt-16 lg:pb-20 lg:pt-20">
+        <span className="eyebrow animate-rise">浏览器本地工具箱</span>
+        <div className="mt-6 grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(240px,0.34fr)] lg:gap-14">
           <h1
-            className="display mt-6 text-[clamp(2.55rem,7vw,4.4rem)] text-ink animate-rise"
+            className="display max-w-[780px] text-[clamp(2.55rem,7vw,4.8rem)] text-ink animate-rise"
             style={{ animationDelay: '60ms' }}
           >
             把工具，
@@ -53,13 +17,12 @@ function Hero() {
             留在浏览器里。
           </h1>
           <p
-            className="mt-6 max-w-[420px] text-[14.5px] leading-[1.9] text-muted animate-rise"
+            className="max-w-[300px] text-[14.5px] leading-[1.9] text-muted animate-rise lg:pb-3"
             style={{ animationDelay: '120ms' }}
           >
             无需上传，也无需安装。所有处理都在浏览器里完成。
           </p>
         </div>
-        <SpecimenCard />
       </div>
     </section>
   );

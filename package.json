@@ -37,5 +37,6 @@
   "description": "浏览器本地工具箱：图片格式转换、图片裁剪、实时声谱图、节拍器、编码与加密、时间戳转换。无需上传，所有处理都在本地完成。",
   "engines": {
     "node": ">=20"
-  }
+  },
+  "license": "PolyForm-Noncommercial-1.0.0"
 }
