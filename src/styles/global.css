@@ -102,6 +102,10 @@
   color-scheme: dark;
 }
 
+@theme {
+  --blur-xl: 6px;
+}
+
 @theme inline {
   --font-sans: 'Inter Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
     'Noto Sans SC', system-ui, sans-serif;

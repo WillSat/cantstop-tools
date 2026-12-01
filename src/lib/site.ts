@@ -12,6 +12,7 @@ export const INDEXABLE_PATHS = [
   '/spectrogram',
   '/metronome',
   '/symbols',
+  '/regex',
 ] as const;
 
 export function canonicalPath(pathname: string): string {

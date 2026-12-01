@@ -31,6 +31,9 @@ export function SiteFooter() {
           <Link to="/symbols" className="transition-colors hover:text-ink">
             特殊符号
           </Link>
+          <Link to="/regex" className="transition-colors hover:text-ink">
+            正则表达式
+          </Link>
           <a
             href="https://github.com/WillSat/cantstop-tools"
             target="_blank"

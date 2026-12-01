@@ -1,0 +1,194 @@
+import type { ReactNode } from 'react';
+import { AlertIcon, CopyIcon } from '../icons';
+import { MATCH_LIMIT, type RegexMatch, type RegexState } from '../../lib/regex';
+
+interface RegexResultsProps {
+  className?: string;
+  state: RegexState;
+  text: string;
+  onCopyMatches: () => void;
+}
+
+function DisplayValue({ value }: { value: string }) {
+  if (value === '') return <span className="text-faint">∅</span>;
+  return <>{value}</>;
+}
+
+function HighlightedText({ text, matches }: { text: string; matches: RegexMatch[] }) {
+  const nodes: ReactNode[] = [];
+  let cursor = 0;
+
+  matches.forEach((match, index) => {
+    if (match.value.length === 0 || match.index < cursor) return;
+    if (match.index > cursor) nodes.push(text.slice(cursor, match.index));
+    nodes.push(
+      <mark
+        key={`${match.index}-${index}`}
+        className="rounded-[2px] bg-accent/20 text-ink [box-decoration-break:clone]"
+      >
+        {text.slice(match.index, match.index + match.value.length)}
+      </mark>,
+    );
+    cursor = match.index + match.value.length;
+  });
+
+  if (cursor < text.length) nodes.push(text.slice(cursor));
+  return <>{nodes}</>;
+}
+
+function MatchGroups({ match }: { match: RegexMatch }) {
+  const groups = match.groups
+    .map((value, index) => ({ key: `$${index + 1}`, label: `$${index + 1}`, value }))
+    .concat(
+      match.named.map((group) => ({
+        key: `name-${group.name}`,
+        label: group.name,
+        value: group.value,
+      })),
+    )
+    .filter((group) => group.value !== null);
+
+  if (groups.length === 0) return null;
+
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1">
+      {groups.map((group) => (
+        <span
+          key={group.key}
+          className="max-w-full rounded-md border border-line bg-raised px-1.5 py-0.5 font-mono text-[9px] leading-relaxed text-muted"
+        >
+          <span className="text-faint">{group.label}=</span>
+          <span className="break-all text-ink">
+            <DisplayValue value={group.value ?? ''} />
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function RegexResults({ className, state, text, onCopyMatches }: RegexResultsProps) {
+  const hasMatches = state.status === 'done' && state.matches.length > 0;
+
+  return (
+    <section className={className}>
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+        <h2 className="text-[13px] font-medium text-ink">匹配结果</h2>
+        <button
+          type="button"
+          onClick={onCopyMatches}
+          disabled={!hasMatches}
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-[10.5px] text-muted transition-colors hover:border-line-strong hover:text-ink disabled:opacity-40"
+        >
+          <CopyIcon size={12} />
+          复制匹配
+        </button>
+      </div>
+
+      <div className="p-4 sm:p-5">
+        {state.status === 'idle' ? (
+          <div className="flex min-h-[280px] flex-col items-center justify-center gap-2 text-center">
+            <span className="font-mono text-[22px] text-faint">/.../</span>
+            <p className="text-[11.5px] text-muted">输入表达式后自动开始匹配</p>
+          </div>
+        ) : null}
+
+        {state.status === 'running' ? (
+          <div className="flex min-h-[280px] flex-col items-center justify-center gap-3 text-center">
+            <span className="pulse-dot size-2 rounded-full bg-accent" />
+            <p className="text-[11.5px] text-muted">正在后台线程匹配…</p>
+            <p className="text-[9.5px] text-faint">页面主线程保持可用</p>
+          </div>
+        ) : null}
+
+        {state.status === 'error' ? (
+          <div role="alert" className="rounded-xl border border-danger/25 bg-danger/5 p-3">
+            <div className="flex gap-2.5">
+              <AlertIcon size={15} className="mt-0.5 shrink-0 text-danger" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium text-danger">表达式错误</p>
+                <p className="mt-1 break-all font-mono text-[10px] leading-relaxed text-danger/80">
+                  {state.error}
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {state.status === 'timeout' ? (
+          <div role="alert" className="rounded-xl border border-danger/25 bg-danger/5 p-3">
+            <div className="flex gap-2.5">
+              <AlertIcon size={15} className="mt-0.5 shrink-0 text-danger" />
+              <div>
+                <p className="text-[11px] font-medium text-danger">计算超时</p>
+                <p className="mt-1 text-[10px] leading-relaxed text-danger/80">
+                  后台线程已终止。请检查表达式是否存在灾难性回溯。
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {state.status === 'done' && !hasMatches ? (
+          <div className="flex min-h-[280px] flex-col items-center justify-center gap-2 text-center">
+            <span className="font-mono text-[22px] text-faint">∅</span>
+            <p className="text-[11.5px] text-muted">没有匹配</p>
+            <p className="max-w-[280px] text-[9.5px] leading-relaxed text-faint">
+              尝试简化表达式，或检查全局、多行与忽略大小写标志。
+            </p>
+          </div>
+        ) : null}
+
+        {hasMatches ? (
+          <div className="space-y-4">
+            <div>
+              <div className="mb-2 flex items-baseline justify-between gap-3">
+                <span className="mono-label text-[9px]">高亮预览</span>
+                <span className="font-mono text-[9px] text-faint">
+                  {state.matches.length.toLocaleString()} 个
+                  {state.truncated ? ` / 上限 ${MATCH_LIMIT}` : ''}
+                </span>
+              </div>
+              <pre className="max-h-[260px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-line bg-sunken/30 p-3 font-mono text-[11.5px] leading-[1.8] text-ink">
+                <HighlightedText text={text} matches={state.matches} />
+              </pre>
+            </div>
+
+            <div>
+              <div className="mb-2 flex items-baseline justify-between gap-3">
+                <span className="mono-label text-[9px]">匹配明细</span>
+                {state.truncated ? (
+                  <span className="text-[9px] text-faint">仅显示前 {MATCH_LIMIT} 个</span>
+                ) : null}
+              </div>
+              <div className="max-h-[320px] overflow-auto rounded-xl border border-line">
+                <div className="sticky top-0 z-10 grid grid-cols-[26px_46px_minmax(0,1fr)] gap-2 border-b border-line bg-surface px-3 py-2 font-mono text-[8.5px] text-faint">
+                  <span>#</span>
+                  <span title="从 0 开始的字符索引">索引</span>
+                  <span>匹配</span>
+                </div>
+                <div className="divide-y divide-line px-3">
+                  {state.matches.map((match, index) => (
+                    <div
+                      key={`${match.index}-${index}`}
+                      className="grid grid-cols-[26px_46px_minmax(0,1fr)] gap-2 py-2.5"
+                    >
+                      <span className="font-mono text-[9.5px] text-faint">{index + 1}</span>
+                      <span className="font-mono text-[9.5px] text-faint">{match.index}</span>
+                      <div className="min-w-0">
+                        <code className="whitespace-pre-wrap break-all font-mono text-[10.5px] leading-relaxed text-ink">
+                          <DisplayValue value={match.value} />
+                        </code>
+                        <MatchGroups match={match} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}

@@ -85,6 +85,13 @@ const toolGroups = [
         description: '分类浏览 Unicode 符号并一键复制。',
         tags: ['Unicode', '分类', '复制'],
       },
+      {
+        index: '08',
+        to: '/regex',
+        title: '正则表达式',
+        description: '后台线程匹配，高亮结果与捕获组。',
+        tags: ['Worker', '高亮', '捕获组'],
+      },
     ],
   },
 ];
@@ -150,7 +157,7 @@ function ToolsSection() {
 export function HomePage() {
   usePageMeta(
     'Cantstop Tools · 浏览器本地工具箱',
-    '浏览器本地工具箱：图片格式转换、图片裁剪、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号大全。无需上传，所有处理都在本地完成。',
+    '浏览器本地工具箱：图片格式转换、图片裁剪、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号大全、正则表达式测试。无需上传，所有处理都在本地完成。',
   );
 
   return (
