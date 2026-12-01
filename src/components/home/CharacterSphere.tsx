@@ -19,6 +19,7 @@ const VERTEX_SHADER = `
   uniform vec2 uResolution;
   uniform float uTime;
   uniform float uDensity;
+  uniform float uMobile;
   uniform vec3 uInk;
   uniform vec3 uAccent;
   uniform vec3 uWarn;
@@ -51,7 +52,7 @@ const VERTEX_SHADER = `
     float depth = (p.z + 1.0) * 0.5;
     float perspective = 0.74 + depth * 0.4;
     float radius = uResolution.y * 1.4619;
-    vec2 center = uResolution * 0.5;
+    vec2 center = vec2(uResolution.x * mix(0.72, 0.82, uMobile), uResolution.y * 0.5);
     float glyphSize = mix(11.0, 21.0, depth);
     vec2 screen = center + p.xy * radius * perspective + aCorner * glyphSize * 0.5;
     vec2 clip = (screen / uResolution) * 2.0 - 1.0;
@@ -72,6 +73,8 @@ const VERTEX_SHADER = `
 
     vColor = aTint < 0.5 ? uInk : (aTint < 1.5 ? uAccent : uWarn);
     vAlpha = 0.12 + pow(depth, 1.45) * 0.76;
+    float xNorm = screen.x / uResolution.x;
+    vAlpha *= smoothstep(mix(0.30, 0.16, uMobile), mix(0.60, 0.55, uMobile), xNorm);
   }
 `;
 
@@ -263,6 +266,7 @@ export function CharacterSphere() {
     const tintLoc = gl.getAttribLocation(program, 'aTint');
     const resolutionLoc = gl.getUniformLocation(program, 'uResolution');
     const densityLoc = gl.getUniformLocation(program, 'uDensity');
+    const mobileLoc = gl.getUniformLocation(program, 'uMobile');
     const timeLoc = gl.getUniformLocation(program, 'uTime');
     const inkLoc = gl.getUniformLocation(program, 'uInk');
     const accentLoc = gl.getUniformLocation(program, 'uAccent');
@@ -302,6 +306,7 @@ export function CharacterSphere() {
     let height = 0;
     let dpr = 1;
     let density = 1;
+    let mobileMode = 0;
     let frameId = 0;
     let running = false;
     let inView = true;
@@ -314,8 +319,9 @@ export function CharacterSphere() {
       const nextWidth = Math.max(1, rect.width);
       const nextHeight = Math.max(1, rect.height);
       const mobile = window.innerWidth < 1024;
+      mobileMode = mobile ? 1 : 0;
       const nextDpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
-      density = mobile ? 0.8 : 1;
+      density = mobile ? 0.45 : 1;
       if (
         nextWidth === width &&
         nextHeight === height &&
@@ -351,6 +357,7 @@ export function CharacterSphere() {
       gl.uniform2f(resolutionLoc, width, height);
       gl.uniform1f(timeLoc, now * 0.001);
       gl.uniform1f(densityLoc, density);
+      gl.uniform1f(mobileLoc, mobileMode);
       gl.uniform3fv(inkLoc, palette.ink);
       gl.uniform3fv(accentLoc, palette.accent);
       gl.uniform3fv(warnLoc, palette.warn);
