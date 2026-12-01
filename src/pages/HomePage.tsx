@@ -22,7 +22,7 @@ function Hero() {
         </div>
 
         <div
-          className="pointer-events-none absolute inset-y-0 left-10 right-10 hidden lg:block"
+          className="relative mt-8 h-[220px] lg:absolute lg:inset-y-0 lg:left-10 lg:right-10 lg:mt-0 lg:h-auto"
           aria-hidden="true"
         >
           <CharacterSphere />

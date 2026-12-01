@@ -5,7 +5,7 @@ const GLYPHS = [
   ...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&@$'.split(''),
   ...MATH_GREEK,
 ];
-const POINT_COUNT = 800;
+const POINT_COUNT = 1200;
 const ATLAS_COLS = 8;
 const ATLAS_ROWS = 16;
 const ATLAS_CELL = 64;
@@ -17,8 +17,8 @@ const VERTEX_SHADER = `
   attribute float aTint;
 
   uniform vec2 uResolution;
-  uniform vec2 uTilt;
   uniform float uTime;
+  uniform float uDensity;
   uniform vec3 uInk;
   uniform vec3 uAccent;
   uniform vec3 uWarn;
@@ -38,12 +38,21 @@ const VERTEX_SHADER = `
   }
 
   void main() {
-    vec3 p = rotateSphere(aPosition, 0.08 + uTilt.x, uTime * 0.18 + uTilt.y);
+    if (aSeed > uDensity) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+    }
+
+    vec3 p = rotateSphere(aPosition, 0.08, uTime * 0.18);
+    if (abs(p.y) > 0.3420201433) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+    }
     float depth = (p.z + 1.0) * 0.5;
     float perspective = 0.74 + depth * 0.4;
-    float radius = min(uResolution.y * 1.02, uResolution.x * 0.26);
-    vec2 center = vec2(uResolution.x * 0.74, uResolution.y * 0.50);
-    float glyphSize = mix(11.0, 20.0, depth);
+    float radius = uResolution.y * 1.4619;
+    vec2 center = uResolution * 0.5;
+    float glyphSize = mix(11.0, 21.0, depth);
     vec2 screen = center + p.xy * radius * perspective + aCorner * glyphSize * 0.5;
     vec2 clip = (screen / uResolution) * 2.0 - 1.0;
 
@@ -229,6 +238,7 @@ export function CharacterSphere() {
       alpha: true,
       antialias: true,
       premultipliedAlpha: false,
+      powerPreference: 'high-performance',
     });
     if (!gl) return;
 
@@ -252,7 +262,7 @@ export function CharacterSphere() {
     const seedLoc = gl.getAttribLocation(program, 'aSeed');
     const tintLoc = gl.getAttribLocation(program, 'aTint');
     const resolutionLoc = gl.getUniformLocation(program, 'uResolution');
-    const tiltLoc = gl.getUniformLocation(program, 'uTilt');
+    const densityLoc = gl.getUniformLocation(program, 'uDensity');
     const timeLoc = gl.getUniformLocation(program, 'uTime');
     const inkLoc = gl.getUniformLocation(program, 'uInk');
     const accentLoc = gl.getUniformLocation(program, 'uAccent');
@@ -291,15 +301,11 @@ export function CharacterSphere() {
     let width = 0;
     let height = 0;
     let dpr = 1;
-    let tiltX = 0.08;
-    let tiltY = 0;
-    let targetTiltX = 0.08;
-    let targetTiltY = 0;
+    let density = 1;
     let frameId = 0;
     let running = false;
     let inView = true;
     let disposed = false;
-    let lastTime = 0;
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -307,7 +313,9 @@ export function CharacterSphere() {
       const rect = canvas.getBoundingClientRect();
       const nextWidth = Math.max(1, rect.width);
       const nextHeight = Math.max(1, rect.height);
-      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      const mobile = window.innerWidth < 1024;
+      const nextDpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
+      density = mobile ? 0.8 : 1;
       if (
         nextWidth === width &&
         nextHeight === height &&
@@ -341,8 +349,8 @@ export function CharacterSphere() {
       gl.useProgram(program);
       gl.bindBuffer(gl.ARRAY_BUFFER, geometry);
       gl.uniform2f(resolutionLoc, width, height);
-      gl.uniform2f(tiltLoc, tiltX, tiltY);
       gl.uniform1f(timeLoc, now * 0.001);
+      gl.uniform1f(densityLoc, density);
       gl.uniform3fv(inkLoc, palette.ink);
       gl.uniform3fv(accentLoc, palette.accent);
       gl.uniform3fv(warnLoc, palette.warn);
@@ -356,10 +364,6 @@ export function CharacterSphere() {
 
     const frame = (now: number) => {
       if (!running) return;
-      const delta = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0.016;
-      lastTime = now;
-      tiltX += (targetTiltX - tiltX) * Math.min(1, delta * 3.2);
-      tiltY += (targetTiltY - tiltY) * Math.min(1, delta * 3.2);
       draw(now);
       frameId = requestAnimationFrame(frame);
     };
@@ -367,7 +371,6 @@ export function CharacterSphere() {
     const start = () => {
       if (running || disposed || reduceMotion || document.hidden || !inView) return;
       running = true;
-      lastTime = 0;
       frameId = requestAnimationFrame(frame);
     };
 
@@ -396,26 +399,11 @@ export function CharacterSphere() {
       attributeFilter: ['class'],
     });
 
-    const onPointerMove = (event: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      targetTiltX = 0.08 + Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2)) * 0.5;
-      targetTiltY = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2)) * 0.38;
-    };
-
-    const onPointerOut = (event: PointerEvent) => {
-      if (event.relatedTarget) return;
-      targetTiltX = 0.08;
-      targetTiltY = 0;
-    };
-
     const onVisibilityChange = () => {
       if (document.hidden) stop();
       else start();
     };
 
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerout', onPointerOut, { passive: true });
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     uploadAtlas();
@@ -437,8 +425,6 @@ export function CharacterSphere() {
       observer.disconnect();
       resizeObserver.disconnect();
       themeObserver.disconnect();
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerout', onPointerOut);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       gl.deleteTexture(texture);
       gl.deleteBuffer(geometry);
