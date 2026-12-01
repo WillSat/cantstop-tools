@@ -92,7 +92,6 @@ export function RegexPage() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="text-[13px] font-medium text-ink">表达式</h2>
-                  <p className="mt-1 text-[10px] text-faint">在后台线程执行，不阻塞页面</p>
                 </div>
                 <span
                   className={`inline-flex items-center gap-1.5 font-mono text-[9.5px] ${statusTone}`}
