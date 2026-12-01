@@ -24,7 +24,6 @@ export function RegexPage() {
   const flagsString = regexFlagsString(flags);
   const result = useRegexWorker(pattern, flagsString, text);
   const lineCount = text.split('\n').length;
-  const duration = result.durationMs < 0.1 ? '<0.1' : result.durationMs.toFixed(1);
 
   usePageMeta(
     '正则表达式 · Cantstop Tools',
@@ -52,35 +51,6 @@ export function RegexPage() {
     );
   };
 
-  const statusLabel =
-    result.status === 'idle'
-      ? '等待输入'
-      : result.status === 'running'
-        ? '后台匹配中'
-        : result.status === 'done'
-          ? `${result.truncated ? '≥' : ''}${result.matches.length.toLocaleString()} 个匹配 · ${duration} ms`
-          : result.status === 'timeout'
-            ? '计算超时'
-            : '表达式错误';
-
-  const statusTone =
-    result.status === 'done'
-      ? 'text-success'
-      : result.status === 'error' || result.status === 'timeout'
-        ? 'text-danger'
-        : result.status === 'running'
-          ? 'text-muted'
-          : 'text-faint';
-
-  const statusDot =
-    result.status === 'done'
-      ? 'bg-success'
-      : result.status === 'error' || result.status === 'timeout'
-        ? 'bg-danger'
-        : result.status === 'running'
-          ? 'bg-accent pulse-dot'
-          : 'bg-line-strong';
-
   return (
     <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
       <ToolPageHeader title="正则表达式" />
@@ -89,18 +59,7 @@ export function RegexPage() {
         <div className="grid lg:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)]">
           <div className="flex min-w-0 flex-col">
             <div className="p-4 sm:p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-[13px] font-medium text-ink">表达式</h2>
-                </div>
-                <span
-                  className={`inline-flex items-center gap-1.5 font-mono text-[9.5px] ${statusTone}`}
-                  aria-live="polite"
-                >
-                  <span className={`size-1.5 rounded-full ${statusDot}`} />
-                  {statusLabel}
-                </span>
-              </div>
+              <h2 className="text-[13px] font-medium text-ink">表达式</h2>
 
               <div className="mt-4 flex h-11 items-center rounded-xl border border-line bg-surface px-3 transition-colors focus-within:border-accent/60">
                 <span className="shrink-0 font-mono text-[13px] text-faint">/</span>

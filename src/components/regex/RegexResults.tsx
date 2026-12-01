@@ -67,22 +67,53 @@ function MatchGroups({ match }: { match: RegexMatch }) {
   );
 }
 
+function statusPresentation(state: RegexState): { label: string; tone: string; dot: string } {
+  if (state.status === 'idle') {
+    return { label: '等待输入', tone: 'text-faint', dot: 'bg-line-strong' };
+  }
+  if (state.status === 'running') {
+    return { label: '后台匹配中', tone: 'text-muted', dot: 'bg-accent pulse-dot' };
+  }
+  if (state.status === 'done') {
+    const duration = state.durationMs < 0.1 ? '<0.1' : state.durationMs.toFixed(1);
+    return {
+      label: `${state.truncated ? '≥' : ''}${state.matches.length.toLocaleString()} 个匹配 · ${duration} ms`,
+      tone: 'text-success',
+      dot: 'bg-success',
+    };
+  }
+  if (state.status === 'timeout') {
+    return { label: '计算超时', tone: 'text-danger', dot: 'bg-danger' };
+  }
+  return { label: '表达式错误', tone: 'text-danger', dot: 'bg-danger' };
+}
+
 export function RegexResults({ className, state, text, onCopyMatches }: RegexResultsProps) {
   const hasMatches = state.status === 'done' && state.matches.length > 0;
+  const status = statusPresentation(state);
 
   return (
     <section className={className}>
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-3 sm:px-5">
         <h2 className="text-[13px] font-medium text-ink">匹配结果</h2>
-        <button
-          type="button"
-          onClick={onCopyMatches}
-          disabled={!hasMatches}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-[10.5px] text-muted transition-colors hover:border-line-strong hover:text-ink disabled:opacity-40"
-        >
-          <CopyIcon size={12} />
-          复制匹配
-        </button>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2.5">
+          <span
+            className={`inline-flex items-center gap-1.5 font-mono text-[9.5px] ${status.tone}`}
+            aria-live="polite"
+          >
+            <span className={`size-1.5 rounded-full ${status.dot}`} />
+            {status.label}
+          </span>
+          <button
+            type="button"
+            onClick={onCopyMatches}
+            disabled={!hasMatches}
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-[10.5px] text-muted transition-colors hover:border-line-strong hover:text-ink disabled:opacity-40"
+          >
+            <CopyIcon size={12} />
+            复制匹配
+          </button>
+        </div>
       </div>
 
       <div className="p-4 sm:p-5">
