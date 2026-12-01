@@ -1,5 +1,5 @@
 import { Outlet, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
 import { t } from '../../lib/i18n';
@@ -19,6 +19,19 @@ function ScrollToTop() {
   return null;
 }
 
+function RouteFallback() {
+  return (
+    <div
+      className="container-page flex min-h-[50vh] items-center justify-center"
+      role="status"
+      aria-live="polite"
+    >
+      <span className="pulse-dot size-2 rounded-full bg-accent" />
+      <span className="sr-only">{t('Loading…', '加载中…')}</span>
+    </div>
+  );
+}
+
 export function SiteLayout() {
   return (
     <div className="grain ambient flex min-h-dvh flex-col">
@@ -31,7 +44,9 @@ export function SiteLayout() {
       </a>
       <SiteHeader />
       <main id="main-content" className="flex-1">
-        <Outlet />
+        <Suspense fallback={<RouteFallback />}>
+          <Outlet />
+        </Suspense>
       </main>
       <SiteFooter />
     </div>

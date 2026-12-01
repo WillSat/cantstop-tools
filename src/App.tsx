@@ -1,17 +1,35 @@
+import { lazy } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { SiteLayout } from './components/layout/SiteLayout';
 import { ToastProvider } from './components/ui/Toast';
 import { HomePage } from './pages/HomePage';
-import { ConverterPage } from './pages/ConverterPage';
-import { ImageCropperPage } from './pages/ImageCropperPage';
-import { EncoderPage } from './pages/EncoderPage';
-import { TimestampPage } from './pages/TimestampPage';
-import { SpectrogramPage } from './pages/SpectrogramPage';
-import { MetronomePage } from './pages/MetronomePage';
-import { SymbolsPage } from './pages/SymbolsPage';
-import { RegexPage } from './pages/RegexPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { I18nProvider, useLanguage } from './i18n/I18nProvider';
+
+const ConverterPage = lazy(() =>
+  import('./pages/ConverterPage').then((module) => ({ default: module.ConverterPage })),
+);
+const ImageCropperPage = lazy(() =>
+  import('./pages/ImageCropperPage').then((module) => ({ default: module.ImageCropperPage })),
+);
+const EncoderPage = lazy(() =>
+  import('./pages/EncoderPage').then((module) => ({ default: module.EncoderPage })),
+);
+const TimestampPage = lazy(() =>
+  import('./pages/TimestampPage').then((module) => ({ default: module.TimestampPage })),
+);
+const SpectrogramPage = lazy(() =>
+  import('./pages/SpectrogramPage').then((module) => ({ default: module.SpectrogramPage })),
+);
+const MetronomePage = lazy(() =>
+  import('./pages/MetronomePage').then((module) => ({ default: module.MetronomePage })),
+);
+const SymbolsPage = lazy(() =>
+  import('./pages/SymbolsPage').then((module) => ({ default: module.SymbolsPage })),
+);
+const RegexPage = lazy(() =>
+  import('./pages/RegexPage').then((module) => ({ default: module.RegexPage })),
+);
 
 function AppRoutes() {
   const { language } = useLanguage();
