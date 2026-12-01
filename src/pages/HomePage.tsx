@@ -1,21 +1,32 @@
 import { Link } from 'react-router-dom';
 import { ArrowRightIcon } from '../components/icons';
+import { CharacterSphere } from '../components/home/CharacterSphere';
 import { usePageMeta } from '../hooks/useSiteMeta';
 
 function Hero() {
   return (
     <section className="relative overflow-hidden">
-      <div className="container-page pb-14 pt-12 sm:pt-16 lg:pb-20 lg:pt-20">
-        <span className="eyebrow animate-rise">浏览器本地工具箱</span>
-        <div className="mt-6">
-          <h1
-            className="display max-w-[780px] text-[clamp(2.55rem,7vw,4.8rem)] text-ink animate-rise"
-            style={{ animationDelay: '60ms' }}
-          >
-            把工具，
-            <br />
-            留在浏览器里。
-          </h1>
+      <div className="container-page relative pb-14 pt-12 sm:pt-16 lg:pb-20 lg:pt-20">
+        <div className="relative z-10">
+          <span className="eyebrow animate-rise">浏览器本地工具箱</span>
+          <div className="mt-6">
+            <h1
+              className="display max-w-[780px] text-[clamp(2.55rem,7vw,4.8rem)] text-ink animate-rise"
+              style={{ animationDelay: '60ms' }}
+            >
+              把工具，
+              <br />
+              留在浏览器里。
+            </h1>
+          </div>
+        </div>
+
+        <div
+          className="pointer-events-none absolute right-10 top-1/2 hidden -translate-y-1/2 lg:block"
+          style={{ width: 'clamp(300px, 26vw, 360px)', height: 'clamp(300px, 26vw, 360px)' }}
+          aria-hidden="true"
+        >
+          <CharacterSphere />
         </div>
       </div>
     </section>
