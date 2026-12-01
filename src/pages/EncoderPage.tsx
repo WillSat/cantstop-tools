@@ -6,6 +6,7 @@ import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { InputCard } from '../components/encoder/InputCard';
 import { OperationPanel } from '../components/encoder/OperationPanel';
 import { OutputCard } from '../components/encoder/OutputCard';
+import { t } from '../lib/i18n';
 import { triggerDownload } from '../lib/utils';
 import { copyText } from '../lib/clipboard';
 
@@ -14,8 +15,11 @@ export function EncoderPage() {
   const toast = useToast();
 
   usePageMeta(
-    '编码与加密 · Cantstop Tools',
-    '在浏览器本地完成 Base64、URL、Hex 编解码，MD5 / SHA 哈希计算，以及 AES-256-GCM 加解密。支持文本与图片输入。',
+    t('Encode & Encrypt · Cantstop Tools', '编码与加密 · Cantstop Tools'),
+    t(
+      'Base64, URL and Hex encoding, MD5 / SHA hashing and AES-256-GCM encryption — all in the browser. Text and image input supported.',
+      '在浏览器本地完成 Base64、URL、Hex 编解码，MD5 / SHA 哈希计算，以及 AES-256-GCM 加解密。支持文本与图片输入。',
+    ),
   );
 
   const handlePastedFiles = useCallback(
@@ -43,7 +47,10 @@ export function EncoderPage() {
   const copyResult = async () => {
     if (encoder.result?.kind !== 'text') return;
     const ok = await copyText(encoder.result.text);
-    toast.push(ok ? '已复制' : '复制失败，请手动选择文本', ok ? 'success' : 'error');
+    toast.push(
+      ok ? t('Copied', '已复制') : t('Copy failed. Select the text manually.', '复制失败，请手动选择文本'),
+      ok ? 'success' : 'error',
+    );
   };
 
   const downloadResult = () => {
@@ -60,7 +67,7 @@ export function EncoderPage() {
 
   return (
     <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title="编码与加密" />
+      <ToolPageHeader title={t('Encode & Encrypt', '编码与加密')} />
 
       <div className="mt-8 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_356px]">
         <InputCard

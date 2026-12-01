@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import type { EncoderImage } from '../../hooks/useEncoder';
 import type { EncoderInputKind } from '../../lib/encoding/operations';
 import { cn, formatBytes } from '../../lib/utils';
+import { t } from '../../lib/i18n';
 import { FileDropzone } from '../common/FileDropzone';
 import { IconButton } from '../ui/IconButton';
 import { CloseIcon } from '../icons';
@@ -17,9 +18,11 @@ interface InputCardProps {
   onRemoveImage: () => void;
 }
 
-const KINDS: Array<{ id: EncoderInputKind; label: string }> = [
-  { id: 'text', label: '文本' },
-  { id: 'image', label: '图片' },
+type Copy = readonly [english: string, chinese: string];
+
+const KINDS: Array<{ id: EncoderInputKind; label: Copy }> = [
+  { id: 'text', label: ['Text', '文本'] },
+  { id: 'image', label: ['Image', '图片'] },
 ];
 
 export function InputCard({
@@ -42,8 +45,12 @@ export function InputCard({
       )}
     >
       <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-        <h2 className="text-[13px] font-medium text-ink">输入</h2>
-        <div className="flex gap-0.5 rounded-lg bg-sunken p-0.5" role="group" aria-label="输入类型">
+        <h2 className="text-[13px] font-medium text-ink">{t('Input', '输入')}</h2>
+        <div
+          className="flex gap-0.5 rounded-lg bg-sunken p-0.5"
+          role="group"
+          aria-label={t('Input type', '输入类型')}
+        >
           {KINDS.map((kind) => {
             const active = inputKind === kind.id;
             return (
@@ -57,7 +64,7 @@ export function InputCard({
                   active ? 'bg-surface font-medium text-ink shadow-sm' : 'text-muted hover:text-ink',
                 )}
               >
-                {kind.label}
+                {t(kind.label[0], kind.label[1])}
               </button>
             );
           })}
@@ -69,20 +76,23 @@ export function InputCard({
           <textarea
             value={text}
             onChange={(event) => onTextChange(event.target.value)}
-            aria-label="输入文本"
-            placeholder="输入或粘贴文本"
+            aria-label={t('Input text', '输入文本')}
+            placeholder={t('Type or paste text', '输入或粘贴文本')}
             spellCheck={false}
             className="min-h-[200px] w-full resize-y border-0 bg-transparent px-5 py-4 font-mono text-[12.5px] leading-relaxed text-ink outline-none placeholder:font-sans placeholder:text-faint"
           />
           <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-2.5 text-[10.5px] text-faint">
-            <span className="tabular-nums">{text.length.toLocaleString()} 字符</span>
+            <span className="tabular-nums">
+              {text.length.toLocaleString()}{' '}
+              {t(text.length === 1 ? 'character' : 'characters', '字符')}
+            </span>
             {text.length > 0 ? (
               <button
                 type="button"
                 onClick={() => onTextChange('')}
                 className="transition-colors hover:text-ink"
               >
-                清空
+                {t('Clear', '清空')}
               </button>
             ) : null}
           </div>
@@ -114,9 +124,9 @@ export function InputCard({
                   onClick={() => replaceRef.current?.click()}
                   className="rounded-full border border-line px-3 py-1.5 text-[11px] text-muted transition-colors hover:border-line-strong hover:text-ink"
                 >
-                  更换
+                  {t('Replace', '更换')}
                 </button>
-                <IconButton label="移除图片" onClick={onRemoveImage} tone="danger">
+                <IconButton label={t('Remove image', '移除图片')} onClick={onRemoveImage} tone="danger">
                   <CloseIcon size={15} />
                 </IconButton>
               </div>

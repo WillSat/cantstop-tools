@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { base64ToBytes, bytesToBase64, bytesToText, textToBytes } from './bytes';
 
 const VERSION = 'v1';
@@ -29,13 +30,18 @@ async function deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey>
 
 function assertCrypto() {
   if (!crypto?.subtle) {
-    throw new Error('当前环境不支持 Web Crypto，请通过 HTTPS 或 localhost 访问。');
+    throw new Error(
+      t(
+        'Web Crypto is not available here. Open the site over HTTPS or localhost.',
+        '当前环境不支持 Web Crypto，请通过 HTTPS 或 localhost 访问。',
+      ),
+    );
   }
 }
 
 export async function encryptText(text: string, password: string): Promise<string> {
   assertCrypto();
-  if (!password) throw new Error('请输入密码。');
+  if (!password) throw new Error(t('Enter a password.', '请输入密码。'));
   const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
   const key = await deriveKey(password, salt);
@@ -54,10 +60,15 @@ export async function encryptText(text: string, password: string): Promise<strin
 
 export async function decryptText(payload: string, password: string): Promise<string> {
   assertCrypto();
-  if (!password) throw new Error('请输入密码。');
+  if (!password) throw new Error(t('Enter a password.', '请输入密码。'));
   const parts = payload.trim().split('.');
   if (parts.length !== 4 || parts[0] !== VERSION) {
-    throw new Error('加密字符串格式不正确，应为 v1.salt.iv.ciphertext。');
+    throw new Error(
+      t(
+        'Invalid encrypted value. Expected the v1.salt.iv.ciphertext format.',
+        '加密字符串格式不正确，应为 v1.salt.iv.ciphertext。',
+      ),
+    );
   }
   try {
     const salt = base64ToBytes(parts[1]);
@@ -71,8 +82,16 @@ export async function decryptText(payload: string, password: string): Promise<st
     );
     return bytesToText(new Uint8Array(plain));
   } catch {
-    throw new Error('解密失败：密码错误，或内容不是有效的加密结果。');
+    throw new Error(
+      t(
+        'Decryption failed: wrong password, or the content is not a valid encrypted value.',
+        '解密失败：密码错误，或内容不是有效的加密结果。',
+      ),
+    );
   }
 }
 
-export const AES_FORMAT_NOTE = `AES-256-GCM · 输出格式 ${VERSION}.salt.iv.ciphertext`;
+export const AES_FORMAT_NOTE = {
+  en: `AES-256-GCM · output format ${VERSION}.salt.iv.ciphertext`,
+  zh: `AES-256-GCM · 输出格式 ${VERSION}.salt.iv.ciphertext`,
+};

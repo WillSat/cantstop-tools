@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { t } from '../lib/i18n';
 import {
   formatDateTime,
   formatInputForMode,
@@ -25,7 +26,8 @@ export function useTimestamp() {
     } catch (error) {
       return {
         result: null,
-        error: error instanceof Error ? error.message : '时间格式不正确。',
+        error:
+          error instanceof Error ? error.message : t('Invalid time format.', '时间格式不正确。'),
       };
     }
   }, [mode, value]);

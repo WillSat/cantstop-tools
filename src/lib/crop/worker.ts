@@ -1,6 +1,7 @@
 import { decodeImageFile, describeImageError } from '../image/decode';
 import { encodeRaster } from '../image/encode';
 import { warpQuadToImageData } from './geometry';
+import { setCurrentLanguage } from '../i18n';
 import type { CropWorkerRequest, CropWorkerResponse, ExportRequest } from './protocol';
 
 interface WorkerScope {
@@ -154,6 +155,7 @@ async function handleExport(request: Extract<CropWorkerRequest, { kind: 'export'
 
 scope.addEventListener('message', (event) => {
   const request = event.data;
+  setCurrentLanguage(request.language);
   const task = request.kind === 'preview' ? handlePreview(request) : handleExport(request);
   task.catch((error: unknown) => {
     scope.postMessage({

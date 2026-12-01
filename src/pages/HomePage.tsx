@@ -2,6 +2,9 @@ import { Link } from 'react-router-dom';
 import { ArrowRightIcon } from '../components/icons';
 import { CharacterSphere } from '../components/home/CharacterSphere';
 import { usePageMeta } from '../hooks/useSiteMeta';
+import { t } from '../lib/i18n';
+
+type Copy = readonly [english: string, chinese: string];
 
 function Hero() {
   return (
@@ -15,84 +18,140 @@ function Hero() {
           className="display max-w-[780px] text-[clamp(2.55rem,7vw,4.8rem)] text-ink animate-rise"
           style={{ animationDelay: '60ms' }}
         >
-          把工具，
+          {t('Tools,', '把工具，')}
           <br />
-          留在浏览器里。
+          {t('kept in the browser.', '留在浏览器里。')}
         </h1>
       </div>
     </section>
   );
 }
 
-const toolGroups = [
+const toolGroups: Array<{ category: Copy; tools: Array<{ index: string; to: string; title: Copy; description: Copy; tags: Copy[] }> }> = [
   {
-    category: '图像',
+    category: ['Image', '图像'],
     tools: [
       {
         index: '01',
         to: '/image-converter',
-        title: '图片格式转换器',
-        description: '在 HEIC、AVIF、JXL、PNG、WebP 与 JPG 之间批量转换。',
-        tags: ['批量', '有损 / 无损', '透明通道'],
+        title: ['Image Converter', '图片格式转换器'],
+        description: [
+          'Batch convert between HEIC, AVIF, JXL, PNG, WebP and JPG.',
+          '在 HEIC、AVIF、JXL、PNG、WebP 与 JPG 之间批量转换。',
+        ],
+        tags: [
+          ['Batch', '批量'],
+          ['Lossy / lossless', '有损 / 无损'],
+          ['Alpha', '透明通道'],
+        ],
       },
       {
         index: '02',
         to: '/image-cropper',
-        title: '图片裁剪',
-        description: '校正透视，或裁成想要的尺寸。',
-        tags: ['比例', '像素', '校准'],
+        title: ['Image Cropper', '图片裁剪'],
+        description: [
+          'Correct perspective or crop to an exact size.',
+          '校正透视，或裁成想要的尺寸。',
+        ],
+        tags: [
+          ['Ratio', '比例'],
+          ['Pixels', '像素'],
+          ['Calibrate', '校准'],
+        ],
       },
     ],
   },
   {
-    category: '音频',
+    category: ['Audio', '音频'],
     tools: [
       {
         index: '03',
         to: '/spectrogram',
-        title: '实时声谱图',
-        description: '实时频谱、峰值保持与滚动声谱图。',
-        tags: ['实时', 'FFT', '峰值'],
+        title: ['Live Spectrogram', '实时声谱图'],
+        description: [
+          'Real-time spectrum, peak hold and a scrolling spectrogram.',
+          '实时频谱、峰值保持与滚动声谱图。',
+        ],
+        tags: [
+          ['Live', '实时'],
+          ['FFT', 'FFT'],
+          ['Peaks', '峰值'],
+        ],
       },
       {
         index: '04',
         to: '/metronome',
-        title: '节拍器',
-        description: 'BPM 或秒 / 拍，三种预设音效。',
-        tags: ['BPM', '秒 / 拍', '音效'],
+        title: ['Metronome', '节拍器'],
+        description: [
+          'BPM or seconds per beat, with three preset sounds.',
+          'BPM 或秒 / 拍，三种预设音效。',
+        ],
+        tags: [
+          ['BPM', 'BPM'],
+          ['Seconds / beat', '秒 / 拍'],
+          ['Sounds', '音效'],
+        ],
       },
     ],
   },
   {
-    category: '文本与时间',
+    category: ['Text & Time', '文本与时间'],
     tools: [
       {
         index: '05',
         to: '/encoder',
-        title: '编码与加密',
-        description: 'Base64、哈希与 AES 加解密。',
-        tags: ['Base64', '哈希', 'AES'],
+        title: ['Encode & Encrypt', '编码与加密'],
+        description: [
+          'Base64, hashing and AES encryption.',
+          'Base64、哈希与 AES 加解密。',
+        ],
+        tags: [
+          ['Base64', 'Base64'],
+          ['Hash', '哈希'],
+          ['AES', 'AES'],
+        ],
       },
       {
         index: '06',
         to: '/timestamp',
-        title: '时间戳转换',
-        description: 'Unix 时间戳与标准日期格式互转。',
-        tags: ['秒 / 毫秒', 'ISO 8601', '本地时间'],
+        title: ['Timestamp Converter', '时间戳转换'],
+        description: [
+          'Convert Unix timestamps to standard date formats.',
+          'Unix 时间戳与标准日期格式互转。',
+        ],
+        tags: [
+          ['Seconds / ms', '秒 / 毫秒'],
+          ['ISO 8601', 'ISO 8601'],
+          ['Local time', '本地时间'],
+        ],
       },
       {
         index: '07',
         to: '/symbols',
-        title: '特殊符号大全',
-        description: '分类浏览 Unicode 符号并一键复制。',
-        tags: ['Unicode', '分类', '复制'],
+        title: ['Special Symbols', '特殊符号大全'],
+        description: [
+          'Browse Unicode symbols by category and copy in one click.',
+          '分类浏览 Unicode 符号并一键复制。',
+        ],
+        tags: [
+          ['Unicode', 'Unicode'],
+          ['Categories', '分类'],
+          ['Copy', '复制'],
+        ],
       },
       {
         index: '08',
         to: '/regex',
-        title: '正则表达式',
-        description: '后台线程匹配，高亮结果与捕获组。',
-        tags: ['Worker', '高亮', '捕获组'],
+        title: ['Regex Tester', '正则表达式'],
+        description: [
+          'Worker-based matching with highlights and capture groups.',
+          '后台线程匹配，高亮结果与捕获组。',
+        ],
+        tags: [
+          ['Worker', 'Worker'],
+          ['Highlight', '高亮'],
+          ['Groups', '捕获组'],
+        ],
       },
     ],
   },
@@ -102,14 +161,14 @@ function ToolsSection() {
   return (
     <section id="tools" className="scroll-mt-24 border-t border-line">
       <div className="container-page py-14 lg:py-20">
-        <h2 className="display text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink">工具</h2>
+        <h2 className="display text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink">{t('Tools', '工具')}</h2>
 
         <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-6">
           {toolGroups.map((group) => (
-            <section key={group.category}>
+            <section key={group.category[0]}>
               <div className="flex items-baseline justify-between border-b border-line pb-3">
                 <h3 className="text-[14px] font-medium tracking-[-0.01em] text-ink">
-                  {group.category}
+                  {t(group.category[0], group.category[1])}
                 </h3>
                 <span className="mono-label">{String(group.tools.length).padStart(2, '0')}</span>
               </div>
@@ -124,7 +183,7 @@ function ToolsSection() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
                         <h4 className="text-[16px] font-medium tracking-[-0.025em] text-ink">
-                          {tool.title}
+                          {t(tool.title[0], tool.title[1])}
                         </h4>
                         <ArrowRightIcon
                           size={15}
@@ -132,15 +191,15 @@ function ToolsSection() {
                         />
                       </div>
                       <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
-                        {tool.description}
+                        {t(tool.description[0], tool.description[1])}
                       </p>
                       <div className="mt-3 flex flex-wrap gap-1.5">
                         {tool.tags.map((tag) => (
                           <span
-                            key={tag}
+                            key={tag[0]}
                             className="rounded-full border border-line bg-raised px-2 py-0.5 font-mono text-[9.5px] tracking-[0.03em] text-muted"
                           >
-                            {tag}
+                            {t(tag[0], tag[1])}
                           </span>
                         ))}
                       </div>
@@ -158,8 +217,11 @@ function ToolsSection() {
 
 export function HomePage() {
   usePageMeta(
-    'Cantstop Tools · 浏览器本地工具箱',
-    '浏览器本地工具箱：图片格式转换、图片裁剪、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号大全、正则表达式测试。无需上传，所有处理都在本地完成。',
+    t('Cantstop Tools · Browser-native toolbox', 'Cantstop Tools · 浏览器本地工具箱'),
+    t(
+      'A browser-native toolbox for image conversion and cropping, live spectrograms, metronome, encoding and encryption, timestamp conversion, Unicode symbols and regex testing. No uploads; everything runs locally.',
+      '浏览器本地工具箱：图片格式转换、图片裁剪、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号大全、正则表达式测试。无需上传，所有处理都在本地完成。',
+    ),
   );
 
   return (

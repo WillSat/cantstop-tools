@@ -1,4 +1,5 @@
 import { cn } from '../../lib/utils';
+import { t } from '../../lib/i18n';
 import type { TimeFormatResult } from '../../lib/time/timestamp';
 import { IconButton } from '../ui/IconButton';
 import { CopyIcon } from '../icons';
@@ -16,24 +17,26 @@ export function TimestampResults({
   className,
   onCopy,
 }: TimestampResultsProps) {
+  const makeRow = (english: string, chinese: string, value: string, hint?: string) => ({
+    label: t(english, chinese),
+    copyLabel: t(`Copy ${english}`, `复制${chinese}`),
+    value,
+    hint,
+  });
   const rows = result
     ? [
-        { label: 'Unix 秒', value: result.seconds },
-        { label: 'Unix 毫秒', value: result.milliseconds },
-        { label: 'ISO 8601', value: result.iso },
-        {
-          label: '本地时间',
-          value: result.local,
-          hint: `${result.localZone} · ${result.offset}`,
-        },
-        { label: 'RFC 2822', value: result.rfc2822 },
+        makeRow('Unix seconds', 'Unix 秒', result.seconds),
+        makeRow('Unix milliseconds', 'Unix 毫秒', result.milliseconds),
+        makeRow('ISO 8601', 'ISO 8601', result.iso),
+        makeRow('Local time', '本地时间', result.local, `${result.localZone} · ${result.offset}`),
+        makeRow('RFC 2822', 'RFC 2822', result.rfc2822),
       ]
     : [];
 
   return (
     <div className={cn('min-w-0', className)}>
       <div className="flex min-h-[56px] items-center border-b border-line px-5 py-3.5">
-        <h2 className="text-[13px] font-medium text-ink">转换结果</h2>
+        <h2 className="text-[13px] font-medium text-ink">{t('Results', '转换结果')}</h2>
       </div>
 
       {result ? (
@@ -52,7 +55,7 @@ export function TimestampResults({
                 </div>
               </div>
               <IconButton
-                label={`复制${row.label}`}
+                label={row.copyLabel}
                 onClick={() => onCopy(row.label, row.value)}
                 className="-my-1 shrink-0"
               >
@@ -64,7 +67,9 @@ export function TimestampResults({
       ) : (
         <div className="flex min-h-[260px] items-center justify-center px-5">
           <p className="text-[11px] text-faint">
-            {hasError ? '修正输入后显示结果' : '输入后自动显示结果'}
+            {hasError
+              ? t('Fix the input to see results', '修正输入后显示结果')
+              : t('Results appear as you type', '输入后自动显示结果')}
           </p>
         </div>
       )}

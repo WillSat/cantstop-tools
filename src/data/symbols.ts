@@ -1,15 +1,20 @@
 // Unicode symbol groups collected from lddgo.net/common/symbol and deduplicated per category.
+// Chinese copy is kept on `name` / `note`; the English copy lives in `nameEn` / `noteEn`
+// so the UI can pick a language at render time without calling t() at module scope.
 export interface SymbolCategory {
   id: string;
   name: string;
+  nameEn: string;
   symbols: string[];
   note?: string;
+  noteEn?: string;
 }
 
 export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "punctuationSymbols",
     name: "标点符号",
+    nameEn: "Punctuation",
     symbols: [
       "。","，","、","：","∶","；","‘","’","“","”","〝","〞","ˆ","ˇ","﹕","︰","﹔","﹖","﹑","·","•","¨",".","¸",";","´",
       "？","！","～","—","｜","‖","＂","〃","｀","@","﹫","¡","¿","﹏","﹋","︴","々","﹟","#","﹩","$","﹠","&","﹪","%","﹡",
@@ -21,6 +26,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "mathematicalSymbols",
     name: "数学符号",
+    nameEn: "Math",
     symbols: [
       "≥","≮","≠","≢","^","∽","≌","≯","≈","＜","＞","≤","⩾","⩽","⋘","⋙","=","≝","≞","‖","∠","∡","∢","≡","+","-",
       "×","÷","＋","－","±","/","㏑","∨","⊙","㏒","∑","∈","⌒","∶","∴","∵","∷","&","%","∩","∪","∝","∞","Ω","∏","∐",
@@ -31,6 +37,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "numericSymbols",
     name: "数字符号",
+    nameEn: "Numbers",
     symbols: [
       "①","②","③","④","⑤","⑥","⑦","⑧","⑨","⑩","⑪","⑫","⑬","⑭","⑮","⑯","⑰","⑱","⑲","⑳","⓵","⓶","⓷","⓸","⓹","⓺",
       "⓻","⓼","⓽","⓾","⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾","❿","⓫","⓬","⓭","⓮","⓯","⓰","⓱","⓲","⓳","⓴","㊀",
@@ -44,6 +51,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "superscriptSubscript",
     name: "上标下标",
+    nameEn: "Superscript & Subscript",
     symbols: [
       "ⁿ","ⁱ","⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹","⁺","⁻","⁼","₊","₋","₌","⁽","⁾","₍","₎","₀","₁","₂","₃",
       "₄","₅","₆","₇","₈","₉","ₐ","ₑ","ₒ","ₓ","ₔ",
@@ -52,6 +60,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "graphicalSymbols",
     name: "图形符号",
+    nameEn: "Graphics",
     symbols: [
       "♕","♖","♔","♗","♘","♙","♛","♜","♚","♝","♞","♟","☼","☀","❣","♺","♻","☢","❡","☁","☂","☔","☃","☽","☾","♨",
       "❄","❅","❆","❖","★","☆","✦","✪","✫","✿","❀","❁","♥","❤","ღ","☑","✔","✘","ㄨ","✖","✉","☎","✆","☏","®","©",
@@ -70,6 +79,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "arrowSymbols",
     name: "箭头符号",
+    nameEn: "Arrows",
     symbols: [
       "←","↑","→","↓","↙","↘","↖","↗","↰","↱","↲","↳","↴","↵","↶","↺","↻","↷","➝","⇄","⇅","⇆","⇇","⇈","⇉","⇊",
       "⇋","⇌","⇍","⇎","⇏","⇐","⇑","⇒","⇓","⇔","⇕","⇖","⇗","⇘","⇙","⇚","⇛","↯","↹","↔","↕","⇦","⇧","⇨","⇩","➫",
@@ -81,7 +91,9 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "currencySymbols",
     name: "货币符号",
+    nameEn: "Currency",
     note: "￥（部分字体下显示为一横，和上面表格里的人民币符号不是同一个字符）是人民币符号的不规范用法",
+    noteEn: "￥ (drawn with a single stroke in some fonts) is a non-standard way to write the renminbi sign, and is a different character from ¥.",
     symbols: [
       "$","€","ƒ","£","₤","¥","₵","¢","฿","₮","৲","৳","௹","៛","₠","₡","₢","₣","₥","₦","₧","₨","₩","₪","₫","₭",
       "₯","₰","₱","₲","₳","₴","﷼","¤",
@@ -90,6 +102,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "englishLetters",
     name: "英文字母",
+    nameEn: "Latin Letters",
     symbols: [
       "𝐚","𝐛","𝐜","𝐝","𝐞","𝐟","𝐠","𝐡","𝐢","𝐣","𝐤","𝐥","𝐦","𝐧","𝐨","𝐩","𝐪","𝐫","𝐬","𝐭","𝐮","𝐯","𝐰","𝐱","𝐲","𝐳",
       "𝐀","𝐁","𝐂","𝐃","𝐄","𝐅","𝐆","𝐇","𝐈","𝐉","𝐊","𝐋","𝐌","𝐍","𝐎","𝐏","𝐐","𝐑","𝐒","𝐓","𝐔","𝐕","𝐖","𝐗","𝐘","𝐙",
@@ -111,6 +124,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "greekAlphabet",
     name: "希腊字母",
+    nameEn: "Greek",
     symbols: [
       "Α","Β","Γ","Δ","Ε","Ζ","Η","Θ","Ι","Κ","Λ","Μ","Ν","Ξ","Ο","Π","Ρ","Σ","Τ","Υ","Φ","Χ","Ψ","Ω","α","β",
       "γ","δ","ε","ζ","η","θ","ι","κ","λ","μ","ν","ξ","ο","π","ρ","ς","σ","τ","υ","φ","χ","ψ","ω","ϑ","ϒ","ϖ",
@@ -119,6 +133,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "circledChinese",
     name: "圆圈中文字符",
+    nameEn: "Circled Chinese",
     symbols: [
       "㊀","㊁","㊂","㊃","㊄","㊅","㊆","㊇","㊈","㊉","㊌","㊋","㊍","㊎","㊏","㊐","㊊","㊰","㊒","㊣","㊤","㊥","㊦","㊧","㊨","㊑",
       "㊓","㊔","㊕","㊖","㊗","㊘","㊙","㊚","㊛","㊜","㊝","㊠","㊡","㊢","㊩","㊪","㊫","㊞","㊟","㊭","㊬","㊮","㊯",
@@ -127,6 +142,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "unitSymbols",
     name: "单位符号",
+    nameEn: "Units",
     symbols: [
       "㍳","㍶","㍷","㎙","㎚","㎛","㎜","㎝","㎞","㏌","㍸","㎟","㎠","㎡","㎢","㏊","㏿","㍹","㎕","㎖","㎗","㎘","㎣","㎤","㎥","㎦",
       "㏄","㎧","㎮","㎨","㎯","Ω","㏀","㏁","㎴","㎵","㎶","㎷","㎸","㎹","㏞","㎀","㎁","㎂","㎃","㎄","㏟","㏝","㎊","㎋","㎌","㎅",
@@ -138,6 +154,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "japaneseSymbols",
     name: "日文符号",
+    nameEn: "Japanese",
     symbols: [
       "ぁ","あ","ぃ","い","ぅ","う","ぇ","え","ぉ","お","か","が","き","ぎ","く","ぐ","け","げ","こ","ご","さ","ざ","し","じ","す","ず",
       "せ","ぜ","そ","ぞ","た","だ","ち","ぢ","っ","つ","づ","て","で","と","ど","な","に","ぬ","ね","の","は","ば","ぱ","ひ","び","ぴ",
@@ -152,6 +169,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "koreanSymbols",
     name: "韩文符号",
+    nameEn: "Korean",
     symbols: [
       "ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄸ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅃ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ",
       "ㅋ","ㅌ","ㅍ","ㅎ","ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅥ","ㅦ",
@@ -162,6 +180,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "musicSymbols",
     name: "音乐符号",
+    nameEn: "Music",
     symbols: [
       "𝄀","𝄁","𝄂","𝄃","𝄄","𝄅","𝄆","𝄇","𝄈","𝄉","𝄊","𝄋","𝄌","𝄍","𝄎","𝄏","𝄐","𝄑","𝄒","𝄓","𝄔","𝄕","𝄖","𝄗","𝄘","𝄙",
       "𝄚","𝄛","𝄜","𝄝","𝄞","𝄟","𝄠","𝄡","𝄢","𝄣","𝄤","𝄥","𝄦","𝄧","𝄨","𝄩","𝄪","𝄫","𝄬","𝄭","𝄮","𝄯","𝄰","𝄱","𝄲","𝄳",
@@ -178,6 +197,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "ipaSymbols",
     name: "国际音标",
+    nameEn: "IPA",
     symbols: [
       "p","b","t","d","ʈ","ɖ","c","ɟ","k","ɡ","q","ɢ","ʔ","m","ɱ","n","ɳ","ɲ","ŋ","ɴ","ʙ","r","ʀ","ⱱ","ɾ","ɽ",
       "ɸ","β","f","v","θ","ð","s","z","ʃ","ʒ","ʂ","ʐ","ç","ʝ","x","ɣ","χ","ʁ","ħ","ʕ","h","ɦ","ɬ","ɮ","ʋ","ɹ",
@@ -191,7 +211,9 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "zodiacSymbols",
     name: "十二星座",
+    nameEn: "Zodiac",
     note: "从左到右依次为 白羊座、金牛座、双子座、巨蟹座、狮子座、处女座、天秤座、天蝎座、射手座、摩羯座、水瓶座、双鱼座",
+    noteEn: "Left to right: Aries, Taurus, Gemini, Cancer, Leo, Virgo, Libra, Scorpio, Sagittarius, Capricorn, Aquarius, Pisces.",
     symbols: [
       "♈","♉","♊","♋","♌","♍","♎","♏","♐","♑","♒","♓",
     ],
@@ -199,6 +221,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "pinyinSymbols",
     name: "汉语拼音",
+    nameEn: "Pinyin",
     symbols: [
       "ā","á","ǎ","à","ō","ó","ǒ","ò","ē","é","ě","è","ī","í","ǐ","ì","ū","ú","ǔ","ù","ǖ","ǘ","ǚ","ǜ","ń","ň",
       "ǹ","ɑ","ê","ɡ","i","ü","üe","ün","Ā","Á","Ǎ","À","Ō","Ó","Ǒ","Ò","Ē","É","Ě","È","Ī","Í","Ǐ","Ì","Ū",
@@ -210,7 +233,9 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "brailleSymbols",
     name: "盲文字符",
+    nameEn: "Braille",
     note: "前 64 个字符为 6 点盲文，其余为 8 点盲文",
+    noteEn: "The first 64 characters are 6-dot braille; the rest are 8-dot braille.",
     symbols: [
       "⠀","⠁","⠂","⠃","⠄","⠅","⠆","⠇","⠈","⠉","⠊","⠋","⠌","⠍","⠎","⠏","⠐","⠑","⠒","⠓","⠔","⠕","⠖","⠗","⠘","⠙",
       "⠚","⠛","⠜","⠝","⠞","⠟","⠠","⠡","⠢","⠣","⠤","⠥","⠦","⠧","⠨","⠩","⠪","⠫","⠬","⠭","⠮","⠯","⠰","⠱","⠲","⠳",
@@ -227,6 +252,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "emoticonsSymbols",
     name: "表情符号",
+    nameEn: "Emoji",
     symbols: [
       "😀","😁","😂","😃","😄","😅","😆","😇","😈","😉","😊","😋","😌","😍","😎","😏","😐","😑","😒","😓","😔","😕","😖","😗","😘","😙",
       "😚","😛","😜","😝","😞","😟","😠","😡","😢","😣","😤","😥","😦","😧","😨","😩","😪","😫","😬","😭","😮","😯","😰","😱","😲","😳",
@@ -237,6 +263,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "transportMapSymbols",
     name: "交通工具",
+    nameEn: "Transport",
     symbols: [
       "🚀","🚁","🚂","🚃","🚄","🚅","🚆","🚇","🚈","🚉","🚊","🚋","🚌","🚍","🚎","🚏","🚐","🚑","🚒","🚓","🚔","🚕","🚖","🚗","🚘","🚙",
       "🚚","🚛","🚜","🚝","🚞","🚟","🚠","🚡","🚢","🚣","🚤","🚥","🚦","🚧","🚨","🚩","🚪","🚫","🚬","🚭","🚮","🚯","🚰","🚱","🚲","🚳",
@@ -248,6 +275,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "mahjongSymbols",
     name: "中国麻将",
+    nameEn: "Mahjong",
     symbols: [
       "🀀","🀁","🀂","🀃","🀄","🀅","🀆","🀇","🀈","🀉","🀊","🀋","🀌","🀍","🀎","🀏","🀐","🀑","🀒","🀓","🀔","🀕","🀖","🀗","🀘","🀙",
       "🀚","🀛","🀜","🀝","🀞","🀟","🀠","🀡","🀢","🀣","🀤","🀥","🀦","🀧","🀨","🀩","🀪","🀫",
@@ -256,6 +284,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "cardsSymbols",
     name: "纸牌符号",
+    nameEn: "Playing Cards",
     symbols: [
       "🂠","🂡","🂢","🂣","🂤","🂥","🂦","🂧","🂨","🂩","🂪","🂫","🂬","🂭","🂮","🂯","🂰","🂱","🂲","🂳","🂴","🂵","🂶","🂷","🂸","🂹",
       "🂺","🂻","🂼","🂽","🂾","🂿","🃀","🃁","🃂","🃃","🃄","🃅","🃆","🃇","🃈","🃉","🃊","🃋","🃌","🃍","🃎","🃏","🃐","🃑","🃒","🃓",
@@ -266,6 +295,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "yijingSymbols",
     name: "易经符号",
+    nameEn: "Yijing",
     symbols: [
       "☯","☰","☱","☲","☳","☴","☵","☶","☷","䷀","䷁","䷂","䷃","䷄","䷅","䷆","䷇","䷈","䷉","䷊","䷋","䷌","䷍","䷎","䷏","䷐",
       "䷑","䷒","䷓","䷔","䷕","䷖","䷗","䷘","䷙","䷚","䷛","䷜","䷝","䷞","䷟","䷠","䷡","䷢","䷣","䷤","䷥","䷦","䷧","䷨","䷩","䷪",
@@ -276,6 +306,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "tableSymbols",
     name: "制表符号",
+    nameEn: "Box Drawing",
     symbols: [
       "─","━","│","┃","┄","┅","┆","┇","┈","┉","┊","┋","┌","┍","┎","┏","┐","┑","┒","┓","└","┕","┖","┗","┘","┙",
       "┚","┛","├","┝","┞","┟","┠","┡","┢","┣","┤","┥","┦","┧","┨","┩","┪","┫","┬","┭","┮","┯","┰","┱","┲","┳",
@@ -287,6 +318,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "combineMarks",
     name: "变音符号",
+    nameEn: "Diacritics",
     symbols: [
       "̀","́","̂","̃","̄","̅","̆","̇","̈","̉","̊","̋","̌","̍","̎","̏","̐","̑","̒","̓","̔","̕","̖","̗","̘","̙",
       "̚","̛","̜","̝","̞","̟","̠","̡","̢","̣","̤","̥","̦","̧","̨","̩","̪","̫","̬","̭","̮","̯","̰","̱","̲","̳",
@@ -298,6 +330,7 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   {
     id: "egyptianHieroglyphs",
     name: "埃及象形文字",
+    nameEn: "Egyptian Hieroglyphs",
     symbols: [
       "𓀀","𓀁","𓀂","𓀃","𓀄","𓀅","𓀆","𓀇","𓀈","𓀉","𓀊","𓀋","𓀌","𓀍","𓀎","𓀏","𓀐","𓀑","𓀒","𓀓","𓀔","𓀕","𓀖","𓀗","𓀘","𓀙",
       "𓀚","𓀛","𓀜","𓀝","𓀞","𓀟","𓀠","𓀡","𓀢","𓀣","𓀤","𓀥","𓀦","𓀧","𓀨","𓀩","𓀪","𓀫","𓀬","𓀭","𓀮","𓀯","𓀰","𓀱","𓀲","𓀳",

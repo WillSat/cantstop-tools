@@ -53,10 +53,15 @@ scope.onmessage = (event) => {
       durationMs: performance.now() - started,
     });
   } catch (error) {
+    // Return a stable code; the main thread translates it for the current UI language.
+    // The native RegExp message is kept as a detail and may stay in the engine's wording.
     scope.postMessage({
       id,
       ok: false,
-      error: error instanceof Error ? error.message : '无效的正则表达式',
+      error: {
+        code: 'invalid-pattern',
+        detail: error instanceof Error && error.message ? error.message : null,
+      },
       durationMs: performance.now() - started,
     });
   }

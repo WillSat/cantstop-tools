@@ -1,13 +1,18 @@
+import { t } from './i18n';
+
 export type OutputFormat = 'jpg' | 'png' | 'webp' | 'avif' | 'jxl';
 export type Mode = 'lossy' | 'lossless';
 export type SourceFormat = 'heic' | 'avif' | 'jxl' | 'png' | 'webp' | 'jpg' | 'unknown';
+
+/** Static copy is stored as [English, Chinese]; resolve it with `t` when rendering. */
+export type Bilingual = readonly [english: string, chinese: string];
 
 export interface FormatSpec {
   id: OutputFormat;
   name: string;
   ext: string;
   mimeType: string;
-  description: string;
+  description: Bilingual;
   modes: Mode[];
   defaultMode: Mode;
   defaultQuality: number;
@@ -20,7 +25,7 @@ export const OUTPUT_FORMATS: FormatSpec[] = [
     name: 'JPG',
     ext: 'jpg',
     mimeType: 'image/jpeg',
-    description: '兼容性最好，适合照片。',
+    description: ['Best compatibility, ideal for photos.', '兼容性最好，适合照片。'],
     modes: ['lossy'],
     defaultMode: 'lossy',
     defaultQuality: 84,
@@ -31,7 +36,7 @@ export const OUTPUT_FORMATS: FormatSpec[] = [
     name: 'PNG',
     ext: 'png',
     mimeType: 'image/png',
-    description: '无损，支持透明。',
+    description: ['Lossless, with transparency.', '无损，支持透明。'],
     modes: ['lossless'],
     defaultMode: 'lossless',
     defaultQuality: 100,
@@ -42,7 +47,7 @@ export const OUTPUT_FORMATS: FormatSpec[] = [
     name: 'WebP',
     ext: 'webp',
     mimeType: 'image/webp',
-    description: '体积与兼容性均衡。',
+    description: ['Balanced size and compatibility.', '体积与兼容性均衡。'],
     modes: ['lossy', 'lossless'],
     defaultMode: 'lossy',
     defaultQuality: 82,
@@ -53,7 +58,7 @@ export const OUTPUT_FORMATS: FormatSpec[] = [
     name: 'AVIF',
     ext: 'avif',
     mimeType: 'image/avif',
-    description: '同体积下画质更好。',
+    description: ['Better quality at the same size.', '同体积下画质更好。'],
     modes: ['lossy', 'lossless'],
     defaultMode: 'lossy',
     defaultQuality: 62,
@@ -64,7 +69,7 @@ export const OUTPUT_FORMATS: FormatSpec[] = [
     name: 'JXL',
     ext: 'jxl',
     mimeType: 'image/jxl',
-    description: '压缩效率出色，兼容性有限。',
+    description: ['Superb compression, limited compatibility.', '压缩效率出色，兼容性有限。'],
     modes: ['lossy', 'lossless'],
     defaultMode: 'lossy',
     defaultQuality: 82,
@@ -113,6 +118,11 @@ export const SOURCE_LABEL: Record<SourceFormat, string> = {
   unknown: '未知',
 };
 
+/** Source label for the active language; technical labels are shared. */
+export function sourceLabel(source: SourceFormat): string {
+  return source === 'unknown' ? t('Unknown', '未知') : SOURCE_LABEL[source];
+}
+
 export function detectSourceFormat(file: File): SourceFormat {
   const mime = (file.type || '').toLowerCase();
   const name = file.name.toLowerCase();
@@ -150,24 +160,24 @@ export function supportsMode(format: OutputFormat, mode: Mode): boolean {
   return OUTPUT_FORMAT_MAP[format].modes.includes(mode);
 }
 
-export const MODE_META: Record<Mode, { label: string; en: string; description: string }> = {
+export const MODE_META: Record<Mode, { label: Bilingual; en: string; description: Bilingual }> = {
   lossy: {
-    label: '有损',
+    label: ['Lossy', '有损'],
     en: 'LOSSY',
-    description: '体积更小，质量可调。',
+    description: ['Smaller files, adjustable quality.', '体积更小，质量可调。'],
   },
   lossless: {
-    label: '无损',
+    label: ['Lossless', '无损'],
     en: 'LOSSLESS',
-    description: '像素完全保留。',
+    description: ['Pixels preserved exactly.', '像素完全保留。'],
   },
 };
 
 export function modeDisabledReason(format: OutputFormat, mode: Mode): string | null {
   if (supportsMode(format, mode)) return null;
   return format === 'jpg'
-    ? 'JPG 仅支持有损压缩'
+    ? t('JPG only supports lossy compression', 'JPG 仅支持有损压缩')
     : format === 'png'
-      ? 'PNG 仅支持无损压缩'
-      : '该格式不支持此模式';
+      ? t('PNG only supports lossless compression', 'PNG 仅支持无损压缩')
+      : t('This mode is unavailable for this format', '该格式不支持此模式');
 }

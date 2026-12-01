@@ -1,4 +1,5 @@
 import { detectSourceFormat } from '../formats';
+import { t } from '../i18n';
 import type { LibHeif } from 'libheif-js/libheif-wasm/libheif-bundle.mjs';
 
 type HeifModule = typeof import('libheif-js/libheif-wasm/libheif-bundle.mjs');
@@ -23,19 +24,33 @@ async function getHeif(): Promise<LibHeif> {
 export function describeImageError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error ?? '');
   if (/out of memory|allocation|memory/i.test(raw)) {
-    return '图片过大，浏览器内存不足，无法完成处理。';
+    return t(
+      'This image is too large for the browser to process.',
+      '图片过大，浏览器内存不足，无法完成处理。',
+    );
   }
   if (/heif|heic/i.test(raw)) {
-    return '无法解码这个 HEIC / HEIF 文件，它可能使用了不受支持的编码。';
+    return t(
+      'Could not decode this HEIC / HEIF file. It may use an unsupported encoding.',
+      '无法解码这个 HEIC / HEIF 文件，它可能使用了不受支持的编码。',
+    );
   }
   if (/jxl|jpeg xl/i.test(raw)) {
-    return '无法解码这个 JPEG XL 文件，它可能使用了不受支持的编码。';
+    return t(
+      'Could not decode this JPEG XL file. It may use an unsupported encoding.',
+      '无法解码这个 JPEG XL 文件，它可能使用了不受支持的编码。',
+    );
   }
   if (/decode|invalid|corrupt|unsupported/i.test(raw)) {
-    return '无法读取这张图片，文件可能已损坏或格式不受支持。';
+    return t(
+      'Could not read this image. The file may be corrupted or in an unsupported format.',
+      '无法读取这张图片，文件可能已损坏或格式不受支持。',
+    );
   }
   const trimmed = raw.trim();
-  return trimmed.length > 0 ? trimmed.slice(0, 180) : '处理时出现未知错误。';
+  return trimmed.length > 0
+    ? trimmed.slice(0, 180)
+    : t('An unknown error occurred while processing.', '处理时出现未知错误。');
 }
 
 async function decodeNative(file: File): Promise<ImageData> {

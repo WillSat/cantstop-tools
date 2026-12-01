@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 export interface Point {
   x: number;
   y: number;
@@ -339,7 +341,12 @@ function solveLinearSystem(rows: number[][], values: number[]): number[] {
       if (Math.abs(matrix[row][column]) > Math.abs(matrix[pivot][column])) pivot = row;
     }
     if (Math.abs(matrix[pivot][column]) < 1e-12) {
-      throw new Error('无法计算透视变换，请检查四个角的位置。');
+      throw new Error(
+        t(
+          'Could not compute the perspective transform. Check the four corners.',
+          '无法计算透视变换，请检查四个角的位置。',
+        ),
+      );
     }
     [matrix[column], matrix[pivot]] = [matrix[pivot], matrix[column]];
 

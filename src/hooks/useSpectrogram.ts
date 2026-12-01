@@ -6,6 +6,8 @@ import {
   normalizeSettings,
   type SpectrogramSettings,
 } from '../lib/audio/spectrum';
+import { useLanguage } from '../i18n/I18nProvider';
+import { t } from '../lib/i18n';
 
 const INITIAL_STATUS: SpectrogramStatus = {
   source: 'idle',
@@ -20,6 +22,7 @@ export function useSpectrogram() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<SpectrogramEngine | null>(null);
   const toast = useToast();
+  const { language } = useLanguage();
   const [settings, setSettings] = useState<SpectrogramSettings>(DEFAULT_SETTINGS);
   const [status, setStatus] = useState<SpectrogramStatus>(INITIAL_STATUS);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -36,6 +39,12 @@ export function useSpectrogram() {
     // The engine is created once; settings are synced by the effect below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The empty-state copy is drawn directly onto the canvas, so repaint it when
+  // the language changes.
+  useEffect(() => {
+    engineRef.current?.redraw();
+  }, [language]);
 
   useEffect(() => {
     engineRef.current?.setSettings(settings);
@@ -57,7 +66,7 @@ export function useSpectrogram() {
       try {
         await action();
       } catch (caught) {
-        const message = caught instanceof Error ? caught.message : '操作失败，请重试。';
+        const message = caught instanceof Error ? caught.message : t('Something went wrong. Please try again.', '操作失败，请重试。');
         setError(message);
         toast.push(message, 'error');
       }
@@ -100,7 +109,7 @@ export function useSpectrogram() {
     try {
       return await engine.captureScreenshot();
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : '无法保存截图。';
+      const message = caught instanceof Error ? caught.message : t('Could not save the screenshot.', '无法保存截图。');
       setError(message);
       toast.push(message, 'error');
       return null;

@@ -37,10 +37,11 @@ export function useRegexWorker(pattern: string, flags: string, text: string): Re
         });
       } catch {
         settled = true;
+        // Language-agnostic error code: the results panel translates it.
         setState({
           ...EMPTY_STATE,
           status: 'error',
-          error: '无法启动后台线程',
+          error: { code: 'worker-unavailable', detail: null },
         });
         return;
       }
@@ -94,7 +95,7 @@ export function useRegexWorker(pattern: string, flags: string, text: string): Re
         setState({
           ...EMPTY_STATE,
           status: 'error',
-          error: '后台线程运行失败',
+          error: { code: 'worker-failed', detail: null },
         });
       };
 

@@ -1,4 +1,5 @@
 import { cn } from '../../lib/utils';
+import { t } from '../../lib/i18n';
 import type { TimeInputMode } from '../../lib/time/timestamp';
 import { ClockIcon, AlertIcon } from '../icons';
 
@@ -15,9 +16,11 @@ interface TimestampInputProps {
   onClear: () => void;
 }
 
-const MODES: Array<{ id: TimeInputMode; label: string }> = [
-  { id: 'timestamp', label: '时间戳' },
-  { id: 'date', label: '日期文本' },
+type Copy = readonly [english: string, chinese: string];
+
+const MODES: Array<{ id: TimeInputMode; label: Copy }> = [
+  { id: 'timestamp', label: ['Timestamp', '时间戳'] },
+  { id: 'date', label: ['Date string', '日期文本'] },
 ];
 
 const EXAMPLES: Record<TimeInputMode, string[]> = {
@@ -42,8 +45,12 @@ export function TimestampInput({
   return (
     <div className={cn('flex h-full flex-col p-5 sm:p-6', className)}>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[13px] font-medium text-ink">输入</h2>
-        <div className="flex gap-0.5 rounded-lg bg-sunken p-0.5" role="group" aria-label="输入类型">
+        <h2 className="text-[13px] font-medium text-ink">{t('Input', '输入')}</h2>
+        <div
+          className="flex gap-0.5 rounded-lg bg-sunken p-0.5"
+          role="group"
+          aria-label={t('Input type', '输入类型')}
+        >
           {MODES.map((item) => {
             const active = item.id === mode;
             return (
@@ -57,7 +64,7 @@ export function TimestampInput({
                   active ? 'bg-surface font-medium text-ink shadow-sm' : 'text-muted hover:text-ink',
                 )}
               >
-                {item.label}
+                {t(item.label[0], item.label[1])}
               </button>
             );
           })}
@@ -67,18 +74,24 @@ export function TimestampInput({
       <input
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
-        aria-label={isTimestamp ? 'Unix 时间戳' : '日期文本'}
+        aria-label={isTimestamp ? t('Unix timestamp', 'Unix 时间戳') : t('Date string', '日期文本')}
         aria-invalid={Boolean(error)}
         inputMode={isTimestamp ? 'numeric' : 'text'}
         autoComplete="off"
         spellCheck={false}
-        placeholder={isTimestamp ? '例如 1764400000' : '例如 2026-11-29 16:00:00'}
+        placeholder={
+          isTimestamp
+            ? t('e.g. 1764400000', '例如 1764400000')
+            : t('e.g. 2026-11-29 16:00:00', '例如 2026-11-29 16:00:00')
+        }
         className="mt-5 h-12 w-full rounded-xl border border-line bg-surface px-3.5 font-mono text-[14px] tracking-[-0.01em] text-ink outline-none transition-colors placeholder:font-sans placeholder:text-faint focus:border-accent/60"
       />
 
       <div className="mt-3 flex items-center justify-between gap-3">
         <span className="text-[10px] leading-relaxed text-faint">
-          {isTimestamp ? 'Unix 秒或毫秒' : 'ISO 8601 / YYYY-MM-DD HH:mm:ss'}
+          {isTimestamp
+            ? t('Unix seconds or milliseconds', 'Unix 秒或毫秒')
+            : 'ISO 8601 / YYYY-MM-DD HH:mm:ss'}
         </span>
         <div className="flex shrink-0 items-center gap-3 text-[10.5px]">
           <button
@@ -87,7 +100,7 @@ export function TimestampInput({
             className="flex items-center gap-1 text-muted transition-colors hover:text-ink"
           >
             <ClockIcon size={12} />
-            当前
+            {t('Now', '当前')}
           </button>
           <button
             type="button"
@@ -95,7 +108,7 @@ export function TimestampInput({
             disabled={!value}
             className="text-muted transition-colors hover:text-ink disabled:pointer-events-none disabled:opacity-40"
           >
-            清空
+            {t('Clear', '清空')}
           </button>
         </div>
       </div>
@@ -108,7 +121,7 @@ export function TimestampInput({
       ) : null}
 
       <div className="mt-6">
-        <span className="mono-label">示例</span>
+        <span className="mono-label">{t('Examples', '示例')}</span>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {EXAMPLES[mode].map((example) => (
             <button
@@ -124,7 +137,7 @@ export function TimestampInput({
       </div>
 
       <div className="mt-8 flex items-center justify-between gap-3 border-t border-line pt-4 text-[10px] text-faint lg:mt-auto">
-        <span>本地时区</span>
+        <span>{t('Local time zone', '本地时区')}</span>
         <span className="font-mono">
           {zone} · {offset}
         </span>

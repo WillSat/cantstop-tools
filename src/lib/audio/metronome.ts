@@ -9,14 +9,18 @@ export const DEFAULT_SECONDS = 0.5;
 
 export interface SoundPreset {
   id: MetronomeSound;
+  /** English copy; render through t() so the active language is respected. */
+  labelEn: string;
+  descriptionEn: string;
+  /** Chinese copy, passed to t() as the fallback argument. */
   label: string;
   description: string;
 }
 
 export const SOUND_PRESETS: SoundPreset[] = [
-  { id: 'wood', label: '木质', description: '温暖短音' },
-  { id: 'click', label: '清脆', description: '高频点击' },
-  { id: 'beep', label: '电子', description: '明亮提示' },
+  { id: 'wood', labelEn: 'Wood', descriptionEn: 'Warm, short tone', label: '木质', description: '温暖短音' },
+  { id: 'click', labelEn: 'Click', descriptionEn: 'High-frequency click', label: '清脆', description: '高频点击' },
+  { id: 'beep', labelEn: 'Beep', descriptionEn: 'Bright cue', label: '电子', description: '明亮提示' },
 ];
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));

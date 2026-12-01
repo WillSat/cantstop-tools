@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 const CHUNK = 0x8000;
 
 export function textToBytes(text: string): Uint8Array {
@@ -24,12 +26,12 @@ export function base64ToBytes(input: string): Uint8Array {
     .replace(/-/g, '+')
     .replace(/_/g, '/');
 
-  if (!value) throw new Error('没有可解码的 Base64 内容。');
+  if (!value) throw new Error(t('No Base64 content to decode.', '没有可解码的 Base64 内容。'));
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(value)) {
-    throw new Error('不是有效的 Base64：包含非法字符。');
+    throw new Error(t('Invalid Base64: illegal characters.', '不是有效的 Base64：包含非法字符。'));
   }
   if (value.length % 4 === 1) {
-    throw new Error('不是有效的 Base64：长度不正确。');
+    throw new Error(t('Invalid Base64: incorrect length.', '不是有效的 Base64：长度不正确。'));
   }
   value = value.padEnd(Math.ceil(value.length / 4) * 4, '=');
 
@@ -37,7 +39,7 @@ export function base64ToBytes(input: string): Uint8Array {
   try {
     binary = atob(value);
   } catch {
-    throw new Error('不是有效的 Base64 内容。');
+    throw new Error(t('Invalid Base64 content.', '不是有效的 Base64 内容。'));
   }
 
   const bytes = new Uint8Array(binary.length);
@@ -60,9 +62,14 @@ export function hexToBytes(input: string): Uint8Array {
     .trim()
     .replace(/^0x/i, '')
     .replace(/\s+/g, '');
-  if (!value) throw new Error('没有可解码的 Hex 内容。');
+  if (!value) throw new Error(t('No Hex content to decode.', '没有可解码的 Hex 内容。'));
   if (value.length % 2 !== 0 || /[^0-9a-f]/i.test(value)) {
-    throw new Error('不是有效的 Hex：应为偶数长度的十六进制字符。');
+    throw new Error(
+      t(
+        'Invalid Hex: expected an even number of hexadecimal characters.',
+        '不是有效的 Hex：应为偶数长度的十六进制字符。',
+      ),
+    );
   }
   const bytes = new Uint8Array(value.length / 2);
   for (let index = 0; index < bytes.length; index += 1) {

@@ -1,4 +1,5 @@
 import { cn } from '../../lib/utils';
+import { t } from '../../lib/i18n';
 import { SOUND_PRESETS, type MetronomeSound } from '../../lib/audio/metronome';
 
 interface SoundPickerProps {
@@ -10,8 +11,8 @@ export function SoundPicker({ sound, onSelect }: SoundPickerProps) {
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <span className="mono-label">音效</span>
-        <span className="text-[10px] text-faint">点击试听</span>
+        <span className="mono-label">{t('Sound', '音效')}</span>
+        <span className="text-[10px] text-faint">{t('Click to preview', '点击试听')}</span>
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {SOUND_PRESETS.map((preset) => {
@@ -30,7 +31,7 @@ export function SoundPicker({ sound, onSelect }: SoundPickerProps) {
               )}
             >
               <span className="flex w-full items-center justify-between gap-2">
-                <span className="text-[12.5px] font-medium">{preset.label}</span>
+                <span className="text-[12.5px] font-medium">{t(preset.labelEn, preset.label)}</span>
                 <span
                   className={cn(
                     'size-1.5 rounded-full',
@@ -38,7 +39,9 @@ export function SoundPicker({ sound, onSelect }: SoundPickerProps) {
                   )}
                 />
               </span>
-              <span className="text-[9.5px] text-faint">{preset.description}</span>
+              <span className="text-[9.5px] text-faint">
+                {t(preset.descriptionEn, preset.description)}
+              </span>
             </button>
           );
         })}

@@ -1,4 +1,5 @@
 import type { Mode, OutputFormat } from '../formats';
+import type { Language } from '../i18n';
 
 export interface ConversionOptions {
   format: OutputFormat;
@@ -11,8 +12,8 @@ export interface ConversionOptions {
 export type ConversionStage = 'decoding' | 'encoding';
 
 export type WorkerRequest =
-  | { id: number; kind: 'probe'; file: File }
-  | { id: number; kind: 'convert'; file: File; options: ConversionOptions };
+  | { id: number; kind: 'probe'; file: File; language: Language }
+  | { id: number; kind: 'convert'; file: File; options: ConversionOptions; language: Language };
 
 export interface ProbePayload {
   width: number;

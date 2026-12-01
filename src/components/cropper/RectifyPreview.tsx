@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { warpQuadToImageData, type Point } from '../../lib/crop/geometry';
+import { t } from '../../lib/i18n';
 
 interface RectifyPreviewProps {
   previewUrl: string;
@@ -74,11 +75,11 @@ export function RectifyPreview({
         <canvas
           ref={canvasRef}
           className="block h-auto max-h-[152px] w-auto max-w-full"
-          aria-label="透视校正预览"
+          aria-label={t('Perspective correction preview', '透视校正预览')}
         />
       ) : (
         <span className="text-[10.5px] text-faint">
-          {valid ? '正在生成预览' : '预览不可用'}
+          {valid ? t('Generating preview', '正在生成预览') : t('Preview unavailable', '预览不可用')}
         </span>
       )}
     </div>

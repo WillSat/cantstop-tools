@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { canonicalUrl, isIndexableHost } from '../lib/site';
+import { getLanguage } from '../lib/i18n';
 
 export function usePageMeta(
   title: string,
@@ -21,22 +22,48 @@ export function usePageMeta(
       robots.setAttribute('content', noIndex ? 'noindex, nofollow' : 'index, follow');
     }
 
-    let meta: HTMLMetaElement | null = null;
-    let previousDescription: string | null = null;
-    if (description) {
-      meta = document.querySelector('meta[name="description"]');
-      if (meta) {
-        previousDescription = meta.getAttribute('content');
-        meta.setAttribute('content', description);
-      }
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    const previousDescription = meta?.getAttribute('content') ?? null;
+    if (meta && description) meta.setAttribute('content', description);
+
+    const socialMeta = [
+      ['meta[property="og:title"]', title],
+      ['meta[property="og:description"]', description],
+      ['meta[name="twitter:title"]', title],
+      ['meta[name="twitter:description"]', description],
+    ] as const;
+    const previousSocial = socialMeta.map(([selector]) => {
+      const element = document.querySelector<HTMLMetaElement>(selector);
+      return { element, content: element?.getAttribute('content') ?? null };
+    });
+
+    socialMeta.forEach(([, content], index) => {
+      const element = previousSocial[index].element;
+      if (element && content) element.setAttribute('content', content);
+    });
+
+    const language = getLanguage();
+    const ogLocale = document.querySelector<HTMLMetaElement>('meta[property="og:locale"]');
+    const previousOgLocale = ogLocale?.getAttribute('content') ?? null;
+    if (ogLocale) ogLocale.setAttribute('content', language === 'zh' ? 'zh_CN' : 'en_US');
+    const ogLocaleAlternate = document.querySelector<HTMLMetaElement>(
+      'meta[property="og:locale:alternate"]',
+    );
+    const previousOgLocaleAlternate = ogLocaleAlternate?.getAttribute('content') ?? null;
+    if (ogLocaleAlternate) {
+      ogLocaleAlternate.setAttribute('content', language === 'zh' ? 'en_US' : 'zh_CN');
     }
+
     return () => {
       document.title = previousTitle;
-      if (meta && previousDescription !== null) {
-        meta.setAttribute('content', previousDescription);
-      }
-      if (robots && previousRobots !== null) {
-        robots.setAttribute('content', previousRobots);
+      if (meta && previousDescription !== null) meta.setAttribute('content', previousDescription);
+      if (robots && previousRobots !== null) robots.setAttribute('content', previousRobots);
+      previousSocial.forEach(({ element, content }) => {
+        if (element && content !== null) element.setAttribute('content', content);
+      });
+      if (ogLocale && previousOgLocale !== null) ogLocale.setAttribute('content', previousOgLocale);
+      if (ogLocaleAlternate && previousOgLocaleAlternate !== null) {
+        ogLocaleAlternate.setAttribute('content', previousOgLocaleAlternate);
       }
     };
   }, [title, description, options?.noIndex]);

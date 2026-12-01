@@ -1,3 +1,5 @@
+import { getLanguage, t } from './i18n';
+
 export function cn(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
 }
@@ -53,7 +55,7 @@ export function baseName(name: string): string {
 }
 
 export function formatNumber(value: number): string {
-  return new Intl.NumberFormat('zh-CN').format(value);
+  return new Intl.NumberFormat(getLanguage() === 'zh' ? 'zh-CN' : 'en-US').format(value);
 }
 
 export function formatDimensions(width?: number, height?: number): string | null {
@@ -62,11 +64,11 @@ export function formatDimensions(width?: number, height?: number): string | null
 }
 
 export function qualifyQuality(value: number): string {
-  if (value >= 95) return '几乎无损';
-  if (value >= 85) return '高质量';
-  if (value >= 70) return '均衡';
-  if (value >= 50) return '更小体积';
-  return '极小体积';
+  if (value >= 95) return t('Near-lossless', '几乎无损');
+  if (value >= 85) return t('High quality', '高质量');
+  if (value >= 70) return t('Balanced', '均衡');
+  if (value >= 50) return t('Smaller file', '更小体积');
+  return t('Tiny file', '极小体积');
 }
 
 export function todayStamp(): string {

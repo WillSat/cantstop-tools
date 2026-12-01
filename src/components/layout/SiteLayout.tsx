@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
+import { t } from '../../lib/i18n';
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -26,7 +27,7 @@ export function SiteLayout() {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-[12px] focus:text-paper"
       >
-        跳到主要内容
+        {t('Skip to main content', '跳到主要内容')}
       </a>
       <SiteHeader />
       <main id="main-content" className="flex-1">

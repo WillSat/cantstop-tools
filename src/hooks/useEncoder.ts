@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '../components/ui/Toast';
+import { t } from '../lib/i18n';
 import { encryptText, decryptText } from '../lib/encoding/aes';
 import {
   base64ToBytes,
@@ -49,14 +50,22 @@ export type EncoderResult =
 
 const nextTick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
+function charCountLabel(count: number): string {
+  const value = count.toLocaleString();
+  return t(`${value} ${count === 1 ? 'character' : 'characters'}`, `${value} 字符`);
+}
+
 function friendlyError(error: unknown): string {
   if (error instanceof Error) {
     if (error.message.includes('decrypt') || error.name === 'OperationError') {
-      return '解密失败：密码错误，或内容不是有效的加密结果。';
+      return t(
+        'Decryption failed: wrong password, or the content is not a valid encrypted value.',
+        '解密失败：密码错误，或内容不是有效的加密结果。',
+      );
     }
     return error.message;
   }
-  return '处理失败，请检查输入内容。';
+  return t('Processing failed. Check the input.', '处理失败，请检查输入内容。');
 }
 
 export function useEncoder() {
@@ -117,11 +126,11 @@ export function useEncoder() {
     (file: File) => {
       const source = detectSourceFormat(file);
       if (!file.type.startsWith('image/') && source === 'unknown') {
-        toast.push('请选择图片文件', 'error');
+        toast.push(t('Select an image file.', '请选择图片文件'), 'error');
         return;
       }
       if (file.size === 0) {
-        toast.push('图片文件为空', 'error');
+        toast.push(t('The image file is empty.', '图片文件为空'), 'error');
         return;
       }
       if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current);
@@ -191,11 +200,14 @@ export function useEncoder() {
     return text.length > 0;
   }, [isRunning, operation, password, inputKind, image, text]);
 
-  const runLabel = useMemo(() => {
-    if (operation === 'aes') return direction === 'encode' ? '加密' : '解密';
-    if (isHashOperation(operation)) return `计算 ${HASH_LABELS[operation]}`;
-    return direction === 'encode' ? '编码' : '解码';
-  }, [operation, direction]);
+  let runLabel: string;
+  if (operation === 'aes') {
+    runLabel = direction === 'encode' ? t('Encrypt', '加密') : t('Decrypt', '解密');
+  } else if (isHashOperation(operation)) {
+    runLabel = `${t('Compute', '计算')} ${HASH_LABELS[operation]}`;
+  } else {
+    runLabel = direction === 'encode' ? t('Encode', '编码') : t('Decode', '解码');
+  }
 
   const decodeBytesToResult = useCallback(
     (bytes: Uint8Array, sourceLabel: string): EncoderResult => {
@@ -219,7 +231,7 @@ export function useEncoder() {
       return {
         kind: 'text',
         text: decodedText,
-        detail: `${sourceLabel} 解码 · ${decodedText.length.toLocaleString()} 字符`,
+        detail: `${sourceLabel} ${t('decoded', '解码')} · ${charCountLabel(decodedText.length)}`,
         fileName: 'decoded.txt',
       };
     },
@@ -239,7 +251,7 @@ export function useEncoder() {
 
     try {
       if (inputKind === 'image') {
-        if (!image) throw new Error('请先选择图片。');
+        if (!image) throw new Error(t('Choose an image first.', '请先选择图片。'));
         const bytes = new Uint8Array(await image.file.arrayBuffer());
 
         if (operation === 'base64') {
@@ -262,7 +274,12 @@ export function useEncoder() {
             fileName: `${baseName(image.file.name)}-${operation}.txt`,
           });
         } else {
-          throw new Error('图片不支持这个操作，请选择 Base64 或哈希。');
+          throw new Error(
+            t(
+              "This operation doesn't work on images. Choose Base64 or a hash.",
+              '图片不支持这个操作，请选择 Base64 或哈希。',
+            ),
+          );
         }
       } else {
         if (operation === 'base64') {
@@ -271,7 +288,7 @@ export function useEncoder() {
             setResult({
               kind: 'text',
               text: encoded,
-              detail: `${encoded.length.toLocaleString()} 字符`,
+              detail: charCountLabel(encoded.length),
               fileName: 'base64.txt',
             });
           } else {
@@ -283,7 +300,7 @@ export function useEncoder() {
             setResult({
               kind: 'text',
               text: encoded,
-              detail: `${encoded.length.toLocaleString()} 字符`,
+              detail: charCountLabel(encoded.length),
               fileName: 'url-encoded.txt',
             });
           } else {
@@ -291,12 +308,12 @@ export function useEncoder() {
             try {
               decoded = decodeURIComponent(text);
             } catch {
-              throw new Error('不是有效的 URL 编码内容。');
+              throw new Error(t('Not valid URL-encoded content.', '不是有效的 URL 编码内容。'));
             }
             setResult({
               kind: 'text',
               text: decoded,
-              detail: `URL 解码 · ${decoded.length.toLocaleString()} 字符`,
+              detail: `${t('URL decoded', 'URL 解码')} · ${charCountLabel(decoded.length)}`,
               fileName: 'url-decoded.txt',
             });
           }
@@ -306,7 +323,7 @@ export function useEncoder() {
             setResult({
               kind: 'text',
               text: encoded,
-              detail: `${encoded.length.toLocaleString()} 字符`,
+              detail: charCountLabel(encoded.length),
               fileName: 'hex.txt',
             });
           } else {
@@ -317,7 +334,7 @@ export function useEncoder() {
           setResult({
             kind: 'text',
             text: digest,
-            detail: `${HASH_LABELS[operation]} · ${digest.length} 字符`,
+            detail: `${HASH_LABELS[operation]} · ${charCountLabel(digest.length)}`,
             fileName: `${operation}.txt`,
           });
         } else if (operation === 'aes') {
@@ -334,7 +351,7 @@ export function useEncoder() {
             setResult({
               kind: 'text',
               text: decrypted,
-              detail: `AES 解密 · ${decrypted.length.toLocaleString()} 字符`,
+              detail: `${t('AES decrypted', 'AES 解密')} · ${charCountLabel(decrypted.length)}`,
               fileName: 'decrypted.txt',
             });
           }

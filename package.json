@@ -34,7 +34,7 @@
     "vite": "^8.4.0",
     "wrangler": "^4.169.0"
   },
-  "description": "浏览器本地工具箱：图片格式转换、图片裁剪、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号大全、正则表达式测试。无需上传，所有处理都在本地完成。",
+  "description": "A browser-native toolbox for image conversion and cropping, live spectrograms, metronome, encoding and encryption, timestamp conversion, Unicode symbols and regex testing. No uploads; everything runs locally.",
   "engines": {
     "node": ">=20"
   },

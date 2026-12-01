@@ -1,3 +1,4 @@
+import { getLanguage, t } from '../i18n';
 import type { CropStage } from './geometry';
 import type {
   CropWorkerRequest,
@@ -29,7 +30,9 @@ class CropClient {
     };
     worker.onerror = (event) => {
       event.preventDefault();
-      this.failAll('图片处理进程意外退出，请重试。');
+      this.failAll(
+        t('The image processor stopped unexpectedly. Please try again.', '图片处理进程意外退出，请重试。'),
+      );
     };
     this.worker = worker;
     return worker;
@@ -96,12 +99,12 @@ class CropClient {
 
   loadPreview(file: File, onStage?: (stage: CropStage) => void): Promise<PreviewResponse> {
     this.id += 1;
-    return this.schedule<PreviewResponse>({ id: this.id, kind: 'preview', file }, onStage);
+    return this.schedule<PreviewResponse>({ id: this.id, kind: 'preview', file, language: getLanguage() }, onStage);
   }
 
   export(request: ExportRequest, onStage?: (stage: CropStage) => void): Promise<ExportResponse> {
     this.id += 1;
-    return this.schedule<ExportResponse>({ id: this.id, kind: 'export', ...request }, onStage);
+    return this.schedule<ExportResponse>({ id: this.id, kind: 'export', ...request, language: getLanguage() }, onStage);
   }
 }
 

@@ -19,6 +19,7 @@ import {
 } from '../lib/crop/geometry';
 import { RATIO_PRESETS, type CropOutputFormat, type RatioPresetId } from '../lib/crop/presets';
 import { detectSourceFormat, type SourceFormat } from '../lib/formats';
+import { t } from '../lib/i18n';
 import { baseName, formatBytes, triggerDownload } from '../lib/utils';
 
 export interface CropSource {
@@ -119,7 +120,7 @@ export function useImageCropper() {
     async (file: File) => {
       const detected = detectSourceFormat(file);
       if (detected === 'unknown' || file.size === 0) {
-        toast.push('无法识别这张图片的格式', 'error');
+        toast.push(t('Unrecognized image format', '无法识别这张图片的格式'), 'error');
         return;
       }
       const loadId = loadIdRef.current + 1;
@@ -152,7 +153,10 @@ export function useImageCropper() {
         setFormat(defaultFormat(detected));
         setQuality(defaultFormat(detected) === 'png' ? 100 : 92);
       } catch (error) {
-        toast.push(error instanceof Error ? error.message : '图片读取失败', 'error');
+        toast.push(
+          error instanceof Error ? error.message : t('Could not load this image', '图片读取失败'),
+          'error',
+        );
       } finally {
         if (loadIdRef.current === loadId) setIsLoading(false);
       }
@@ -245,7 +249,13 @@ export function useImageCropper() {
   const exportImage = useCallback(async () => {
     if (!source || isExporting) return;
     if (mode === 'calibration' && !quadValid) {
-      toast.push('请先调整四角，使其形成一个凸四边形', 'error');
+      toast.push(
+        t(
+          'Adjust the four corners into a convex quadrilateral first',
+          '请先调整四角，使其形成一个凸四边形',
+        ),
+        'error',
+      );
       return;
     }
     const output = {
@@ -280,9 +290,18 @@ export function useImageCropper() {
         result.blob,
         defaultExportName(source.file.name, format, mode === 'calibration'),
       );
-      toast.push(`已导出 ${result.width} × ${result.height} · ${formatBytes(result.blob.size)}`, 'success');
+      toast.push(
+        t(
+          `Exported ${result.width} × ${result.height} · ${formatBytes(result.blob.size)}`,
+          `已导出 ${result.width} × ${result.height} · ${formatBytes(result.blob.size)}`,
+        ),
+        'success',
+      );
     } catch (error) {
-      toast.push(error instanceof Error ? error.message : '导出失败，请重试', 'error');
+      toast.push(
+        error instanceof Error ? error.message : t('Export failed. Please try again.', '导出失败，请重试'),
+        'error',
+      );
     } finally {
       setIsExporting(false);
       setExportStage(null);

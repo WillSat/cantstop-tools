@@ -4,11 +4,29 @@ export type EncoderOperation = 'base64' | 'url' | 'hex' | HashAlgorithm | 'aes';
 export type EncoderDirection = 'encode' | 'decode';
 export type EncoderInputKind = 'text' | 'image';
 
+/**
+ * Group identifiers stay in Chinese because they drive filtering and layout.
+ * English display copy lives in OPERATION_GROUPS and is applied at render.
+ */
+export type OperationGroup = '编码' | '哈希' | '加密';
+
 export interface OperationMeta {
   id: EncoderOperation;
   label: string;
-  group: '编码' | '哈希' | '加密';
+  group: OperationGroup;
 }
+
+export interface OperationGroupMeta {
+  id: OperationGroup;
+  en: string;
+  zh: string;
+}
+
+export const OPERATION_GROUPS: OperationGroupMeta[] = [
+  { id: '编码', en: 'Encoding', zh: '编码' },
+  { id: '哈希', en: 'Hashing', zh: '哈希' },
+  { id: '加密', en: 'Encryption', zh: '加密' },
+];
 
 export const OPERATIONS: OperationMeta[] = [
   { id: 'base64', label: 'Base64', group: '编码' },

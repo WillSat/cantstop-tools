@@ -1,5 +1,6 @@
 import type { ImageJob, QueueStats } from '../../hooks/useImageJobs';
-import { OUTPUT_FORMAT_MAP, SOURCE_LABEL } from '../../lib/formats';
+import { OUTPUT_FORMAT_MAP, sourceLabel } from '../../lib/formats';
+import { t } from '../../lib/i18n';
 import {
   cn,
   formatBytes,
@@ -35,11 +36,11 @@ interface QueuePanelProps {
 }
 
 function stageLabel(job: ImageJob): string {
-  if (job.status === 'probing') return '读取图片';
-  if (job.status === 'queued') return '等待中';
-  if (job.stage === 'decoding') return '解码中';
-  if (job.stage === 'encoding') return '编码中';
-  return '处理中';
+  if (job.status === 'probing') return t('Reading image', '读取图片');
+  if (job.status === 'queued') return t('Queued', '等待中');
+  if (job.stage === 'decoding') return t('Decoding', '解码中');
+  if (job.stage === 'encoding') return t('Encoding', '编码中');
+  return t('Processing', '处理中');
 }
 
 function DeltaBadge({ input, output }: { input: number; output: number }) {
@@ -79,7 +80,7 @@ function Thumbnail({ job }: { job: ImageJob }) {
             </span>
           ) : (
             <span className="flex size-full items-center justify-center bg-sunken font-mono text-[9px] tracking-[0.06em] text-faint">
-              {SOURCE_LABEL[job.source]}
+              {sourceLabel(job.source)}
             </span>
           )}
         </>
@@ -118,13 +119,13 @@ function JobRow({
           </p>
           {job.stale ? (
             <span className="shrink-0 rounded-full bg-warn/10 px-1.5 py-[1px] text-[9px] text-warn">
-              设置已更新
+              {t('Settings changed', '设置已更新')}
             </span>
           ) : null}
         </div>
 
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10.5px] text-faint">
-          <span className="font-mono tracking-[0.04em]">{SOURCE_LABEL[job.source]}</span>
+          <span className="font-mono tracking-[0.04em]">{sourceLabel(job.source)}</span>
           {formatDimensions(job.width, job.height) ? (
             <>
               <span aria-hidden="true">·</span>
@@ -148,10 +149,14 @@ function JobRow({
 
         {job.status === 'converting' ? (
           <div className="mt-2 flex items-center gap-2.5">
-            <ProgressBar indeterminate className="max-w-[140px]" label={`${job.file.name} 转换进度`} />
+            <ProgressBar
+              indeterminate
+              className="max-w-[140px]"
+              label={t(`${job.file.name} conversion progress`, `${job.file.name} 转换进度`)}
+            />
             <span className="flex items-center gap-1.5 text-[10px] text-muted">
               <span className="size-1.5 rounded-full bg-accent pulse-dot" aria-hidden="true" />
-              {job.stage === 'encoding' ? '编码中' : '解码中'}
+              {job.stage === 'encoding' ? t('Encoding', '编码中') : t('Decoding', '解码中')}
             </span>
           </div>
         ) : null}
@@ -159,14 +164,14 @@ function JobRow({
         {job.status === 'queued' ? (
           <div className="mt-2 flex items-center gap-1.5 text-[10px] text-faint">
             <SpinnerIcon size={11} />
-            正在等待处理
+            {t('Waiting to process', '正在等待处理')}
           </div>
         ) : null}
 
         {job.status === 'probing' ? (
           <div className="mt-2 flex items-center gap-1.5 text-[10px] text-faint">
             <SpinnerIcon size={11} />
-            正在读取图片信息
+            {t('Reading image info', '正在读取图片信息')}
           </div>
         ) : null}
 
@@ -174,7 +179,7 @@ function JobRow({
           <p className="mt-1.5 flex items-start gap-1.5 text-[10.5px] leading-snug text-danger">
             <InfoIcon size={12} className="mt-px shrink-0" />
             <span className="line-clamp-2" title={job.error}>
-              {job.error ?? '处理失败'}
+              {job.error ?? t('Processing failed', '处理失败')}
             </span>
           </p>
         ) : null}
@@ -185,8 +190,8 @@ function JobRow({
           <button
             type="button"
             onClick={() => onDownload(job)}
-            aria-label={`下载 ${job.file.name}`}
-            title="下载转换结果"
+            aria-label={t(`Download ${job.file.name}`, `下载 ${job.file.name}`)}
+            title={t('Download converted image', '下载转换结果')}
             className="flex size-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-sunken hover:text-ink"
           >
             <DownloadIcon size={15} />
@@ -196,8 +201,8 @@ function JobRow({
           type="button"
           onClick={() => onRemove(job.id)}
           disabled={busy}
-          aria-label={`移除 ${job.file.name}`}
-          title="移除这张图片"
+          aria-label={t(`Remove ${job.file.name}`, `移除 ${job.file.name}`)}
+          title={t('Remove this image', '移除这张图片')}
           className="flex size-8 items-center justify-center rounded-full text-faint transition-colors hover:bg-danger/10 hover:text-danger disabled:pointer-events-none disabled:opacity-30"
         >
           <CloseIcon size={15} />
@@ -223,15 +228,19 @@ export function QueuePanel({
   onCancel,
 }: QueuePanelProps) {
   const savings = stats.savings;
-  const activeStage = activeJob ? stageLabel(activeJob) : '处理中';
+  const activeStage = activeJob ? stageLabel(activeJob) : t('Processing', '处理中');
 
   return (
     <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
         <div className="flex items-center gap-2.5">
-          <h2 className="text-[13px] font-medium text-ink">图片</h2>
+          <h2 className="text-[13px] font-medium text-ink">{t('Images', '图片')}</h2>
           <span className="rounded-full bg-sunken px-2 py-0.5 font-mono text-[9.5px] tabular-nums text-muted">
-            {stats.totalCount} 张 · {formatBytes(stats.totalBytes)}
+            {t(
+              `${stats.totalCount} image${stats.totalCount === 1 ? '' : 's'}`,
+              `${stats.totalCount} 张`,
+            )}{' '}
+            · {formatBytes(stats.totalBytes)}
           </span>
         </div>
         <button
@@ -240,7 +249,7 @@ export function QueuePanel({
           disabled={isConverting}
           className="text-[11px] text-faint transition-colors hover:text-danger disabled:pointer-events-none disabled:opacity-40"
         >
-          清空列表
+          {t('Clear list', '清空列表')}
         </button>
       </div>
 
@@ -249,7 +258,7 @@ export function QueuePanel({
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2.5">
               <SpinnerIcon size={13} className="shrink-0 text-accent" />
-              <span className="text-[11.5px] text-ink">正在转换</span>
+              <span className="text-[11.5px] text-ink">{t('Converting', '正在转换')}</span>
               <span className="font-mono text-[10.5px] tabular-nums text-faint">
                 {runProgress.done} / {runProgress.total}
               </span>
@@ -261,13 +270,17 @@ export function QueuePanel({
               icon={<StopIcon size={12} />}
               className="shrink-0"
             >
-              停止
+              {t('Stop', '停止')}
             </Button>
           </div>
-          <ProgressBar value={overallProgress} className="mt-2.5" label="总体转换进度" />
+          <ProgressBar
+            value={overallProgress}
+            className="mt-2.5"
+            label={t('Overall conversion progress', '总体转换进度')}
+          />
           <div className="mt-2 flex items-center justify-between gap-3 text-[10.5px] text-faint">
             <span className="truncate" title={activeJob?.file.name}>
-              {activeJob ? `${activeJob.file.name} · ${activeStage}` : '准备中…'}
+              {activeJob ? `${activeJob.file.name} · ${activeStage}` : t('Preparing…', '准备中…')}
             </span>
             <span className="shrink-0 font-mono tabular-nums">{Math.round(overallProgress)}%</span>
           </div>
@@ -283,11 +296,11 @@ export function QueuePanel({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
             <span className="flex items-center gap-1.5 text-success">
               <CheckIcon size={12} />
-              已完成 {stats.doneCount} 张
+              {t(`Completed ${stats.doneCount}`, `已完成 ${stats.doneCount} 张`)}
             </span>
             {hasStaleResults ? (
               <span className="rounded-full bg-warn/10 px-1.5 py-[1px] text-[9px] text-warn">
-                含旧设置结果
+                {t('Stale results', '含旧设置结果')}
               </span>
             ) : null}
             <span className="text-faint">
@@ -300,7 +313,8 @@ export function QueuePanel({
                 savings >= 0 ? 'bg-accent-soft text-accent' : 'bg-warn/10 text-warn',
               )}
             >
-              {savings >= 0 ? '节省' : '增加'} {Math.abs(savings * 100).toFixed(0)}%
+              {savings >= 0 ? t('Saved', '节省') : t('Grew', '增加')}{' '}
+              {Math.abs(savings * 100).toFixed(0)}%
             </span>
           </div>
           <Button
@@ -310,7 +324,7 @@ export function QueuePanel({
             loading={isZipping}
             icon={<DownloadTrayIcon size={13} />}
           >
-            下载全部 ZIP
+            {t('Download all as ZIP', '下载全部 ZIP')}
           </Button>
         </div>
       ) : null}

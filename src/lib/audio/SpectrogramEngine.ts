@@ -13,6 +13,7 @@ import {
   visibleFrequencyTicks,
   type SpectrogramSettings,
 } from './spectrum';
+import { t } from '../i18n';
 
 export type AudioSourceKind = 'idle' | 'mic' | 'file';
 
@@ -102,7 +103,7 @@ export class SpectrogramEngine {
     onStatus: StatusListener,
   ) {
     const context = canvas.getContext('2d');
-    if (!context) throw new Error('浏览器不支持 Canvas 2D。');
+    if (!context) throw new Error(t('This browser does not support Canvas 2D.', '浏览器不支持 Canvas 2D。'));
     this.canvas = canvas;
     this.ctx = context;
     this.settings = normalizeSettings(settings);
@@ -165,6 +166,11 @@ export class SpectrogramEngine {
     this.draw();
   }
 
+  /** Redraw the canvas without changing state, e.g. after the UI language changes. */
+  redraw(): void {
+    this.draw();
+  }
+
   async toggleMic(): Promise<void> {
     if (this.micStream) {
       this.stopMic();
@@ -177,7 +183,7 @@ export class SpectrogramEngine {
     if (this.disposed) return;
     await this.ensureAudioContext();
     if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error('当前浏览器不支持麦克风输入。');
+      throw new Error(t('This browser does not support microphone input.', '当前浏览器不支持麦克风输入。'));
     }
     if (this.micStream) return;
 
@@ -259,7 +265,7 @@ export class SpectrogramEngine {
       const onError = () => {
         if (settled) return;
         cleanup();
-        reject(new Error('无法读取这个音频文件。'));
+        reject(new Error(t('Could not read this audio file.', '无法读取这个音频文件。')));
       };
       this.audioEl.addEventListener('loadedmetadata', onReady, { once: true });
       this.audioEl.addEventListener('error', onError, { once: true });
@@ -322,7 +328,7 @@ export class SpectrogramEngine {
     } catch {
       this.playing = false;
       this.emit({ playing: false });
-      throw new Error('无法播放这个音频文件。');
+      throw new Error(t('Could not play this audio file.', '无法播放这个音频文件。'));
     }
   }
 
@@ -371,7 +377,7 @@ export class SpectrogramEngine {
       const Ctor =
         window.AudioContext ??
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctor) throw new Error('当前浏览器不支持 Web Audio。');
+      if (!Ctor) throw new Error(t('This browser does not support Web Audio.', '当前浏览器不支持 Web Audio。'));
       this.audioContext = new Ctor();
       const analyser = this.audioContext.createAnalyser();
       analyser.fftSize = this.settings.fftSize;
@@ -929,10 +935,10 @@ export class SpectrogramEngine {
     const centerY = this.spectroTop + this.spectroH * 0.5;
     const message =
       this.source === 'file'
-        ? '按播放开始分析'
+        ? t('Press play to start analysis', '按播放开始分析')
         : this.source === 'mic'
-          ? '正在等待麦克风数据…'
-          : '点击麦克风或导入音频开始';
+          ? t('Waiting for microphone data…', '正在等待麦克风数据…')
+          : t('Turn on the mic or import audio to start', '点击麦克风或导入音频开始');
     ctx.font = `11px ${MONO}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -940,6 +946,6 @@ export class SpectrogramEngine {
     ctx.fillText(message, centerX, centerY);
     ctx.font = `9px ${MONO}`;
     ctx.fillStyle = 'rgba(255,255,255,0.24)';
-    ctx.fillText('本地分析 · 不上传', centerX, centerY + 18);
+    ctx.fillText(t('Analyzed locally · never uploaded', '本地分析 · 不上传'), centerX, centerY + 18);
   }
 }

@@ -9,6 +9,7 @@ import {
   type OutputFormat,
 } from '../../lib/formats';
 import type { ConversionSettings } from '../../hooks/useImageJobs';
+import { t } from '../../lib/i18n';
 import { cn, qualifyQuality } from '../../lib/utils';
 import { Button } from '../ui/Button';
 import { CheckIcon, ChevronDownIcon, InfoIcon, SlidersIcon } from '../icons';
@@ -78,10 +79,15 @@ function FormatPicker({
       })}
       <div
         className="relative flex cursor-not-allowed flex-col items-start gap-1 rounded-xl border border-dashed border-line px-2.5 py-2.5 text-left opacity-60"
-        title="浏览器缺少 HEVC 编码器，HEIF 仅支持读取。可导出 AVIF 作为替代。"
+        title={t(
+          'The browser lacks an HEVC encoder, so HEIF is read-only. Export AVIF instead.',
+          '浏览器缺少 HEVC 编码器，HEIF 仅支持读取。可导出 AVIF 作为替代。',
+        )}
       >
         <span className="font-mono text-[12.5px] tracking-[0.03em] text-faint">HEIF</span>
-        <span className="font-mono text-[8px] leading-tight tracking-[0.05em] text-faint">仅支持读取</span>
+        <span className="font-mono text-[8px] leading-tight tracking-[0.05em] text-faint">
+          {t('Read only', '仅支持读取')}
+        </span>
       </div>
     </div>
   );
@@ -123,7 +129,9 @@ function ModePicker({
           >
             <span className="flex items-center justify-between">
               <span className="flex items-baseline gap-1.5">
-                <span className="text-[12.5px] font-medium text-ink">{meta.label}</span>
+                <span className="text-[12.5px] font-medium text-ink">
+                  {t(meta.label[0], meta.label[1])}
+                </span>
                 <span className="font-mono text-[8px] tracking-[0.08em] text-faint">{meta.en}</span>
               </span>
               {active ? (
@@ -132,7 +140,9 @@ function ModePicker({
                 </span>
               ) : null}
             </span>
-            <span className="text-[10.5px] leading-snug text-muted">{meta.description}</span>
+            <span className="text-[10.5px] leading-snug text-muted">
+              {t(meta.description[0], meta.description[1])}
+            </span>
           </button>
         );
       })}
@@ -155,7 +165,7 @@ function QualityControl({
     <div>
       <div className="flex items-baseline justify-between">
         <label htmlFor={id} className="text-[12.5px] font-medium text-ink">
-          质量
+          {t('Quality', '质量')}
         </label>
         <span className="flex items-baseline gap-2">
           <span className="font-mono text-[12px] tabular-nums text-ink">{quality}</span>
@@ -173,7 +183,10 @@ function QualityControl({
         onChange={(event) => onChange(Number(event.target.value))}
         className="quality-range mt-2"
         style={{ '--pct': `${percent}%` } as CSSProperties}
-        aria-valuetext={`质量 ${quality}，${qualifyQuality(quality)}`}
+        aria-valuetext={t(
+          `Quality ${quality}, ${qualifyQuality(quality)}`,
+          `质量 ${quality}，${qualifyQuality(quality)}`,
+        )}
       />
     </div>
   );
@@ -192,9 +205,9 @@ function AdvancedOptions({
 }) {
   const spec = OUTPUT_FORMAT_MAP[format];
   const swatches = [
-    { value: '#ffffff', label: '白色' },
-    { value: '#f5f2ea', label: '纸色' },
-    { value: '#161714', label: '墨色' },
+    { value: '#ffffff', label: t('White', '白色') },
+    { value: '#f5f2ea', label: t('Paper', '纸色') },
+    { value: '#161714', label: t('Ink', '墨色') },
   ];
 
   return (
@@ -202,7 +215,7 @@ function AdvancedOptions({
       <summary className="flex cursor-pointer select-none list-none items-center justify-between text-[11.5px] text-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-2">
           <SlidersIcon size={13} />
-          高级选项
+          {t('Advanced options', '高级选项')}
         </span>
         <ChevronDownIcon size={14} className="transition-transform duration-300 group-open:rotate-180" />
       </summary>
@@ -210,14 +223,16 @@ function AdvancedOptions({
       <div className="mt-4 space-y-4">
         {!spec.supportsAlpha ? (
           <div>
-            <div className="text-[11.5px] text-ink">透明区域背景</div>
+            <div className="text-[11.5px] text-ink">
+              {t('Transparent area background', '透明区域背景')}
+            </div>
             <div className="mt-2 flex items-center gap-2">
               {swatches.map((swatch) => (
                 <button
                   key={swatch.value}
                   type="button"
                   disabled={disabled}
-                  aria-label={`${swatch.label}背景`}
+                  aria-label={t(`${swatch.label} background`, `${swatch.label}背景`)}
                   aria-pressed={background.toLowerCase() === swatch.value}
                   onClick={() => setBackground(swatch.value)}
                   className={cn(
@@ -233,12 +248,15 @@ function AdvancedOptions({
             </div>
           </div>
         ) : (
-          <p className="text-[10.5px] text-muted">透明通道会被保留。</p>
+          <p className="text-[10.5px] text-muted">{t('Alpha channel is preserved.', '透明通道会被保留。')}</p>
         )}
 
         <p className="flex items-start gap-2 rounded-xl bg-sunken/70 px-3 py-2.5 text-[10.5px] leading-relaxed text-muted">
           <InfoIcon size={13} className="mt-0.5 shrink-0" />
-          导出时移除 EXIF、GPS，并将颜色统一到 sRGB。
+          {t(
+            'EXIF and GPS are stripped on export, and colors are normalized to sRGB.',
+            '导出时移除 EXIF、GPS，并将颜色统一到 sRGB。',
+          )}
         </p>
       </div>
     </details>
@@ -262,8 +280,14 @@ export function SettingsPanel({
   const spec = OUTPUT_FORMAT_MAP[settings.format];
   const allDone = hasJobs && !isConverting && doneCount > 0 && needsConvertCount === 0;
   const buttonLabel = isConverting
-    ? `正在转换 ${runProgress.done} / ${runProgress.total}`
-    : `转换 ${needsConvertCount} 张图片`;
+    ? t(
+        `Converting ${runProgress.done} / ${runProgress.total}`,
+        `正在转换 ${runProgress.done} / ${runProgress.total}`,
+      )
+    : t(
+        `Convert ${needsConvertCount} image${needsConvertCount === 1 ? '' : 's'}`,
+        `转换 ${needsConvertCount} 张图片`,
+      );
 
   return (
     <div
@@ -271,18 +295,24 @@ export function SettingsPanel({
       className="scroll-mt-24 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel"
     >
       <div className="border-b border-line px-5 py-4">
-        <h2 className="text-[13px] font-medium text-ink">导出设置</h2>
+        <h2 className="text-[13px] font-medium text-ink">{t('Export settings', '导出设置')}</h2>
       </div>
 
       <div className="space-y-5 px-5 py-5">
         <section>
-          <h3 className="mb-2.5 text-[12.5px] font-medium text-ink">输出格式</h3>
+          <h3 className="mb-2.5 text-[12.5px] font-medium text-ink">
+            {t('Output format', '输出格式')}
+          </h3>
           <FormatPicker value={settings.format} onChange={setFormat} disabled={disabled} />
-          <p className="mt-2.5 text-[10.5px] text-faint">{spec.description}</p>
+          <p className="mt-2.5 text-[10.5px] text-faint">
+            {t(spec.description[0], spec.description[1])}
+          </p>
         </section>
 
         <section className="border-t border-line pt-4">
-          <h3 className="mb-2.5 text-[12.5px] font-medium text-ink">压缩方式</h3>
+          <h3 className="mb-2.5 text-[12.5px] font-medium text-ink">
+            {t('Compression', '压缩方式')}
+          </h3>
           <ModePicker
             format={settings.format}
             value={settings.mode}
@@ -314,13 +344,15 @@ export function SettingsPanel({
               loading={isConverting}
               disabled={isConverting || needsConvertCount === 0}
               onClick={onConvert}
-              title="快捷键：⌘ / Ctrl + Enter"
+              title={t('Shortcut: ⌘ / Ctrl + Enter', '快捷键：⌘ / Ctrl + Enter')}
               aria-keyshortcuts="Meta+Enter Control+Enter"
             >
               {buttonLabel}
             </Button>
           ) : (
-            <p className="py-1 text-center text-[10.5px] text-faint">选择图片后开始</p>
+            <p className="py-1 text-center text-[10.5px] text-faint">
+              {t('Add images to start', '选择图片后开始')}
+            </p>
           )}
         </div>
       ) : null}

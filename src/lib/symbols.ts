@@ -1,4 +1,5 @@
 import { SYMBOL_CATEGORIES, type SymbolCategory } from '../data/symbols';
+import { t } from './i18n';
 
 export { SYMBOL_CATEGORIES };
 export type { SymbolCategory };
@@ -14,10 +15,21 @@ export function displaySymbol(categoryId: string, symbol: string): string {
   return symbol;
 }
 
+/** Category label in the active UI language. Call at render or format time. */
+export function categoryLabel(category: SymbolCategory): string {
+  return t(category.nameEn, category.name);
+}
+
+/** Optional category note in the active UI language; null when the category has none. */
+export function categoryNote(category: SymbolCategory): string | null {
+  const note = t(category.noteEn ?? '', category.note ?? '');
+  return note === '' ? null : note;
+}
+
 export function symbolAriaLabel(categoryId: string, symbol: string): string {
-  if (categoryId === 'combineMarks') return '组合符号';
-  if (isInvisibleSymbol(symbol)) return '不可见字符';
-  if (/^\p{M}+$/u.test(symbol)) return '组合符号';
+  if (categoryId === 'combineMarks') return t('combining mark', '组合符号');
+  if (isInvisibleSymbol(symbol)) return t('invisible character', '不可见字符');
+  if (/^\p{M}+$/u.test(symbol)) return t('combining mark', '组合符号');
   return symbol;
 }
 

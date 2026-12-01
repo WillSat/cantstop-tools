@@ -5,11 +5,17 @@ import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { SymbolGrid, type SymbolGridSize } from '../components/symbols/SymbolGrid';
 import { CopyIcon } from '../components/icons';
 import { copyText } from '../lib/clipboard';
+import { t } from '../lib/i18n';
 import {
   SYMBOL_CATEGORIES,
+  categoryLabel,
+  categoryNote,
   copyAllText,
   symbolAriaLabel,
 } from '../lib/symbols';
+
+const copyFailedMessage = () =>
+  t('Copy failed. Please select it manually.', '复制失败，请手动选择');
 
 export function SymbolsPage() {
   const toast = useToast();
@@ -18,8 +24,11 @@ export function SymbolsPage() {
   const [showGuides, setShowGuides] = useState(false);
 
   usePageMeta(
-    '特殊符号大全 · Cantstop Tools',
-    '浏览器本地特殊符号大全：标点、数学、箭头、图形、货币、字母、音乐、表情等 Unicode 符号，点击即可复制。',
+    t('Special Symbols · Cantstop Tools', '特殊符号大全 · Cantstop Tools'),
+    t(
+      'A browser-native Unicode symbol reference: punctuation, math, arrows, shapes, currency, letters, music, emoji and more. Click any symbol to copy it.',
+      '浏览器本地特殊符号大全：标点、数学、箭头、图形、货币、字母、音乐、表情等 Unicode 符号，点击即可复制。',
+    ),
   );
 
   const selected = useMemo(
@@ -27,23 +36,31 @@ export function SymbolsPage() {
     [selectedId],
   );
 
+  const note = categoryNote(selected);
+
   const copySymbol = async (symbol: string, categoryId: string) => {
     const ok = await copyText(symbol);
     const label = symbolAriaLabel(categoryId, symbol);
-    toast.push(ok ? `已复制 ${label}` : '复制失败，请手动选择', ok ? 'success' : 'error');
+    toast.push(ok ? t(`Copied ${label}`, `已复制 ${label}`) : copyFailedMessage(), ok ? 'success' : 'error');
   };
 
   const copyCategory = async () => {
     const ok = await copyText(copyAllText(selected));
+    const count = selected.symbols.length.toLocaleString();
     toast.push(
-      ok ? `已复制 ${selected.symbols.length.toLocaleString()} 个符号` : '复制失败，请手动选择',
+      ok
+        ? t(
+            `${count} ${selected.symbols.length === 1 ? 'symbol' : 'symbols'} copied`,
+            `已复制 ${count} 个符号`,
+          )
+        : copyFailedMessage(),
       ok ? 'success' : 'error',
     );
   };
 
   return (
     <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title="特殊符号大全" />
+      <ToolPageHeader title={t('Special Symbols', '特殊符号大全')} />
 
       <section className="mt-8 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
         <div className="border-b border-line p-4 sm:p-5">
@@ -62,7 +79,7 @@ export function SymbolsPage() {
                       : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink'
                   }`}
                 >
-                  {category.name}
+                  {categoryLabel(category)}
                 </button>
               );
             })}
@@ -74,7 +91,7 @@ export function SymbolsPage() {
                 type="button"
                 role="switch"
                 aria-checked={showGuides}
-                aria-label="显示字符参考线"
+                aria-label={t('Show character guides', '显示字符参考线')}
                 onClick={() => setShowGuides((visible) => !visible)}
                 className="flex items-center gap-2 text-[8.5px] text-faint transition-colors hover:text-ink"
               >
@@ -89,7 +106,7 @@ export function SymbolsPage() {
                     }`}
                   />
                 </span>
-                字符参考线
+                {t('Character guides', '字符参考线')}
               </button>
 
               {showGuides ? (
@@ -99,30 +116,30 @@ export function SymbolsPage() {
                 >
                   <span className="flex items-center gap-1.5">
                     <span className="inline-block h-[0.5px] w-4 bg-warn/70" />
-                    大写线
+                    {t('Cap height', '大写线')}
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="inline-block h-[0.5px] w-4 bg-accent/60" />
-                    x 字高
+                    {t('x-height', 'x 字高')}
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="inline-block h-[0.5px] w-4 bg-ink/30" />
-                    基线
+                    {t('Baseline', '基线')}
                   </span>
                 </div>
               ) : null}
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-[8.5px] text-faint">显示</span>
+              <span className="text-[8.5px] text-faint">{t('Size', '显示')}</span>
               <div
                 className="flex gap-0.5 rounded-md bg-sunken p-0.5"
                 role="group"
-                aria-label="符号显示大小"
+                aria-label={t('Symbol size', '符号显示大小')}
               >
                 {([
-                  { id: 'small', label: '小' },
-                  { id: 'large', label: '大' },
+                  { id: 'small', label: t('Small', '小') },
+                  { id: 'large', label: t('Large', '大') },
                 ] as const).map((item) => (
                   <button
                     key={item.id}
@@ -134,7 +151,7 @@ export function SymbolsPage() {
                         ? 'bg-surface font-medium text-ink shadow-sm'
                         : 'text-muted hover:text-ink'
                     }`}
-                    title={item.id === 'small' ? '小模式' : '大模式'}
+                    title={item.id === 'small' ? t('Small size', '小模式') : t('Large size', '大模式')}
                   >
                     {item.label}
                   </button>
@@ -148,15 +165,18 @@ export function SymbolsPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                <h2 className="text-[14px] font-medium text-ink">{selected.name}</h2>
+                <h2 className="text-[14px] font-medium text-ink">{categoryLabel(selected)}</h2>
                 <span className="font-mono text-[9.5px] text-faint">
-                  {selected.symbols.length.toLocaleString()} 个
+                  {t(
+                    `${selected.symbols.length.toLocaleString()} ${
+                      selected.symbols.length === 1 ? 'symbol' : 'symbols'
+                    }`,
+                    `${selected.symbols.length.toLocaleString()} 个`,
+                  )}
                 </span>
               </div>
-              {selected.note ? (
-                <p className="mt-1.5 max-w-[720px] text-[10px] leading-relaxed text-faint">
-                  {selected.note}
-                </p>
+              {note ? (
+                <p className="mt-1.5 max-w-[720px] text-[10px] leading-relaxed text-faint">{note}</p>
               ) : null}
             </div>
             <button
@@ -165,7 +185,7 @@ export function SymbolsPage() {
               className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-[10.5px] text-muted transition-colors hover:border-line-strong hover:text-ink"
             >
               <CopyIcon size={12} />
-              复制本类
+              {t('Copy all', '复制本类')}
             </button>
           </div>
           <div className="mt-4">

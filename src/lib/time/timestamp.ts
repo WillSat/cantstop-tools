@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 export type TimeInputMode = 'timestamp' | 'date';
 
 export interface TimeFormatResult {
@@ -14,9 +16,9 @@ const pad = (value: number, length = 2) => String(value).padStart(length, '0');
 
 export function getLocalTimeZone(): string {
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || '本地时区';
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || t('Local time zone', '本地时区');
   } catch {
-    return '本地时区';
+    return t('Local time zone', '本地时区');
   }
 }
 
@@ -36,17 +38,21 @@ export function formatUtcOffset(date: Date): string {
 
 function ensureRange(date: Date): Date {
   const year = date.getUTCFullYear();
-  if (year < 1 || year > 9999) throw new Error('时间超出支持范围。');
+  if (year < 1 || year > 9999) {
+    throw new Error(t('Time is outside the supported range.', '时间超出支持范围。'));
+  }
   return date;
 }
 
 export function parseTimestamp(input: string): Date {
   const value = input.trim();
   if (!/^[+-]?\d+(?:\.\d+)?$/.test(value)) {
-    throw new Error('请输入 Unix 时间戳，支持秒或毫秒。');
+    throw new Error(
+      t('Enter a Unix timestamp in seconds or milliseconds.', '请输入 Unix 时间戳，支持秒或毫秒。'),
+    );
   }
   const numeric = Number(value);
-  if (!Number.isFinite(numeric)) throw new Error('时间戳数值无效。');
+  if (!Number.isFinite(numeric)) throw new Error(t('Invalid timestamp value.', '时间戳数值无效。'));
 
   // 10-digit values are seconds; 13-digit values are milliseconds.
   // Decimals are treated as seconds.
@@ -56,15 +62,19 @@ export function parseTimestamp(input: string): Date {
       ? numeric
       : numeric * 1000;
 
-  if (!Number.isSafeInteger(milliseconds)) throw new Error('时间戳超出支持范围。');
+  if (!Number.isSafeInteger(milliseconds)) {
+    throw new Error(t('Timestamp is outside the supported range.', '时间戳超出支持范围。'));
+  }
   const date = new Date(milliseconds);
-  if (Number.isNaN(date.getTime())) throw new Error('时间戳超出支持范围。');
+  if (Number.isNaN(date.getTime())) {
+    throw new Error(t('Timestamp is outside the supported range.', '时间戳超出支持范围。'));
+  }
   return ensureRange(date);
 }
 
 export function parseDateText(input: string): Date {
   const value = input.trim();
-  if (!value) throw new Error('请输入日期时间。');
+  if (!value) throw new Error(t('Enter a date and time.', '请输入日期时间。'));
 
   // ISO 8601 with an explicit timezone.
   if (
@@ -73,7 +83,7 @@ export function parseDateText(input: string): Date {
     )
   ) {
     const date = new Date(value.replace(' ', 'T'));
-    if (Number.isNaN(date.getTime())) throw new Error('日期时间无效。');
+    if (Number.isNaN(date.getTime())) throw new Error(t('Invalid date and time.', '日期时间无效。'));
     return ensureRange(date);
   }
 
@@ -84,7 +94,7 @@ export function parseDateText(input: string): Date {
     )
   ) {
     const date = new Date(value);
-    if (Number.isNaN(date.getTime())) throw new Error('日期时间无效。');
+    if (Number.isNaN(date.getTime())) throw new Error(t('Invalid date and time.', '日期时间无效。'));
     return ensureRange(date);
   }
 
@@ -102,7 +112,12 @@ export function parseDateText(input: string): Date {
     );
 
   if (!match) {
-    throw new Error('无法识别日期格式。支持 ISO 8601、YYYY-MM-DD HH:mm:ss 或 RFC 2822。');
+    throw new Error(
+      t(
+        'Unrecognized date format. Use ISO 8601, YYYY-MM-DD HH:mm:ss or RFC 2822.',
+        '无法识别日期格式。支持 ISO 8601、YYYY-MM-DD HH:mm:ss 或 RFC 2822。',
+      ),
+    );
   }
 
   const year = Number(match[1]);
@@ -126,7 +141,7 @@ export function parseDateText(input: string): Date {
     date.getSeconds() === second &&
     date.getMilliseconds() === millisecond;
 
-  if (!valid) throw new Error('日期或时间不存在。');
+  if (!valid) throw new Error(t('That date or time does not exist.', '日期或时间不存在。'));
   return ensureRange(date);
 }
 

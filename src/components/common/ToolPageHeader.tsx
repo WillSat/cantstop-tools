@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeftIcon } from '../icons';
+import { t } from '../../lib/i18n';
 
 export function ToolPageHeader({ title }: { title: string }) {
   return (
@@ -11,7 +12,7 @@ export function ToolPageHeader({ title }: { title: string }) {
         <span className="flex size-5 items-center justify-center rounded-full bg-sunken text-ink transition-colors group-hover:bg-accent-soft">
           <ArrowLeftIcon size={11} />
         </span>
-        返回首页
+        {t('Back to home', '返回首页')}
       </Link>
       <h1 className="display mt-6 text-[clamp(2rem,4.6vw,2.9rem)] text-ink sm:mt-7">{title}</h1>
     </>

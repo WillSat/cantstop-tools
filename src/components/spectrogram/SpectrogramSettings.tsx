@@ -1,4 +1,5 @@
 import { cn } from '../../lib/utils';
+import { t } from '../../lib/i18n';
 import {
   FFT_SIZES,
   type PeakCount,
@@ -71,12 +72,12 @@ export function SpectrogramSettings({
   return (
     <div className="mt-3 rounded-[18px] border border-white/10 bg-[#111316] p-4" style={{ colorScheme: 'dark' }}>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[12px] font-medium text-white/85">设置</h2>
+        <h2 className="text-[12px] font-medium text-white/85">{t('Settings', '设置')}</h2>
         <button
           type="button"
           onClick={onClose}
           className="flex size-7 items-center justify-center rounded-full text-white/45 transition-colors hover:bg-white/8 hover:text-white"
-          aria-label="关闭设置"
+          aria-label={t('Close settings', '关闭设置')}
         >
           <CloseIcon size={14} />
         </button>
@@ -84,7 +85,7 @@ export function SpectrogramSettings({
 
       <div className="mt-4 grid gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
         <label className={fieldLabel}>
-          <span>FFT 大小</span>
+          <span>{t('FFT size', 'FFT 大小')}</span>
           <select
             value={settings.fftSize}
             onChange={(event) => onChange({ fftSize: Number(event.target.value) as SpectrogramSettings['fftSize'] })}
@@ -99,7 +100,12 @@ export function SpectrogramSettings({
         </label>
 
         <label className={fieldLabel}>
-          <span>平滑系数 · {settings.smoothing.toFixed(2)}</span>
+          <span>
+            {t(
+              `Smoothing · ${settings.smoothing.toFixed(2)}`,
+              `平滑系数 · ${settings.smoothing.toFixed(2)}`,
+            )}
+          </span>
           <input
             type="range"
             min={0}
@@ -113,7 +119,7 @@ export function SpectrogramSettings({
 
         <div className="grid grid-cols-2 gap-2">
           <NumberField
-            label="dB 最大"
+            label={t('Max dB', 'dB 最大')}
             value={settings.dbMax}
             min={-80}
             max={0}
@@ -122,7 +128,7 @@ export function SpectrogramSettings({
             onChange={(dbMax) => onChange({ dbMax })}
           />
           <NumberField
-            label="dB 最小"
+            label={t('Min dB', 'dB 最小')}
             value={settings.dbMin}
             min={-160}
             max={-30}
@@ -135,7 +141,7 @@ export function SpectrogramSettings({
         <div>
           <div className="grid grid-cols-2 gap-2">
             <NumberField
-              label="频率最小"
+              label={t('Min frequency', '频率最小')}
               value={settings.freqMin}
               min={10}
               max={20000}
@@ -144,7 +150,7 @@ export function SpectrogramSettings({
               onChange={(freqMin) => onChange({ freqMin })}
             />
             <NumberField
-              label="频率最大"
+              label={t('Max frequency', '频率最大')}
               value={settings.freqMax}
               min={100}
               max={maxFrequency}
@@ -154,12 +160,15 @@ export function SpectrogramSettings({
             />
           </div>
           <p className="mt-1 font-mono text-[8.5px] text-white/25">
-            Nyquist 上限 {maxFrequency.toLocaleString()} Hz
+            {t(
+              `Nyquist limit: ${maxFrequency.toLocaleString()} Hz`,
+              `Nyquist 上限 ${maxFrequency.toLocaleString()} Hz`,
+            )}
           </p>
         </div>
 
         <label className={fieldLabel}>
-          <span>峰值标注数量</span>
+          <span>{t('Peak labels', '峰值标注数量')}</span>
           <select
             value={settings.peakCount}
             onChange={(event) => onChange({ peakCount: Number(event.target.value) as PeakCount })}
@@ -167,14 +176,19 @@ export function SpectrogramSettings({
           >
             {[3, 4, 5].map((count) => (
               <option key={count} value={count} className="bg-[#17191d]">
-                {count} 个
+                {t(String(count), `${count} 个`)}
               </option>
             ))}
           </select>
         </label>
 
         <label className={fieldLabel}>
-          <span>声谱图时间窗口 · {settings.historySeconds}s</span>
+          <span>
+            {t(
+              `Time window · ${settings.historySeconds}s`,
+              `声谱图时间窗口 · ${settings.historySeconds}s`,
+            )}
+          </span>
           <input
             type="range"
             min={5}
@@ -188,13 +202,13 @@ export function SpectrogramSettings({
 
         <div className="flex items-end justify-between gap-3 sm:col-span-2 lg:col-span-1">
           <div>
-            <span className="text-[10px] text-white/42">峰值保持</span>
+            <span className="text-[10px] text-white/42">{t('Peak hold', '峰值保持')}</span>
             <div className="mt-1.5 flex items-center gap-2">
               <button
                 type="button"
                 role="switch"
                 aria-checked={settings.maxHold}
-                aria-label="峰值保持"
+                aria-label={t('Peak hold', '峰值保持')}
                 onClick={() => onChange({ maxHold: !settings.maxHold })}
                 className={cn(
                   'relative h-5 w-9 rounded-full ring-1 ring-inset transition-colors',
@@ -221,7 +235,7 @@ export function SpectrogramSettings({
             className="flex h-8 items-center gap-1.5 rounded-full border border-white/10 px-3 text-[10.5px] text-white/50 transition-colors hover:border-white/20 hover:text-white"
           >
             <RotateCcwIcon size={12} />
-            重置峰值
+            {t('Reset peaks', '重置峰值')}
           </button>
         </div>
       </div>

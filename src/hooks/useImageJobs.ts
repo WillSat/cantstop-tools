@@ -12,6 +12,7 @@ import {
   type OutputFormat,
   type SourceFormat,
 } from '../lib/formats';
+import { t } from '../lib/i18n';
 import { createNativePreview } from '../lib/preview';
 import { baseName, createLimiter, todayStamp, triggerDownload, uid } from '../lib/utils';
 import { createImagesZip } from '../lib/zip';
@@ -74,7 +75,7 @@ function fileKey(file: File): string {
 
 function messageFor(error: unknown): string {
   if (error instanceof Error) return error.message;
-  return String(error ?? '处理失败');
+  return String(error ?? t('Processing failed', '处理失败'));
 }
 
 function outputName(fileName: string, format: OutputFormat): string {
@@ -200,10 +201,21 @@ export function useImageJobs() {
       }
 
       if (unsupported > 0) {
-        toast.push(`已忽略 ${unsupported} 个不支持的文件`, 'error');
+        toast.push(
+          t(
+            `Ignored ${unsupported} unsupported file${unsupported === 1 ? '' : 's'}`,
+            `已忽略 ${unsupported} 个不支持的文件`,
+          ),
+          'error',
+        );
       }
       if (duplicates > 0) {
-        toast.push(`已跳过 ${duplicates} 个重复文件`);
+        toast.push(
+          t(
+            `Skipped ${duplicates} duplicate file${duplicates === 1 ? '' : 's'}`,
+            `已跳过 ${duplicates} 个重复文件`,
+          ),
+        );
       }
       if (accepted.length === 0) return;
 
@@ -399,9 +411,20 @@ export function useImageJobs() {
             : job,
         ),
       );
-      toast.push(`已停止转换，完成 ${completed} 张`);
+      toast.push(
+        t(
+          `Conversion stopped · ${completed} image${completed === 1 ? '' : 's'} done`,
+          `已停止转换，完成 ${completed} 张`,
+        ),
+      );
     } else if (failed > 0) {
-      toast.push(`${failed} 张图片处理失败，请查看列表中的说明`, 'error');
+      toast.push(
+        t(
+          `${failed} image${failed === 1 ? '' : 's'} failed. See the list for details.`,
+          `${failed} 张图片处理失败，请查看列表中的说明`,
+        ),
+        'error',
+      );
     }
 
     cancelRequested.current = false;
@@ -434,9 +457,18 @@ export function useImageJobs() {
         })),
       );
       triggerDownload(blob, `cantstop-images-${todayStamp()}.zip`);
-      toast.push(`已打包 ${done.length} 张图片`, 'success');
+      toast.push(
+        t(
+          `Packed ${done.length} image${done.length === 1 ? '' : 's'} into a ZIP`,
+          `已打包 ${done.length} 张图片`,
+        ),
+        'success',
+      );
     } catch {
-      toast.push('打包下载失败，请尝试逐张下载', 'error');
+      toast.push(
+        t('ZIP download failed. Try downloading images one by one.', '打包下载失败，请尝试逐张下载'),
+        'error',
+      );
     } finally {
       setIsZipping(false);
     }

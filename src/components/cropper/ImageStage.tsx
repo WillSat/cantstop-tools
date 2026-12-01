@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
+import { t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
 import {
   adjustCropRect,
@@ -230,7 +231,7 @@ export function ImageStage({
       style={{ padding }}
       className="relative flex min-h-[200px] items-center justify-center overflow-hidden rounded-[20px] border border-line bg-sunken/50"
       role="group"
-      aria-label="图片裁剪区域"
+      aria-label={t('Crop area', '图片裁剪区域')}
     >
       {displayWidth > 1 ? (
         <div

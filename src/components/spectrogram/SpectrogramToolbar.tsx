@@ -1,4 +1,5 @@
 import { cn } from '../../lib/utils';
+import { t } from '../../lib/i18n';
 import {
   CameraIcon,
   MicIcon,
@@ -37,10 +38,12 @@ export function SpectrogramToolbar({
             buttonBase,
             micOn && 'bg-[#223d34] text-[#9fe0bc] hover:bg-[#29493e] hover:text-[#b7f0cf]',
           )}
-          title={micOn ? '关闭麦克风' : '打开麦克风'}
+          title={micOn ? t('Turn off microphone', '关闭麦克风') : t('Turn on microphone', '打开麦克风')}
         >
           <MicIcon size={15} />
-          <span className="hidden md:inline">{micOn ? '关闭麦克风' : '麦克风'}</span>
+          <span className="hidden md:inline">
+            {micOn ? t('Turn off mic', '关闭麦克风') : t('Microphone', '麦克风')}
+          </span>
         </button>
 
         <span className="mx-0.5 h-4 w-px bg-white/10" aria-hidden="true" />
@@ -49,10 +52,10 @@ export function SpectrogramToolbar({
           type="button"
           onClick={onImport}
           className={buttonBase}
-          title="导入音频文件"
+          title={t('Import audio file', '导入音频文件')}
         >
           <UploadIcon size={15} />
-          <span className="hidden sm:inline">导入音频</span>
+          <span className="hidden sm:inline">{t('Import audio', '导入音频')}</span>
         </button>
       </div>
 
@@ -61,10 +64,10 @@ export function SpectrogramToolbar({
           type="button"
           onClick={onScreenshot}
           className={buttonBase}
-          title="保存截图 PNG"
+          title={t('Save screenshot as PNG', '保存截图 PNG')}
         >
           <CameraIcon size={15} />
-          <span className="hidden lg:inline">截图</span>
+          <span className="hidden lg:inline">{t('Screenshot', '截图')}</span>
         </button>
 
         <button
@@ -72,10 +75,10 @@ export function SpectrogramToolbar({
           onClick={onToggleSettings}
           aria-pressed={settingsOpen}
           className={cn(buttonBase, settingsOpen && 'bg-white/10 text-white hover:bg-white/12')}
-          title="声谱图设置"
+          title={t('Spectrogram settings', '声谱图设置')}
         >
           <SlidersIcon size={15} />
-          <span className="hidden lg:inline">设置</span>
+          <span className="hidden lg:inline">{t('Settings', '设置')}</span>
         </button>
       </div>
     </div>

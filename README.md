@@ -2,25 +2,27 @@
 
 [cantstop.win](https://cantstop.win)
 
-浏览器本地工具箱。无需后端、无需上传、无需账号，所有处理都在本地完成。
+A browser-native toolbox. No backend, no uploads, no account — everything runs locally.
 
-## 工具
+The interface defaults to English. It automatically switches to Chinese when the browser prefers Chinese; use the `EN / 中文` control in the header to override and remember the choice.
 
-- **图片格式转换器** — HEIC / AVIF / JPEG XL / PNG / WebP / JPG 批量转换，支持有损与无损。
-- **图片裁剪** — 固定比例、自定义比例、像素裁剪与四点透视校正。
-- **实时声谱图** — 麦克风或音频文件实时频谱、峰值保持、峰值标注与滚动声谱图。
-- **节拍器** — BPM 或秒 / 拍，三种预设音效。
-- **编码与加密** — Base64 / URL / Hex、MD5 / SHA 哈希与 AES-256-GCM。
-- **时间戳转换** — Unix 时间戳与 ISO 8601、本地时间、RFC 2822 等格式互转。
-- **特殊符号大全** — 26 类 Unicode 特殊符号，支持分类浏览与点击复制。
-- **正则表达式** — 后台线程匹配，预置可编辑测试文本，支持标志切换、高亮与捕获组查看。
+## Tools
 
-## 许可
+- **Image Converter** — batch conversion between HEIC, AVIF, JPEG XL, PNG, WebP and JPG, with lossy and lossless output.
+- **Image Cropper** — fixed ratios, custom ratios, pixel crops and four-point perspective correction.
+- **Live Spectrogram** — real-time spectrum from microphone or audio files, with peak hold, peak labels and a scrolling spectrogram.
+- **Metronome** — BPM or seconds per beat, with three preset sounds.
+- **Encode & Encrypt** — Base64 / URL / Hex, MD5 / SHA hashing and AES-256-GCM.
+- **Timestamp Converter** — convert Unix timestamps to ISO 8601, local time, RFC 2822 and more.
+- **Special Symbols** — 26 categories of Unicode symbols, browsable and one-click copyable.
+- **Regex Tester** — worker-based matching with editable test copy, flags, highlighting and capture groups.
 
-本项目采用 [PolyForm Noncommercial 1.0.0](LICENSE.md)：
+## License
 
-- 可以查看、修改和分发
-- **不得用于商业目的**
-- 修改后的版本同样受此许可约束
+This project is released under the [PolyForm Noncommercial 1.0.0](LICENSE.md):
 
-这是源码可见的非商业许可，不是 OSI 定义的开源许可。
+- You may view, modify and distribute the source
+- **Commercial use is not permitted**
+- Modified versions remain under the same license
+
+This is a source-available, noncommercial license — not an OSI-approved open-source license.

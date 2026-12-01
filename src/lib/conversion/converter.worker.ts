@@ -7,6 +7,7 @@ import type {
 } from './protocol';
 import { decodeImageFile, describeImageError } from '../image/decode';
 import { encodeRaster } from '../image/encode';
+import { setCurrentLanguage } from '../i18n';
 
 interface WorkerScope {
   postMessage(message: WorkerResponse, transfer?: Transferable[]): void;
@@ -93,6 +94,7 @@ async function handleConvert(request: Extract<WorkerRequest, { kind: 'convert' }
 
 scope.addEventListener('message', (event) => {
   const request = event.data;
+  setCurrentLanguage(request.language);
   const task = request.kind === 'probe' ? handleProbe(request) : handleConvert(request);
   task.catch((error: unknown) => {
     scope.postMessage({

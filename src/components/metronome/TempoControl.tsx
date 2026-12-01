@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { cn } from '../../lib/utils';
+import { t } from '../../lib/i18n';
 import type { MetronomeUnit } from '../../lib/audio/metronome';
 
 interface TempoControlProps {
@@ -47,11 +48,15 @@ export function TempoControl({
   return (
     <div>
       <div className="flex items-center justify-between gap-4">
-        <span className="mono-label">速度</span>
-        <div className="flex gap-0.5 rounded-lg bg-sunken p-0.5" role="group" aria-label="速度单位">
+        <span className="mono-label">{t('Tempo', '速度')}</span>
+        <div
+          className="flex gap-0.5 rounded-lg bg-sunken p-0.5"
+          role="group"
+          aria-label={t('Tempo unit', '速度单位')}
+        >
           {([
             { id: 'bpm', label: 'BPM' },
-            { id: 'seconds', label: '秒' },
+            { id: 'seconds', label: t('Seconds', '秒') },
           ] as const).map((item) => (
             <button
               key={item.id}
@@ -98,19 +103,22 @@ export function TempoControl({
               if (event.key === 'Enter') event.currentTarget.blur();
             }}
             inputMode="decimal"
-            aria-label={unit === 'bpm' ? '每分钟拍数 BPM' : '每拍秒数'}
+            aria-label={unit === 'bpm' ? t('Beats per minute (BPM)', '每分钟拍数 BPM') : t('Seconds per beat', '每拍秒数')}
             className="w-[4.4ch] min-w-0 bg-transparent text-center text-[clamp(3.6rem,12vw,5.6rem)] font-medium tabular-nums leading-none tracking-[-0.065em] text-ink outline-none focus-visible:rounded-xl focus-visible:ring-2 focus-visible:ring-accent/20"
           />
           <span className="mt-2 shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-faint">
-            {unit === 'bpm' ? 'BPM' : '秒 / 拍'}
+            {unit === 'bpm' ? 'BPM' : t('seconds / beat', '秒 / 拍')}
           </span>
         </div>
       </div>
 
       <p className="text-center text-[11px] text-muted">
         {unit === 'bpm'
-          ? `每拍 ${seconds.toFixed(2)} 秒`
-          : `≈ ${bpm} BPM · 每拍 ${seconds.toFixed(2)} 秒`}
+          ? t(`${seconds.toFixed(2)} s per beat`, `每拍 ${seconds.toFixed(2)} 秒`)
+          : t(
+              `≈ ${bpm} BPM · ${seconds.toFixed(2)} s per beat`,
+              `≈ ${bpm} BPM · 每拍 ${seconds.toFixed(2)} 秒`,
+            )}
       </p>
 
       <div className="mt-5">
@@ -120,7 +128,7 @@ export function TempoControl({
           max={unit === 'bpm' ? bpmMax : secondsMax}
           step={unit === 'bpm' ? 1 : 0.01}
           value={unit === 'bpm' ? bpm : seconds}
-          aria-label={unit === 'bpm' ? 'BPM 滑杆' : '每拍秒数滑杆'}
+          aria-label={unit === 'bpm' ? t('BPM slider', 'BPM 滑杆') : t('Seconds per beat slider', '每拍秒数滑杆')}
           onChange={(event) => {
             const value = Number(event.target.value);
             if (unit === 'bpm') onBpmChange(value);

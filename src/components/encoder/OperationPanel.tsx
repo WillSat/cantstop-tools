@@ -1,6 +1,8 @@
 import { cn } from '../../lib/utils';
+import { t } from '../../lib/i18n';
 import {
   IMAGE_OPERATIONS,
+  OPERATION_GROUPS,
   OPERATIONS,
   isReversibleOperation,
   type EncoderDirection,
@@ -43,12 +45,15 @@ export function OperationPanel({
   const available = OPERATIONS.filter(
     (item) => inputKind === 'text' || IMAGE_OPERATIONS.includes(item.id),
   );
-  const groups = ['编码', '哈希', '加密'].filter((group) =>
-    available.some((item) => item.group === group),
+  const groups = OPERATION_GROUPS.filter((group) =>
+    available.some((item) => item.group === group.id),
   );
   const showDirection =
     isReversibleOperation(operation) && !(inputKind === 'image' && operation === 'base64');
-  const directionLabels = operation === 'aes' ? ['加密', '解密'] : ['编码', '解码'];
+  const directionLabels =
+    operation === 'aes'
+      ? [t('Encrypt', '加密'), t('Decrypt', '解密')]
+      : [t('Encode', '编码'), t('Decode', '解码')];
   const legacyHash = operation === 'md5' || operation === 'sha1';
 
   return (
@@ -59,21 +64,21 @@ export function OperationPanel({
       )}
     >
       <div className="border-b border-line px-5 py-3.5">
-        <h2 className="text-[13px] font-medium text-ink">操作</h2>
+        <h2 className="text-[13px] font-medium text-ink">{t('Operation', '操作')}</h2>
       </div>
 
       <div className="space-y-4 px-5 py-4">
         {groups.map((group) => (
-          <section key={group}>
-            <h3 className="mono-label mb-2">{group}</h3>
+          <section key={group.id}>
+            <h3 className="mono-label mb-2">{t(group.en, group.zh)}</h3>
             <div
               className={cn(
                 'grid gap-1.5',
-                group === '编码' && inputKind === 'text' ? 'grid-cols-3' : 'grid-cols-2',
+                group.id === '编码' && inputKind === 'text' ? 'grid-cols-3' : 'grid-cols-2',
               )}
             >
               {available
-                .filter((item) => item.group === group)
+                .filter((item) => item.group === group.id)
                 .map((item) => {
                   const active = operation === item.id;
                   return (
@@ -88,7 +93,7 @@ export function OperationPanel({
                         active
                           ? 'border-accent/50 bg-accent-soft text-ink'
                           : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',
-                        group === '加密' && 'col-span-2',
+                        group.id === '加密' && 'col-span-2',
                       )}
                     >
                       {item.label}
@@ -100,7 +105,11 @@ export function OperationPanel({
         ))}
 
         {showDirection ? (
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1" role="group" aria-label="方向">
+          <div
+            className="grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1"
+            role="group"
+            aria-label={t('Direction', '方向')}
+          >
             {(['encode', 'decode'] as EncoderDirection[]).map((value, index) => {
               const active = direction === value;
               return (
@@ -129,25 +138,30 @@ export function OperationPanel({
             <label className="flex flex-col gap-1.5">
               <span className="flex items-center gap-1.5 text-[11px] text-muted">
                 <LockIcon size={12} />
-                密码
+                {t('Password', '密码')}
               </span>
               <input
                 type="password"
                 value={password}
                 disabled={isRunning}
                 onChange={(event) => onPasswordChange(event.target.value)}
-                placeholder="输入密码"
+                placeholder={t('Enter password', '输入密码')}
                 autoComplete="off"
                 className="h-9 w-full rounded-lg border border-line bg-surface px-2.5 text-[12px] text-ink outline-none transition-colors focus:border-accent/60"
               />
             </label>
-            <p className="mt-2 font-mono text-[9px] leading-relaxed text-faint">{AES_FORMAT_NOTE}</p>
+            <p className="mt-2 font-mono text-[9px] leading-relaxed text-faint">
+              {t(AES_FORMAT_NOTE.en, AES_FORMAT_NOTE.zh)}
+            </p>
           </div>
         ) : null}
 
         {legacyHash ? (
           <p className="text-[10px] leading-relaxed text-warn">
-            MD5 / SHA-1 仅适合校验，不适合安全用途。
+            {t(
+              'MD5 / SHA-1 are for verification only, not security.',
+              'MD5 / SHA-1 仅适合校验，不适合安全用途。',
+            )}
           </p>
         ) : null}
       </div>
@@ -159,7 +173,7 @@ export function OperationPanel({
           loading={isRunning}
           disabled={!canRun}
           onClick={onRun}
-          title="快捷键：⌘ / Ctrl + Enter"
+          title={t('Shortcut: ⌘ / Ctrl + Enter', '快捷键：⌘ / Ctrl + Enter')}
           aria-keyshortcuts="Meta+Enter Control+Enter"
         >
           {runLabel}

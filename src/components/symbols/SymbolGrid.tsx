@@ -1,4 +1,5 @@
 import { displaySymbol, symbolAriaLabel } from '../../lib/symbols';
+import { t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
 
 export type SymbolGridSize = 'small' | 'large';
@@ -31,12 +32,13 @@ export function SymbolGrid({
     >
       {symbols.map((symbol, index) => {
         const display = displaySymbol(categoryId, symbol);
+        const label = symbolAriaLabel(categoryId, symbol);
         return (
           <button
             key={`${symbol}-${index}`}
             type="button"
-            title={`复制 ${display}`}
-            aria-label={`复制 ${symbolAriaLabel(categoryId, symbol)}`}
+            title={t(`Copy ${display}`, `复制 ${display}`)}
+            aria-label={t(`Copy ${label}`, `复制 ${label}`)}
             onClick={() => onCopy(symbol)}
             className={cn(
               'relative flex aspect-square items-center justify-center border border-line bg-surface leading-none text-ink transition-colors',

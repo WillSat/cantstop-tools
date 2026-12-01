@@ -1,6 +1,7 @@
 import type { SpectrogramStatus } from '../../lib/audio/SpectrogramEngine';
 import type { SpectrogramSettings } from '../../lib/audio/spectrum';
 import { PauseIcon, PlayIcon } from '../icons';
+import { t } from '../../lib/i18n';
 
 interface SpectrogramStatusBarProps {
   status: SpectrogramStatus;
@@ -41,7 +42,11 @@ export function SpectrogramStatusBar({
             }
           />
           <span>
-            {isMic ? '麦克风 · 实时' : isFile ? '音频文件' : '等待输入'}
+            {isMic
+              ? t('Microphone · live', '麦克风 · 实时')
+              : isFile
+                ? t('Audio file', '音频文件')
+                : t('Waiting for input', '等待输入')}
           </span>
         </div>
 
@@ -50,7 +55,7 @@ export function SpectrogramStatusBar({
             <button
               type="button"
               onClick={onTogglePlayback}
-              aria-label={status.playing ? '暂停播放' : '播放音频'}
+              aria-label={status.playing ? t('Pause playback', '暂停播放') : t('Play audio', '播放音频')}
               className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/8 text-white/75 transition-colors hover:bg-white/14 hover:text-white"
             >
               {status.playing ? <PauseIcon size={12} /> : <PlayIcon size={12} />}
@@ -80,7 +85,7 @@ export function SpectrogramStatusBar({
           max={1}
           step={0.001}
           value={progress}
-          aria-label="音频播放进度"
+          aria-label={t('Audio playback progress', '音频播放进度')}
           onChange={(event) => onSeek(Number(event.target.value))}
           className="spectrum-range mt-2 w-full"
         />

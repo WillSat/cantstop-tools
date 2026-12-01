@@ -1,5 +1,6 @@
 import type { CropStage, Point } from './geometry';
 import type { CropOutputFormat } from './presets';
+import type { Language } from '../i18n';
 
 export interface CropSourceRect {
   x: number;
@@ -35,8 +36,8 @@ export interface ExportRequest {
 }
 
 export type CropWorkerRequest =
-  | { id: number; kind: 'preview'; file: File }
-  | ({ id: number; kind: 'export' } & ExportRequest);
+  | { id: number; kind: 'preview'; file: File; language: Language }
+  | ({ id: number; kind: 'export'; language: Language } & ExportRequest);
 
 export type CropWorkerResponse =
   | { id: number; kind: 'stage'; stage: CropStage }

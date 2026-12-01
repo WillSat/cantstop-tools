@@ -10,6 +10,7 @@ import {
   type MetronomeSound,
   type MetronomeUnit,
 } from '../lib/audio/metronome';
+import { t } from '../lib/i18n';
 
 const LOOKAHEAD_SECONDS = 0.1;
 const SCHEDULER_INTERVAL_MS = 25;
@@ -46,7 +47,7 @@ export function useMetronome() {
       const Ctor =
         window.AudioContext ??
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctor) throw new Error('当前浏览器不支持 Web Audio。');
+      if (!Ctor) throw new Error(t('This browser does not support Web Audio.', '当前浏览器不支持 Web Audio。'));
       const context = new Ctor();
       const master = context.createGain();
       master.gain.value = 0.42;
@@ -182,7 +183,7 @@ export function useMetronome() {
     } catch (caught) {
       runningRef.current = false;
       setIsRunning(false);
-      setError(caught instanceof Error ? caught.message : '无法启动节拍器。');
+      setError(caught instanceof Error ? caught.message : t('Could not start the metronome.', '无法启动节拍器。'));
     } finally {
       startingRef.current = false;
     }
@@ -235,7 +236,7 @@ export function useMetronome() {
         }
         playSound(preset, context.currentTime + 0.015);
       } catch (caught) {
-        setError(caught instanceof Error ? caught.message : '无法播放这个音效。');
+        setError(caught instanceof Error ? caught.message : t('Could not play this sound.', '无法播放这个音效。'));
       }
     },
     [ensureContext, playSound],

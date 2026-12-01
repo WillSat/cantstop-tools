@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from 'react';
 import { cn, uid } from '../../lib/utils';
 import { AlertIcon, CheckIcon, InfoIcon } from '../icons';
+import { t } from '../../lib/i18n';
 
 type ToastTone = 'info' | 'success' | 'error';
 
@@ -69,7 +70,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-[90] flex flex-col items-center gap-2 px-4 lg:bottom-8"
         role="region"
         aria-live="polite"
-        aria-label="通知"
+        aria-label={t('Notifications', '通知')}
       >
         {items.map((item) => {
           const Icon = toneIcon[item.tone];

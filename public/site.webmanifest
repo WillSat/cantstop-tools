@@ -1,7 +1,7 @@
 {
   "name": "Cantstop Tools",
   "short_name": "Cantstop",
-  "description": "浏览器本地工具箱：图片格式转换、图片裁剪、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号大全、正则表达式测试。文件不上传，处理全在本地完成。",
+  "description": "A browser-native toolbox for image conversion and cropping, live spectrograms, metronome, encoding and encryption, timestamp conversion, Unicode symbols and regex testing. No uploads; everything runs locally.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f2ea",
@@ -17,5 +17,6 @@
       "sizes": "512x512",
       "type": "image/png"
     }
-  ]
+  ],
+  "lang": "en"
 }

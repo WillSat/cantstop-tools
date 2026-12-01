@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { t } from '../../lib/i18n';
 import { cn, qualifyQuality } from '../../lib/utils';
 import {
   CROP_FORMATS,
-  CROP_STAGE_LABEL,
   RATIO_PRESETS,
+  cropStageLabel,
   type CropOutputFormat,
   type RatioPresetId,
 } from '../../lib/crop/presets';
@@ -110,13 +111,17 @@ function ModeTabs({
   disabled?: boolean;
 }) {
   const modes: Array<{ id: CropMode; label: string }> = [
-    { id: 'ratio', label: '比例' },
-    { id: 'pixel', label: '像素' },
-    { id: 'calibration', label: '校准' },
+    { id: 'ratio', label: t('Ratio', '比例') },
+    { id: 'pixel', label: t('Pixels', '像素') },
+    { id: 'calibration', label: t('Calibrate', '校准') },
   ];
 
   return (
-    <div className="grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1" role="group" aria-label="裁剪方式">
+    <div
+      className="grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1"
+      role="group"
+      aria-label={t('Crop mode', '裁剪方式')}
+    >
       {modes.map((mode) => {
         const active = value === mode.id;
         return (
@@ -175,7 +180,7 @@ function RatioControls({
                 disabled && 'pointer-events-none opacity-50',
               )}
             >
-              {item.label}
+              {t(item.label[0], item.label[1])}
             </button>
           );
         })}
@@ -184,7 +189,7 @@ function RatioControls({
       {preset === 'custom' ? (
         <div className="mt-2.5 flex items-end gap-2">
           <NumberField
-            label="比例宽"
+            label={t('Ratio width', '比例宽')}
             value={customRatio.width}
             min={1}
             max={999}
@@ -193,7 +198,7 @@ function RatioControls({
           />
           <span className="pb-2 font-mono text-[10px] text-faint">:</span>
           <NumberField
-            label="比例高"
+            label={t('Ratio height', '比例高')}
             value={customRatio.height}
             min={1}
             max={999}
@@ -231,10 +236,10 @@ export function CropSettingsPanel({
     isExporting || outputSize.width <= 0 || outputSize.height <= 0 || (mode === 'calibration' && !quadValid);
   const formatHint =
     format === 'jpg'
-      ? 'JPG 会以白色填充透明区域。'
+      ? t('JPG fills transparent areas with white.', 'JPG 会以白色填充透明区域。')
       : format === 'png'
-        ? 'PNG 无损，保留透明通道。'
-        : 'WebP 支持有损压缩与透明通道。';
+        ? t('PNG is lossless and keeps the alpha channel.', 'PNG 无损，保留透明通道。')
+        : t('WebP supports lossy compression and alpha channels.', 'WebP 支持有损压缩与透明通道。');
 
   return (
     <div
@@ -242,7 +247,7 @@ export function CropSettingsPanel({
       className="scroll-mt-24 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel"
     >
       <div className="border-b border-line px-5 py-4">
-        <h2 className="text-[13px] font-medium text-ink">裁剪设置</h2>
+        <h2 className="text-[13px] font-medium text-ink">{t('Crop settings', '裁剪设置')}</h2>
       </div>
 
       <div className="space-y-5 px-5 py-4">
@@ -261,7 +266,7 @@ export function CropSettingsPanel({
         {mode === 'pixel' ? (
           <div className="flex items-end gap-2">
             <NumberField
-              label="宽度"
+              label={t('Width', '宽度')}
               value={pixelSize.width}
               min={16}
               max={8192}
@@ -269,7 +274,7 @@ export function CropSettingsPanel({
             />
             <span className="pb-2 font-mono text-[10px] text-faint">×</span>
             <NumberField
-              label="高度"
+              label={t('Height', '高度')}
               value={pixelSize.height}
               min={16}
               max={8192}
@@ -281,7 +286,10 @@ export function CropSettingsPanel({
         {mode === 'calibration' ? (
           <div className="space-y-2.5">
             <p className="text-[10.5px] leading-relaxed text-muted">
-              拖动四个角，对齐画面中的四边形。
+              {t(
+                'Drag the four corners onto the quadrilateral in the image.',
+                '拖动四个角，对齐画面中的四边形。',
+              )}
             </p>
             <RectifyPreview
               previewUrl={previewUrl}
@@ -291,13 +299,15 @@ export function CropSettingsPanel({
               valid={quadValid}
             />
             {!quadValid ? (
-              <p className="text-[10px] text-danger">四角需要形成一个凸四边形。</p>
+              <p className="text-[10px] text-danger">
+                {t('The four corners must form a convex quadrilateral.', '四角需要形成一个凸四边形。')}
+              </p>
             ) : null}
           </div>
         ) : null}
 
         <div className="flex items-baseline justify-between border-t border-line pt-3.5 text-[10.5px]">
-          <span className="text-faint">输出</span>
+          <span className="text-faint">{t('Output', '输出')}</span>
           <span className="font-mono tabular-nums text-ink">
             {outputSize.width} × {outputSize.height}
           </span>
@@ -306,7 +316,7 @@ export function CropSettingsPanel({
 
       <div className="space-y-3.5 border-t border-line px-5 py-4">
         <div>
-          <h3 className="mb-2 text-[11px] text-muted">导出格式</h3>
+          <h3 className="mb-2 text-[11px] text-muted">{t('Export format', '导出格式')}</h3>
           <div className="grid grid-cols-3 gap-1.5">
           {CROP_FORMATS.map((item) => {
             const active = format === item.id;
@@ -335,7 +345,7 @@ export function CropSettingsPanel({
         {format !== 'png' ? (
           <div>
             <div className="flex items-baseline justify-between">
-              <span className="text-[11px] text-muted">质量</span>
+              <span className="text-[11px] text-muted">{t('Quality', '质量')}</span>
               <span className="flex items-baseline gap-2">
                 <span className="font-mono text-[11px] tabular-nums text-ink">{quality}</span>
                 <span className="text-[10px] text-faint">{qualifyQuality(quality)}</span>
@@ -347,7 +357,7 @@ export function CropSettingsPanel({
               max={100}
               step={1}
               value={quality}
-              aria-label="导出质量"
+              aria-label={t('Export quality', '导出质量')}
               disabled={isExporting}
               onChange={(event) => onQualityChange(Number(event.target.value))}
               className="quality-range mt-1.5"
@@ -363,14 +373,14 @@ export function CropSettingsPanel({
           disabled={exportDisabled}
           onClick={onExport}
         >
-          {isExporting ? '正在导出' : '导出图片'}
+          {isExporting ? t('Exporting', '正在导出') : t('Export image', '导出图片')}
         </Button>
 
         {isExporting ? (
           <div>
             <ProgressBar indeterminate />
             <p className="mt-2 text-center text-[10px] text-faint" aria-live="polite">
-              {exportStage ? CROP_STAGE_LABEL[exportStage] : '准备中'}
+              {exportStage ? cropStageLabel(exportStage) : t('Preparing', '准备中')}
             </p>
           </div>
         ) : (

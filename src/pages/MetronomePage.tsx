@@ -6,13 +6,17 @@ import { TempoControl } from '../components/metronome/TempoControl';
 import { SoundPicker } from '../components/metronome/SoundPicker';
 import { AlertIcon, PlayIcon, StopIcon } from '../components/icons';
 import { cn } from '../lib/utils';
+import { t } from '../lib/i18n';
 
 export function MetronomePage() {
   const metronome = useMetronome();
 
   usePageMeta(
-    '节拍器 · Cantstop Tools',
-    '浏览器本地节拍器：BPM 或秒 / 拍两种单位，三种预设音效，基于 Web Audio 的稳定节拍。',
+    t('Metronome · Cantstop Tools', '节拍器 · Cantstop Tools'),
+    t(
+      'A metronome in the browser: BPM or seconds per beat, three preset sounds and steady Web Audio timing.',
+      '浏览器本地节拍器：BPM 或秒 / 拍两种单位，三种预设音效，基于 Web Audio 的稳定节拍。',
+    ),
   );
 
   useEffect(() => {
@@ -38,7 +42,7 @@ export function MetronomePage() {
 
   return (
     <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title="节拍器" />
+      <ToolPageHeader title={t('Metronome', '节拍器')} />
 
       <div className="mx-auto mt-8 max-w-[700px]">
         <section className="rounded-[28px] border border-line bg-surface p-6 shadow-panel sm:p-8">
@@ -72,11 +76,11 @@ export function MetronomePage() {
             )}
           >
             {metronome.isRunning ? <StopIcon size={16} /> : <PlayIcon size={16} />}
-            {metronome.isRunning ? '停止' : '开始'}
+            {metronome.isRunning ? t('Stop', '停止') : t('Start', '开始')}
           </button>
 
           <p className="mt-3 text-center text-[10px] text-faint">
-            空格键 开始 / 停止 · 声音在本地合成
+            {t('Space to start / stop · sound synthesized locally', '空格键 开始 / 停止 · 声音在本地合成')}
           </p>
         </section>
 

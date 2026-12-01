@@ -1,3 +1,5 @@
+import { getLanguage, t } from '../i18n';
+
 import type {
   ConversionOptions,
   ConversionStage,
@@ -61,10 +63,16 @@ class CodecClient {
     };
     worker.onerror = (event) => {
       event.preventDefault();
-      this.handleWorkerFailure(worker, '图片处理进程意外退出，请重试。');
+      this.handleWorkerFailure(
+        worker,
+        t('The image processor stopped unexpectedly. Please try again.', '图片处理进程意外退出，请重试。'),
+      );
     };
     worker.onmessageerror = () => {
-      this.handleWorkerFailure(worker, '图片处理进程通信失败，请重试。');
+      this.handleWorkerFailure(
+        worker,
+        t('Lost contact with the image processor. Please try again.', '图片处理进程通信失败，请重试。'),
+      );
     };
     return worker;
   }
@@ -131,7 +139,9 @@ class CodecClient {
     onStage?: (stage: ConversionStage) => void,
   ): Promise<T> {
     if (this.disposed) {
-      return Promise.reject(new Error('处理进程已关闭'));
+      return Promise.reject(
+        new Error(t('The image processor has been shut down.', '处理进程已关闭')),
+      );
     }
     this.ensureStarted();
     return new Promise<T>((resolve, reject) => {
@@ -157,7 +167,7 @@ class CodecClient {
 
   probe(file: File): Promise<ProbePayload> {
     this.id += 1;
-    return this.enqueue<ProbePayload>({ id: this.id, kind: 'probe', file }, 'low');
+    return this.enqueue<ProbePayload>({ id: this.id, kind: 'probe', file, language: getLanguage() }, 'low');
   }
 
   convert(
@@ -167,7 +177,7 @@ class CodecClient {
   ): Promise<ConvertPayload> {
     this.id += 1;
     return this.enqueue<ConvertPayload>(
-      { id: this.id, kind: 'convert', file, options },
+      { id: this.id, kind: 'convert', file, options, language: getLanguage() },
       'high',
       onStage,
     );
@@ -177,10 +187,12 @@ class CodecClient {
     this.disposed = true;
     for (const slot of this.slots) {
       slot.worker.terminate();
-      slot.task?.reject(new Error('处理进程已关闭'));
+      slot.task?.reject(new Error(t('The image processor has been shut down.', '处理进程已关闭')));
       slot.task = null;
     }
-    this.queue.forEach((task) => task.reject(new Error('处理进程已关闭')));
+    this.queue.forEach((task) =>
+      task.reject(new Error(t('The image processor has been shut down.', '处理进程已关闭'))),
+    );
     this.queue = [];
     this.slots = [];
   }

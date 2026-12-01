@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useImageCropper } from '../hooks/useImageCropper';
 import { usePageMeta, useWindowPaste } from '../hooks/useSiteMeta';
-import { FILE_ACCEPT, SOURCE_LABEL } from '../lib/formats';
+import { FILE_ACCEPT, sourceLabel } from '../lib/formats';
+import { t } from '../lib/i18n';
 import { FileDropzone } from '../components/common/FileDropzone';
 import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { ImageStage } from '../components/cropper/ImageStage';
@@ -15,8 +16,11 @@ export function ImageCropperPage() {
   const replaceInputRef = useRef<HTMLInputElement>(null);
 
   usePageMeta(
-    '图片裁剪 · Cantstop Tools',
-    '在浏览器里按固定比例、自定义比例或像素裁剪图片，也可以拖动四角做透视校正。所有处理都在本地完成。',
+    t('Image Cropper · Cantstop Tools', '图片裁剪 · Cantstop Tools'),
+    t(
+      'Crop images by preset ratio, custom ratio or exact pixels in your browser, or drag the four corners for perspective correction. Everything is processed locally.',
+      '在浏览器里按固定比例、自定义比例或像素裁剪图片，也可以拖动四角做透视校正。所有处理都在本地完成。',
+    ),
   );
 
   useEffect(() => {
@@ -39,14 +43,14 @@ export function ImageCropperPage() {
 
   return (
     <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title="图片裁剪" />
+      <ToolPageHeader title={t('Image Cropper', '图片裁剪')} />
 
       {!source ? (
         <div className="mt-8">
           {cropper.isLoading ? (
             <div className="flex h-[380px] flex-col items-center justify-center gap-3 rounded-[26px] border border-line bg-surface/70 shadow-panel">
               <SpinnerIcon size={20} className="text-accent" />
-              <p className="text-[12px] text-muted">正在读取图片</p>
+              <p className="text-[12px] text-muted">{t('Reading image', '正在读取图片')}</p>
             </div>
           ) : (
             <FileDropzone onFiles={handleFiles} multiple={false} />
@@ -66,7 +70,7 @@ export function ImageCropperPage() {
                       {source.file.name}
                     </p>
                     <span className="shrink-0 rounded-full bg-sunken px-1.5 py-0.5 font-mono text-[9px] text-muted">
-                      {SOURCE_LABEL[source.source]}
+                      {sourceLabel(source.source)}
                     </span>
                   </div>
                   <p className="mt-0.5 font-mono text-[10px] tabular-nums text-faint">
@@ -76,7 +80,7 @@ export function ImageCropperPage() {
 
                 <div className="flex items-center gap-1.5">
                   <IconButton
-                    label="重置裁剪"
+                    label={t('Reset crop', '重置裁剪')}
                     onClick={cropper.mode === 'calibration' ? cropper.resetCorners : cropper.resetCrop}
                     disabled={cropper.isExporting || cropper.isLoading}
                   >
@@ -89,7 +93,7 @@ export function ImageCropperPage() {
                     onClick={() => replaceInputRef.current?.click()}
                     disabled={cropper.isExporting || cropper.isLoading}
                   >
-                    更换图片
+                    {t('Replace image', '更换图片')}
                   </Button>
                   <input
                     ref={replaceInputRef}
@@ -122,7 +126,7 @@ export function ImageCropperPage() {
                 {cropper.isLoading ? (
                   <div className="absolute inset-3 flex flex-col items-center justify-center gap-2 rounded-[20px] bg-surface/80 backdrop-blur-sm sm:inset-4">
                     <SpinnerIcon size={18} className="text-accent" />
-                    <span className="text-[11px] text-muted">正在读取图片</span>
+                    <span className="text-[11px] text-muted">{t('Reading image', '正在读取图片')}</span>
                   </div>
                 ) : null}
               </div>
