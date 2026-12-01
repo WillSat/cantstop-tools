@@ -18,7 +18,6 @@ const VERTEX_SHADER = `
 
   uniform vec2 uResolution;
   uniform float uTime;
-  uniform float uDensity;
   uniform float uMobile;
   uniform vec3 uInk;
   uniform vec3 uAccent;
@@ -39,11 +38,6 @@ const VERTEX_SHADER = `
   }
 
   void main() {
-    if (aSeed > uDensity) {
-      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-      return;
-    }
-
     vec3 p = rotateSphere(aPosition, 0.08, uTime * 0.18);
     if (abs(p.y) > 0.3420201433) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -265,7 +259,6 @@ export function CharacterSphere() {
     const seedLoc = gl.getAttribLocation(program, 'aSeed');
     const tintLoc = gl.getAttribLocation(program, 'aTint');
     const resolutionLoc = gl.getUniformLocation(program, 'uResolution');
-    const densityLoc = gl.getUniformLocation(program, 'uDensity');
     const mobileLoc = gl.getUniformLocation(program, 'uMobile');
     const timeLoc = gl.getUniformLocation(program, 'uTime');
     const inkLoc = gl.getUniformLocation(program, 'uInk');
@@ -305,7 +298,6 @@ export function CharacterSphere() {
     let width = 0;
     let height = 0;
     let dpr = 1;
-    let density = 1;
     let mobileMode = 0;
     let frameId = 0;
     let running = false;
@@ -318,10 +310,8 @@ export function CharacterSphere() {
       const rect = canvas.getBoundingClientRect();
       const nextWidth = Math.max(1, rect.width);
       const nextHeight = Math.max(1, rect.height);
-      const mobile = window.innerWidth < 1024;
-      mobileMode = mobile ? 1 : 0;
-      const nextDpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
-      density = mobile ? 0.45 : 1;
+      mobileMode = window.innerWidth < 1024 ? 1 : 0;
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
       if (
         nextWidth === width &&
         nextHeight === height &&
@@ -356,7 +346,6 @@ export function CharacterSphere() {
       gl.bindBuffer(gl.ARRAY_BUFFER, geometry);
       gl.uniform2f(resolutionLoc, width, height);
       gl.uniform1f(timeLoc, now * 0.001);
-      gl.uniform1f(densityLoc, density);
       gl.uniform1f(mobileLoc, mobileMode);
       gl.uniform3fv(inkLoc, palette.ink);
       gl.uniform3fv(accentLoc, palette.accent);
