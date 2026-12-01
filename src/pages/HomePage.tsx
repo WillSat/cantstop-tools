@@ -22,12 +22,12 @@ function Hero() {
         </div>
 
         <div
-          className="pointer-events-none absolute right-10 top-1/2 hidden -translate-y-1/2 lg:block"
-          style={{ width: 'clamp(300px, 26vw, 360px)', height: 'clamp(300px, 26vw, 360px)' }}
+          className="pointer-events-none absolute inset-y-0 left-10 right-10 hidden lg:block"
           aria-hidden="true"
         >
           <CharacterSphere />
         </div>
+
       </div>
     </section>
   );
