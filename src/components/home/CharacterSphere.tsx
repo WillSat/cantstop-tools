@@ -67,8 +67,6 @@ const VERTEX_SHADER = `
 
     vColor = aTint < 0.5 ? uInk : (aTint < 1.5 ? uAccent : uWarn);
     vAlpha = 0.12 + pow(depth, 1.45) * 0.76;
-    float xNorm = screen.x / uResolution.x;
-    vAlpha *= smoothstep(mix(0.30, 0.16, uMobile), mix(0.60, 0.55, uMobile), xNorm);
   }
 `;
 
