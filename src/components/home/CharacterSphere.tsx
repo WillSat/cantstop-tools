@@ -48,7 +48,10 @@ const VERTEX_SHADER = `
     float radius = uResolution.y * 1.4619;
     vec2 center = vec2(uResolution.x * mix(0.72, 0.82, uMobile), uResolution.y * 0.5);
     float glyphSize = mix(11.0, 21.0, depth);
-    vec2 screen = center + p.xy * radius * perspective + aCorner * glyphSize * 0.5;
+    vec2 screen = vec2(
+      center.x + p.x * radius * perspective + aCorner.x * glyphSize * 0.5,
+      center.y - p.y * radius * perspective - aCorner.y * glyphSize * 0.5
+    );
     vec2 clip = (screen / uResolution) * 2.0 - 1.0;
 
     gl_Position = vec4(clip.x, -clip.y, -p.z, 1.0);
