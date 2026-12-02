@@ -256,7 +256,7 @@ function PaletteButton({
       <div
         role="group"
         aria-label={t('Angle unit', '角度单位')}
-        className="flex h-full w-full items-center rounded-full border border-line bg-sunken p-1"
+        className={`flex w-full items-center rounded-xl border border-line bg-sunken p-1 ${shapeClass}`}
       >
         {(['rad', 'deg'] as const).map((mode) => {
           const active = angleMode === mode;
@@ -268,7 +268,7 @@ function PaletteButton({
               aria-label={mode === 'rad' ? t('Radians', '弧度') : t('Degrees', '角度')}
               title={mode === 'rad' ? t('Radians', '弧度') : t('Degrees', '角度')}
               onClick={() => onSetAngleMode(mode)}
-              className={`flex h-full flex-1 items-center justify-center rounded-full font-mono text-[9.5px] font-semibold tracking-[0.08em] transition-colors ${
+              className={`flex h-full flex-1 items-center justify-center rounded-lg font-mono text-[9px] font-semibold tracking-[0.06em] transition-colors sm:text-[9.5px] ${
                 active ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'
               }`}
             >
