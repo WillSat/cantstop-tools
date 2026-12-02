@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { buttonClasses } from '../components/ui/Button';
-import { ArrowRightIcon } from '../components/icons';
 import { t } from '../lib/i18n';
 
 export function NotFoundPage() {
@@ -14,10 +13,6 @@ export function NotFoundPage() {
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <Link to="/" className={buttonClasses({ size: 'md' })}>
           {t('Back to home', '返回首页')}
-        </Link>
-        <Link to="/image-converter" className={buttonClasses({ variant: 'secondary', size: 'md' })}>
-          {t('Open converter', '打开转换器')}
-          <ArrowRightIcon size={15} />
         </Link>
       </div>
     </div>
