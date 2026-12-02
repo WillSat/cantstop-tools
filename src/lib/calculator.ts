@@ -446,17 +446,34 @@ export async function calculate(latex: string, angleMode: AngleMode = 'rad'): Pr
   }
 
   const operator = topLevelOperator(parsed);
-  const declaresEquation = input.includes('=') || (operator !== null && RELATION_OPERATORS.has(operator));
+  // Only a relation at the top level is an equation. A plain "=" inside a
+  // subscript such as \sum_{i=1}^{6} must not switch the calculator into
+  // solving mode.
+  const declaresEquation = operator !== null && RELATION_OPERATORS.has(operator);
   const activeExpression = applyAngleMode(engine, parsed, angleMode);
   if (declaresEquation) return solveEquation(activeExpression);
-  if (operator !== null && RELATION_OPERATORS.has(operator)) {
-    return { kind: 'error', code: 'unsupported-relation' };
-  }
 
   return evaluateExpression(activeExpression);
 }
 
-/** Whether the editor content should be treated as an equation (button label). */
+/**
+ * Lightweight equation check for the button label. It looks for a top-level
+ * "=" only, so "\sum_{i=1}^{6}" is still treated as a value.
+ */
 export function looksLikeEquation(latex: string): boolean {
-  return latex.includes('=');
+  let braceDepth = 0;
+  let bracketDepth = 0;
+  for (let index = 0; index < latex.length; index += 1) {
+    const char = latex[index];
+    if (char === '\\') {
+      index += 1;
+      continue;
+    }
+    if (char === '{') braceDepth += 1;
+    else if (char === '}' && braceDepth > 0) braceDepth -= 1;
+    else if (char === '[') bracketDepth += 1;
+    else if (char === ']' && bracketDepth > 0) bracketDepth -= 1;
+    else if (char === '=' && braceDepth === 0 && bracketDepth === 0) return true;
+  }
+  return false;
 }

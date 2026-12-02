@@ -88,16 +88,24 @@ export function RegexPage() {
 
               <div className="mt-4 flex h-11 items-center rounded-xl border border-line bg-surface px-3 transition-colors focus-within:border-accent/60">
                 <span className="shrink-0 font-mono text-[13px] text-faint">/</span>
-                <input
+                <textarea
                   value={pattern}
-                  onChange={(event) => setPattern(event.target.value)}
+                  onChange={(event) =>
+                    setPattern(event.target.value.replace(/\r?\n/g, ''))
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.preventDefault();
+                  }}
+                  rows={1}
+                  wrap="off"
+                  dir="ltr"
                   aria-label={t('Regular expression', '正则表达式')}
                   placeholder={t('Enter a regular expression', '输入正则表达式')}
                   spellCheck={false}
                   autoCapitalize="off"
                   autoCorrect="off"
                   autoComplete="off"
-                  className="h-full min-w-0 flex-1 bg-transparent px-1 font-mono text-[12.5px] text-ink outline-none placeholder:text-faint"
+                  className="h-full min-w-0 flex-1 resize-none overflow-x-auto overflow-y-hidden whitespace-pre bg-transparent px-1 py-[11px] font-mono text-[12.5px] leading-[20px] text-ink outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden placeholder:text-faint"
                 />
                 <span className="ml-2 shrink-0 border-l border-line pl-2 font-mono text-[10.5px] text-faint">
                   /{flagsString}
