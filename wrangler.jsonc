@@ -10,6 +10,10 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
+    // Serve .html assets with their exact URL. The default auto-trailing-slash
+    // mode redirects /foo.html to /foo, which breaks file-based site
+    // verification (e.g. Baidu).
+    "html_handling": "none",
     // Client-side routing: unknown paths receive index.html with a 200 response.
     // Do not add a `/* /index.html 200` rule to `_redirects` — Workers static
     // assets rejects it as an infinite loop (error 100324). Cloudflare Pages
