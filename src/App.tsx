@@ -30,6 +30,21 @@ const SymbolsPage = lazy(() =>
 const RegexPage = lazy(() =>
   import('./pages/RegexPage').then((module) => ({ default: module.RegexPage })),
 );
+const ChmodPage = lazy(() =>
+  import('./pages/ChmodPage').then((module) => ({ default: module.ChmodPage })),
+);
+const FancyTextPage = lazy(() =>
+  import('./pages/FancyTextPage').then((module) => ({ default: module.FancyTextPage })),
+);
+const BaseConverterPage = lazy(() =>
+  import('./pages/BaseConverterPage').then((module) => ({ default: module.BaseConverterPage })),
+);
+const CsvJsonPage = lazy(() =>
+  import('./pages/CsvJsonPage').then((module) => ({ default: module.CsvJsonPage })),
+);
+const CalculatorPage = lazy(() =>
+  import('./pages/CalculatorPage').then((module) => ({ default: module.CalculatorPage })),
+);
 
 function AppRoutes() {
   const { language } = useLanguage();
@@ -47,6 +62,11 @@ function AppRoutes() {
           <Route path="metronome" element={<MetronomePage />} />
           <Route path="symbols" element={<SymbolsPage />} />
           <Route path="regex" element={<RegexPage />} />
+          <Route path="chmod" element={<ChmodPage />} />
+          <Route path="fancy-text" element={<FancyTextPage />} />
+          <Route path="base-converter" element={<BaseConverterPage />} />
+          <Route path="csv-json" element={<CsvJsonPage />} />
+          <Route path="calculator" element={<CalculatorPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

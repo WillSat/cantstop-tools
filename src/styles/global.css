@@ -626,3 +626,23 @@
     animation: none !important;
   }
 }
+
+/* Long typeset calculator results stay inside their card; this keeps a thin
+   scrollbar visible so the overflow is discoverable instead of looking cut. */
+.calc-hscroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.calc-hscroll::-webkit-scrollbar {
+  height: 6px;
+}
+
+.calc-hscroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.calc-hscroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+}

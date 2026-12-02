@@ -13,6 +13,11 @@ export const INDEXABLE_PATHS = [
   '/metronome',
   '/symbols',
   '/regex',
+  '/fancy-text',
+  '/chmod',
+  '/base-converter',
+  '/csv-json',
+  '/calculator',
 ] as const;
 
 export function canonicalPath(pathname: string): string {

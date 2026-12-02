@@ -1,7 +1,7 @@
 {
   "name": "Cantstop Tools",
   "short_name": "Cantstop",
-  "description": "A browser-native toolbox for image conversion and cropping, live spectrograms, metronome, encoding and encryption, timestamp conversion, Unicode symbols and regex testing. No uploads; everything runs locally.",
+  "description": "A browser-native toolbox for image conversion and cropping, live spectrograms, metronome, encoding and encryption, timestamp conversion, Unicode symbols, regex testing, chmod permissions, fancy text, number base conversion, CSV and JSON conversion and an advanced calculator. No uploads; everything runs locally.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f2ea",

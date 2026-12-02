@@ -16,6 +16,11 @@ The interface defaults to English. It automatically switches to Chinese when the
 - **Timestamp Converter** — convert Unix timestamps to ISO 8601, local time, RFC 2822 and more.
 - **Special Symbols** — 26 categories of Unicode symbols, browsable and one-click copyable.
 - **Regex Tester** — worker-based matching with editable test copy, flags, highlighting and capture groups.
+- **Fancy Text Generator** — convert letters into Unicode mathematical, script, fraktur, double-struck and other alphabets.
+- **Chmod Calculator** — translate Unix file permissions between octal, symbolic notation and permission checkboxes.
+- **Base Converter** — exact BigInt conversion between binary, octal, decimal, hexadecimal and base 24.
+- **CSV ↔ JSON** — convert delimited tables to JSON and JSON back to clean CSV.
+- **Advanced Calculator** — typeset formula editing, exact and high-precision evaluation, and equation solving.
 
 ## License
 

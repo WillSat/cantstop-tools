@@ -153,6 +153,81 @@ const toolGroups: Array<{ category: Copy; tools: Array<{ index: string; to: stri
           ['Groups', '捕获组'],
         ],
       },
+      {
+        index: '09',
+        to: '/fancy-text',
+        title: ['Fancy Text Generator', '特殊字体生成器'],
+        description: [
+          'Turn plain letters into Unicode math, script and styled alphabets.',
+          '把普通字母转换成 Unicode 数学字母、手写体等特殊字体。',
+        ],
+        tags: [
+          ['Unicode', 'Unicode'],
+          ['Alphabets', '字母样式'],
+          ['Copy', '复制'],
+        ],
+      },
+    ],
+  },
+  {
+    category: ['Calculation & Data', '计算与数据'],
+    tools: [
+      {
+        index: '10',
+        to: '/chmod',
+        title: ['Chmod Calculator', 'Chmod 权限计算器'],
+        description: [
+          'Translate Unix file permissions between octal, symbolic and checkboxes.',
+          '在八进制、符号权限与勾选项之间换算 Unix 文件权限。',
+        ],
+        tags: [
+          ['Octal', '八进制'],
+          ['rwx', 'rwx'],
+          ['Unix', 'Unix'],
+        ],
+      },
+      {
+        index: '11',
+        to: '/base-converter',
+        title: ['Base Converter', '进制转换'],
+        description: [
+          'Convert exactly between binary, octal, decimal, hex and base 24.',
+          '在二进制、八进制、十进制、十六进制与二十四进制之间精确转换。',
+        ],
+        tags: [
+          ['BigInt', 'BigInt'],
+          ['2 / 8 / 10 / 16', '2 / 8 / 10 / 16'],
+          ['Base 24', '24 进制'],
+        ],
+      },
+      {
+        index: '12',
+        to: '/csv-json',
+        title: ['CSV ↔ JSON', 'CSV / JSON 转换'],
+        description: [
+          'Convert delimited tables to JSON and JSON back to clean CSV.',
+          '把表格数据转换为 JSON，或把 JSON 转回规范的 CSV。',
+        ],
+        tags: [
+          ['CSV', 'CSV'],
+          ['JSON', 'JSON'],
+          ['RFC 4180', 'RFC 4180'],
+        ],
+      },
+      {
+        index: '13',
+        to: '/calculator',
+        title: ['Advanced Calculator', '高级计算器'],
+        description: [
+          'Edit typeset formulas, evaluate at high precision and solve equations.',
+          '直接编辑公式，高精度求值并求解方程。',
+        ],
+        tags: [
+          ['Formula', '公式'],
+          ['Precision', '高精度'],
+          ['Solve', '解方程'],
+        ],
+      },
     ],
   },
 ];
@@ -163,7 +238,7 @@ function ToolsSection() {
       <div className="container-page py-14 lg:py-20">
         <h2 className="display text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink">{t('Tools', '工具')}</h2>
 
-        <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-6">
+        <div className="mt-8 grid gap-8 sm:grid-cols-2 xl:grid-cols-4 xl:gap-x-6">
           {toolGroups.map((group) => (
             <section key={group.category[0]}>
               <div className="flex items-baseline justify-between border-b border-line pb-3">
@@ -219,8 +294,8 @@ export function HomePage() {
   usePageMeta(
     t('Cantstop Tools · Browser-native toolbox', 'Cantstop Tools · 浏览器本地工具箱'),
     t(
-      'A browser-native toolbox for image conversion and cropping, live spectrograms, metronome, encoding and encryption, timestamp conversion, Unicode symbols and regex testing. No uploads; everything runs locally.',
-      '浏览器本地工具箱：图片格式转换、图片裁剪、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号大全、正则表达式测试。无需上传，所有处理都在本地完成。',
+      'A browser-native toolbox for image conversion and cropping, live spectrograms, metronome, encoding and encryption, timestamp conversion, Unicode symbols, regex testing, chmod permissions, fancy text, number base conversion, CSV and JSON conversion and an advanced calculator. No uploads; everything runs locally.',
+      '浏览器本地工具箱：图片格式转换、图片裁剪、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号大全、正则表达式测试、Chmod 权限计算、特殊字体、进制转换、CSV / JSON 转换与高级计算器。无需上传，所有处理都在本地完成。',
     ),
   );
 
