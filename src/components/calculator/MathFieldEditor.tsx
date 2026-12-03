@@ -148,7 +148,8 @@ export function MathFieldEditor({
     field.style.setProperty('--contains-highlight-color', 'var(--ink)');
     field.style.setProperty('--text-font-family', 'var(--font-sans)');
     field.style.setProperty('--hue', '150');
-    field.setAttribute('inputmode', 'decimal');
+    field.setAttribute('inputmode', 'text');
+    field.setAttribute('lang', 'en');
 
     // MathLive lets a light-DOM <style> child be adopted by the shadow root;
     // use it to hide the built-in corner toggles (the palette replaces them).
@@ -230,10 +231,12 @@ export function MathFieldEditor({
 
       // MathLive's hidden keyboard sink ships with inputmode="none" because its
       // own virtual keyboard is normally used. We hide that keyboard, so expose
-      // the native mobile keyboard instead and open it directly in numeric mode.
+      // the native mobile keyboard instead. Text mode gives the normal Latin
+      // alphabet keyboard needed for variables, functions and operators.
       const keyboardSink = root.querySelector<HTMLElement>('[part="keyboard-sink"]');
       if (keyboardSink) {
-        keyboardSink.setAttribute('inputmode', 'decimal');
+        keyboardSink.setAttribute('inputmode', 'text');
+        keyboardSink.setAttribute('lang', 'en');
         keyboardSink.setAttribute('enterkeyhint', 'done');
       }
 
