@@ -45,6 +45,9 @@ const CsvJsonPage = lazy(() =>
 const CalculatorPage = lazy(() =>
   import('./pages/CalculatorPage').then((module) => ({ default: module.CalculatorPage })),
 );
+const ReactionTestPage = lazy(() =>
+  import('./pages/ReactionTestPage').then((module) => ({ default: module.ReactionTestPage })),
+);
 
 function AppRoutes() {
   const { language } = useLanguage();
@@ -67,6 +70,7 @@ function AppRoutes() {
           <Route path="base-converter" element={<BaseConverterPage />} />
           <Route path="csv-json" element={<CsvJsonPage />} />
           <Route path="calculator" element={<CalculatorPage />} />
+          <Route path="reaction-test" element={<ReactionTestPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

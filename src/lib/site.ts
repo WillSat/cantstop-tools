@@ -18,6 +18,7 @@ export const INDEXABLE_PATHS = [
   '/base-converter',
   '/csv-json',
   '/calculator',
+  '/reaction-test',
 ] as const;
 
 export function canonicalPath(pathname: string): string {

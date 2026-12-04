@@ -21,6 +21,7 @@ The interface defaults to English. It automatically switches to Chinese when the
 - **Base Converter** — exact BigInt conversion between binary, octal, decimal, hexadecimal and base 24.
 - **CSV ↔ JSON** — convert delimited tables to JSON and JSON back to clean CSV.
 - **Advanced Calculator** — typeset formula editing, exact and high-precision evaluation, and equation solving.
+- **Reaction Time Test** — multi-round visual reaction timing with false-start detection and fastest / slowest / average results.
 
 ## License
 

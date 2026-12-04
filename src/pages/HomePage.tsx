@@ -4,6 +4,7 @@ import { ArrowRightIcon, CloseIcon, SearchIcon } from '../components/icons';
 import { CharacterSphere } from '../components/home/CharacterSphere';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { t } from '../lib/i18n';
+import { cn } from '../lib/utils';
 
 type Copy = readonly [english: string, chinese: string];
 
@@ -171,10 +172,29 @@ const toolGroups: Array<{ category: Copy; tools: Array<{ index: string; to: stri
     ],
   },
   {
-    category: ['Calculation & Data', '计算与数据'],
+    category: ['Measurement', '测量'],
     tools: [
       {
         index: '10',
+        to: '/reaction-test',
+        title: ['Reaction Time Test', '反应速度测试'],
+        description: [
+          'Measure your visual reaction time over several rounds.',
+          '通过多轮测试测量你的视觉反应速度。',
+        ],
+        tags: [
+          ['Milliseconds', '毫秒'],
+          ['Rounds', '多轮'],
+          ['Space', '空格键'],
+        ],
+      },
+    ],
+  },
+  {
+    category: ['Calculation & Data', '计算与数据'],
+    tools: [
+      {
+        index: '11',
         to: '/chmod',
         title: ['Chmod Calculator', 'Chmod 权限计算器'],
         description: [
@@ -188,7 +208,7 @@ const toolGroups: Array<{ category: Copy; tools: Array<{ index: string; to: stri
         ],
       },
       {
-        index: '11',
+        index: '12',
         to: '/base-converter',
         title: ['Base Converter', '进制转换'],
         description: [
@@ -202,7 +222,7 @@ const toolGroups: Array<{ category: Copy; tools: Array<{ index: string; to: stri
         ],
       },
       {
-        index: '12',
+        index: '13',
         to: '/csv-json',
         title: ['CSV ↔ JSON', 'CSV / JSON 转换'],
         description: [
@@ -216,7 +236,7 @@ const toolGroups: Array<{ category: Copy; tools: Array<{ index: string; to: stri
         ],
       },
       {
-        index: '13',
+        index: '14',
         to: '/calculator',
         title: ['Advanced Calculator', '高级计算器'],
         description: [
@@ -502,46 +522,57 @@ function ToolsSection() {
             : ''}
         </p>
 
-        <div className="mt-8 grid gap-8 sm:grid-cols-2 xl:grid-cols-4 xl:gap-x-6">
-          {toolGroups.map((group) => (
-            <section key={group.category[0]}>
-              <div className="flex items-baseline justify-between border-b border-line pb-3">
+        <div className="mt-6">
+          {toolGroups.map((group, groupIndex) => (
+            <section
+              key={group.category[0]}
+              className={cn(
+                'grid gap-3 py-6 lg:grid-cols-[168px_minmax(0,1fr)] lg:gap-x-10 lg:py-8',
+                groupIndex > 0 && 'border-t border-line',
+              )}
+            >
+              <header className="flex items-baseline justify-between gap-3 lg:sticky lg:top-24 lg:flex-col lg:items-start lg:gap-1.5 lg:self-start">
                 <h3 className="text-[14px] font-medium tracking-[-0.01em] text-ink">
                   {t(group.category[0], group.category[1])}
                 </h3>
-                <span className="mono-label">{String(group.tools.length).padStart(2, '0')}</span>
-              </div>
-              <div className="mt-3 grid gap-3">
+                <span className="mono-label">
+                  {String(group.tools.length).padStart(2, '0')}
+                </span>
+              </header>
+
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {group.tools.map((tool) => (
                   <Link
                     key={tool.to}
                     to={tool.to}
-                    className="group flex items-start gap-4 rounded-2xl border border-line bg-surface p-4 shadow-panel transition-colors duration-300 hover:border-line-strong sm:p-5"
+                    className="group flex flex-col rounded-2xl border border-line bg-surface p-4 shadow-panel transition-colors duration-300 hover:border-line-strong"
                   >
-                    <span className="mono-label mt-1 w-6 shrink-0">{tool.index}</span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-3">
-                        <h4 className="text-[16px] font-medium tracking-[-0.025em] text-ink">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-baseline gap-2.5">
+                        <span className="mono-label shrink-0">{tool.index}</span>
+                        <h4 className="text-[15px] font-medium leading-snug tracking-[-0.025em] text-ink">
                           {t(tool.title[0], tool.title[1])}
                         </h4>
-                        <ArrowRightIcon
-                          size={15}
-                          className="mt-1 shrink-0 text-faint transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-ink"
-                        />
                       </div>
-                      <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
-                        {t(tool.description[0], tool.description[1])}
-                      </p>
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {tool.tags.map((tag) => (
-                          <span
-                            key={tag[0]}
-                            className="rounded-full border border-line bg-raised px-2 py-0.5 font-mono text-[9.5px] tracking-[0.03em] text-muted"
-                          >
-                            {t(tag[0], tag[1])}
-                          </span>
-                        ))}
-                      </div>
+                      <ArrowRightIcon
+                        size={14}
+                        className="mt-1 shrink-0 text-faint transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-ink"
+                      />
+                    </div>
+
+                    <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
+                      {t(tool.description[0], tool.description[1])}
+                    </p>
+
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {tool.tags.map((tag) => (
+                        <span
+                          key={tag[0]}
+                          className="rounded-full border border-line bg-raised px-2 py-0.5 font-mono text-[9.5px] tracking-[0.03em] text-muted"
+                        >
+                          {t(tag[0], tag[1])}
+                        </span>
+                      ))}
                     </div>
                   </Link>
                 ))}

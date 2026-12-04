@@ -646,3 +646,25 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--ink) 18%, transparent);
 }
+
+/* Reaction test stage. Fixed colours keep the signal contrast identical in
+   light and dark themes, and there is deliberately no transition: the colour
+   change has to land in a single frame to be timed accurately. */
+.reaction-stage {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.reaction-stage[data-phase='waiting'],
+.reaction-stage[data-phase='early'] {
+  background-color: #17160f;
+  color: #f5f2ea;
+}
+
+.reaction-stage[data-phase='early'] {
+  color: #e9bf78;
+}
+
+.reaction-stage[data-phase='signal'] {
+  background-color: #3ecf7a;
+  color: #0d1a12;
+}
