@@ -63,6 +63,13 @@ export const ArrowUpRightIcon = (props: IconProps) => (
   </Icon>
 );
 
+export const SwapIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M4 7h13M13 3l4 4-4 4" />
+    <path d="M20 17H7M11 21l-4-4 4-4" />
+  </Icon>
+);
+
 export const CheckIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="m4.5 12.5 5 5L19.5 7" />

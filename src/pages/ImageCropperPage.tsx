@@ -5,6 +5,7 @@ import { FILE_ACCEPT, sourceLabel } from '../lib/formats';
 import { t } from '../lib/i18n';
 import { FileDropzone } from '../components/common/FileDropzone';
 import { ToolPageHeader } from '../components/common/ToolPageHeader';
+import { ToolGuide } from '../components/common/ToolGuide';
 import { ImageStage } from '../components/cropper/ImageStage';
 import { CropSettingsPanel } from '../components/cropper/CropSettingsPanel';
 import { Button } from '../components/ui/Button';
@@ -159,6 +160,8 @@ export function ImageCropperPage() {
 
         </>
       )}
+
+      <ToolGuide id="imageCropper" />
     </div>
   );
 }

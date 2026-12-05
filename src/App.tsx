@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { SiteLayout } from './components/layout/SiteLayout';
 import { ToastProvider } from './components/ui/Toast';
 import { HomePage } from './pages/HomePage';
@@ -39,14 +39,22 @@ const FancyTextPage = lazy(() =>
 const BaseConverterPage = lazy(() =>
   import('./pages/BaseConverterPage').then((module) => ({ default: module.BaseConverterPage })),
 );
-const CsvJsonPage = lazy(() =>
-  import('./pages/CsvJsonPage').then((module) => ({ default: module.CsvJsonPage })),
-);
 const CalculatorPage = lazy(() =>
   import('./pages/CalculatorPage').then((module) => ({ default: module.CalculatorPage })),
 );
+const CrontabPage = lazy(() =>
+  import('./pages/CrontabPage').then((module) => ({ default: module.CrontabPage })),
+);
+const DataConverterPage = lazy(() =>
+  import('./pages/DataConverterPage').then((module) => ({
+    default: module.DataConverterPage,
+  })),
+);
 const ReactionTestPage = lazy(() =>
   import('./pages/ReactionTestPage').then((module) => ({ default: module.ReactionTestPage })),
+);
+const SchulteTablePage = lazy(() =>
+  import('./pages/SchulteTablePage').then((module) => ({ default: module.SchulteTablePage })),
 );
 
 function AppRoutes() {
@@ -68,9 +76,13 @@ function AppRoutes() {
           <Route path="chmod" element={<ChmodPage />} />
           <Route path="fancy-text" element={<FancyTextPage />} />
           <Route path="base-converter" element={<BaseConverterPage />} />
-          <Route path="csv-json" element={<CsvJsonPage />} />
+          <Route path="data-converter" element={<DataConverterPage />} />
+          <Route path="csv-json" element={<Navigate to="/data-converter" replace />} />
           <Route path="calculator" element={<CalculatorPage />} />
+          <Route path="crontab" element={<CrontabPage />} />
+          <Route path="config-converter" element={<Navigate to="/data-converter" replace />} />
           <Route path="reaction-test" element={<ReactionTestPage />} />
+          <Route path="schulte-table" element={<SchulteTablePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

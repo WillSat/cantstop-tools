@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useMetronome } from '../hooks/useMetronome';
 import { ToolPageHeader } from '../components/common/ToolPageHeader';
+import { ToolGuide } from '../components/common/ToolGuide';
 import { TempoControl } from '../components/metronome/TempoControl';
 import { SoundPicker } from '../components/metronome/SoundPicker';
 import { AlertIcon, PlayIcon, StopIcon } from '../components/icons';
@@ -90,6 +91,8 @@ export function MetronomePage() {
             {metronome.error}
           </div>
         ) : null}
+
+        <ToolGuide id="metronome" />
       </div>
     </div>
   );

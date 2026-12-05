@@ -1,7 +1,7 @@
 import Papa from 'papaparse';
 import type { ParseError } from 'papaparse';
 
-/** Both directions of the CSV ↔ JSON tool. */
+/** Both directions of the CSV / JSON converter. */
 export type CsvJsonMode = 'csv-to-json' | 'json-to-csv';
 
 /** Delimiter used when reading CSV. `auto` lets Papa Parse detect it. */

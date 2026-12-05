@@ -19,9 +19,11 @@ The interface defaults to English. It automatically switches to Chinese when the
 - **Fancy Text Generator** — convert letters into Unicode mathematical, script, fraktur, double-struck and other alphabets.
 - **Chmod Calculator** — translate Unix file permissions between octal, symbolic notation and permission checkboxes.
 - **Base Converter** — exact BigInt conversion between binary, octal, decimal, hexadecimal and base 24.
-- **CSV ↔ JSON** — convert delimited tables to JSON and JSON back to clean CSV.
 - **Advanced Calculator** — typeset formula editing, exact and high-precision evaluation, and equation solving.
+- **Crontab Calculator** — preview the next runs of a cron expression in your local time zone.
+- **Data Format Converter** — convert between CSV, JSON, YAML and Java properties, with upload, paste, copy and download.
 - **Reaction Time Test** — multi-round visual reaction timing with false-start detection and fastest / slowest / average results.
+- **Schulte Table** — shuffled number-grid attention test with 3×3–6×6 grids, a timer, mistake tracking and pass / excellent reference times.
 
 ## License
 

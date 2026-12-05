@@ -6,7 +6,7 @@ import { Button } from '../components/ui/Button';
 import { MathFieldEditor, type MathFieldHandle } from '../components/calculator/MathFieldEditor';
 import { SymbolPalette } from '../components/calculator/SymbolPalette';
 import { ResultPanel } from '../components/calculator/ResultPanel';
-import { CalculatorHelpTip } from '../components/calculator/CalculatorHelpTip';
+import { CalculatorGuide } from '../components/calculator/CalculatorGuide';
 import { CopyIcon } from '../components/icons';
 import {
   calculate,
@@ -39,10 +39,10 @@ export function CalculatorPage() {
   const mountedRef = useRef(true);
 
   usePageMeta(
-    t('Advanced Calculator · Cantstop Tools', '高级计算器 · Cantstop Tools'),
+    t('Advanced Calculator · Cantstop Tools', '高级计算 · Cantstop Tools'),
     t(
       'An advanced calculator with WYSIWYG formula editing, exact arithmetic, high-precision decimals and automatic equation solving. Everything runs locally in your browser.',
-      '高级计算器：所见即所得的公式编辑、精确运算、高精度小数与自动方程求解，全部在浏览器本地完成。',
+      '高级计算：所见即所得的公式编辑、精确运算、高精度小数与自动方程求解，全部在浏览器本地完成。',
     ),
   );
 
@@ -195,10 +195,7 @@ export function CalculatorPage() {
 
   return (
     <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader
-        title={t('Advanced Calculator', '高级计算器')}
-        help={<CalculatorHelpTip />}
-      />
+      <ToolPageHeader title={t('Advanced Calculator', '高级计算')} />
 
       <section className="mt-8 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
         <div className="grid lg:grid-cols-[minmax(0,1.14fr)_minmax(0,0.86fr)]">
@@ -287,6 +284,8 @@ export function CalculatorPage() {
           />
         </div>
       </section>
+
+      <CalculatorGuide />
     </div>
   );
 }

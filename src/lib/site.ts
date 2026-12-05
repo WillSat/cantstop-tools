@@ -16,9 +16,11 @@ export const INDEXABLE_PATHS = [
   '/fancy-text',
   '/chmod',
   '/base-converter',
-  '/csv-json',
+  '/data-converter',
   '/calculator',
+  '/crontab',
   '/reaction-test',
+  '/schulte-table',
 ] as const;
 
 export function canonicalPath(pathname: string): string {

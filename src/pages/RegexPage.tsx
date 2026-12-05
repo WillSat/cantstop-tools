@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useToast } from '../components/ui/Toast';
 import { ToolPageHeader } from '../components/common/ToolPageHeader';
+import { ToolGuide } from '../components/common/ToolGuide';
 import { RegexResults } from '../components/regex/RegexResults';
 import { useRegexWorker } from '../hooks/useRegexWorker';
 import { useLanguage } from '../i18n/I18nProvider';
@@ -40,7 +41,7 @@ export function RegexPage() {
   const lineCount = text.split('\n').length;
 
   usePageMeta(
-    t('Regex Tester · Cantstop Tools', '正则表达式 · Cantstop Tools'),
+    t('Regex Tester · Cantstop Tools', '正则表达式测试 · Cantstop Tools'),
     t(
       'A browser-native regex tester: Worker-based matching, flag toggles, highlighted previews and capture groups.',
       '浏览器本地正则表达式测试工具：后台线程执行匹配、标志切换、高亮预览与捕获组查看。',
@@ -78,7 +79,7 @@ export function RegexPage() {
 
   return (
     <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('Regex Tester', '正则表达式')} />
+      <ToolPageHeader title={t('Regex Tester', '正则表达式测试')} />
 
       <section className="mt-8 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
         <div className="grid lg:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)]">
@@ -197,6 +198,8 @@ export function RegexPage() {
           />
         </div>
       </section>
+
+      <ToolGuide id="regex" />
     </div>
   );
 }

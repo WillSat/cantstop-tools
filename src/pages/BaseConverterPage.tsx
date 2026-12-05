@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useToast } from '../components/ui/Toast';
 import { ToolPageHeader } from '../components/common/ToolPageHeader';
+import { ToolGuide } from '../components/common/ToolGuide';
 import { BaseConverterField } from '../components/base-converter/BaseConverterField';
 import { copyText } from '../lib/clipboard';
 import { formatNumber } from '../lib/utils';
@@ -242,6 +243,8 @@ export function BaseConverterPage() {
           </p>
         </div>
       </section>
+
+      <ToolGuide id="baseConverter" />
     </div>
   );
 }

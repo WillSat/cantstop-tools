@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useToast } from '../components/ui/Toast';
 import { ToolPageHeader } from '../components/common/ToolPageHeader';
+import { ToolGuide } from '../components/common/ToolGuide';
 import { SymbolGrid, type SymbolGridSize } from '../components/symbols/SymbolGrid';
 import { CopyIcon } from '../components/icons';
 import { copyText } from '../lib/clipboard';
@@ -24,10 +25,10 @@ export function SymbolsPage() {
   const [showGuides, setShowGuides] = useState(false);
 
   usePageMeta(
-    t('Special Symbols · Cantstop Tools', '特殊符号大全 · Cantstop Tools'),
+    t('Special Symbols · Cantstop Tools', '特殊符号 · Cantstop Tools'),
     t(
       'A browser-native Unicode symbol reference: punctuation, math, arrows, shapes, currency, letters, music, emoji and more. Click any symbol to copy it.',
-      '浏览器本地特殊符号大全：标点、数学、箭头、图形、货币、字母、音乐、表情等 Unicode 符号，点击即可复制。',
+      '浏览器本地特殊符号分类浏览：标点、数学、箭头、图形、货币、字母、音乐、表情等 Unicode 符号，点击即可复制。',
     ),
   );
 
@@ -60,7 +61,7 @@ export function SymbolsPage() {
 
   return (
     <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('Special Symbols', '特殊符号大全')} />
+      <ToolPageHeader title={t('Special Symbols', '特殊符号')} />
 
       <section className="mt-8 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
         <div className="border-b border-line p-4 sm:p-5">
@@ -199,6 +200,8 @@ export function SymbolsPage() {
           </div>
         </div>
       </section>
+
+      <ToolGuide id="symbols" />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { useEncoder } from '../hooks/useEncoder';
 import { usePageMeta, useWindowPaste } from '../hooks/useSiteMeta';
 import { useToast } from '../components/ui/Toast';
 import { ToolPageHeader } from '../components/common/ToolPageHeader';
+import { ToolGuide } from '../components/common/ToolGuide';
 import { InputCard } from '../components/encoder/InputCard';
 import { OperationPanel } from '../components/encoder/OperationPanel';
 import { OutputCard } from '../components/encoder/OutputCard';
@@ -105,6 +106,8 @@ export function EncoderPage() {
           onDownload={downloadResult}
         />
       </div>
+
+      <ToolGuide id="encoder" />
     </div>
   );
 }

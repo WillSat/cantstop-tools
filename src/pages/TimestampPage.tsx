@@ -2,6 +2,7 @@ import { useTimestamp } from '../hooks/useTimestamp';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useToast } from '../components/ui/Toast';
 import { ToolPageHeader } from '../components/common/ToolPageHeader';
+import { ToolGuide } from '../components/common/ToolGuide';
 import { TimestampInput } from '../components/timestamp/TimestampInput';
 import { TimestampResults } from '../components/timestamp/TimestampResults';
 import { t } from '../lib/i18n';
@@ -54,6 +55,8 @@ export function TimestampPage() {
           />
         </div>
       </section>
+
+      <ToolGuide id="timestamp" />
     </div>
   );
 }

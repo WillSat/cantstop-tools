@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { Button } from '../ui/Button';
+import { ReactionGuide } from './ReactionGuide';
+import { reactionGrade } from '../../lib/reaction';
 import { ROUND_OPTIONS, useReactionTest, type ReactionPhase } from '../../hooks/useReactionTest';
 import { t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
@@ -92,8 +94,19 @@ export function ReactionTest() {
     return roundLabel(round, totalRounds);
   })();
 
+  const grade = stats ? reactionGrade(stats.average) : null;
+  const gradeLabel =
+    grade === 'excellent'
+      ? t('Excellent', '优秀')
+      : grade === 'pass'
+        ? t('Pass', '及格')
+        : grade === 'keep'
+          ? t('Keep practicing', '继续练习')
+          : '';
+
   return (
-    <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
+    <>
+      <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
         <h2 className="text-[13px] font-medium text-ink">{t('Reaction time', '反应时间')}</h2>
         <span className="mono-label" aria-live="polite">
@@ -203,6 +216,47 @@ export function ReactionTest() {
                 ))}
               </div>
 
+              {grade ? (
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                  <span
+                    className={cn(
+                      'rounded-full border px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em]',
+                      grade === 'excellent'
+                        ? 'border-accent/40 bg-accent-soft text-accent'
+                        : 'border-line bg-surface text-muted',
+                    )}
+                  >
+                    {gradeLabel}
+                  </span>
+                  <span className="text-[10px] text-faint">
+                    {t('Based on the average', '按平均成绩评定')}
+                  </span>
+                </div>
+              ) : null}
+
+              <div className="mt-4" aria-label={t('Round results', '各轮成绩')}>
+                <div className="grid grid-cols-5 gap-2" data-testid="round-slots">
+                  {times.map((value, index) => (
+                    <div
+                      key={index}
+                      className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-2.5 py-2"
+                    >
+                      <span className="mono-label text-[8.5px]">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <span
+                        className={cn(
+                          'font-mono text-[11px]',
+                          value === stats.fastest ? 'text-accent' : 'text-ink',
+                        )}
+                      >
+                        {value} ms
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               <div className="mt-5 flex flex-col items-center gap-4">
                 <RoundPicker total={totalRounds} onSelect={test.setTotalRounds} />
                 <Button size="lg" onClick={test.start} className="min-w-[160px]">
@@ -214,47 +268,9 @@ export function ReactionTest() {
         </div>
       </div>
 
-      <div className="border-t border-line px-4 py-3.5 sm:px-5">
-        <div
-          className="grid grid-cols-5 gap-2"
-          aria-label={t('Round results', '各轮成绩')}
-          data-testid="round-slots"
-        >
-          {Array.from({ length: totalRounds }, (_, index) => {
-            const value = times[index];
-            const done = value !== undefined;
-            const isFastest = phase === 'summary' && done && value === stats?.fastest;
-            return (
-              <div
-                key={index}
-                className={cn(
-                  'flex flex-col gap-1 rounded-xl border px-2.5 py-2',
-                  done ? 'border-line bg-surface' : 'border-dashed border-line',
-                )}
-              >
-                <span className="mono-label text-[8.5px]">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <span
-                  className={cn(
-                    'font-mono text-[11px]',
-                    !done ? 'text-faint' : isFastest ? 'text-accent' : 'text-ink',
-                  )}
-                >
-                  {done ? `${value} ms` : '—'}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+      </section>
 
-        <p className="mt-3 text-[10px] text-faint">
-          {t(
-            'Click the area or press Space · Esc cancels the test',
-            '点击区域或按空格键 · Esc 取消测试',
-          )}
-        </p>
-      </div>
-    </section>
+      <ReactionGuide />
+    </>
   );
 }

@@ -2,6 +2,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useToast } from '../components/ui/Toast';
 import { ToolPageHeader } from '../components/common/ToolPageHeader';
+import { ToolGuide } from '../components/common/ToolGuide';
 import { FancyTextInput } from '../components/fancy-text/FancyTextInput';
 import { FancyTextResults } from '../components/fancy-text/FancyTextResults';
 import { copyText } from '../lib/clipboard';
@@ -75,6 +76,8 @@ export function FancyTextPage() {
         onCopyStyle={(style, value) => void copyStyle(style, value)}
         onCopyAll={() => void copyAll()}
       />
+
+      <ToolGuide id="fancyText" />
     </div>
   );
 }

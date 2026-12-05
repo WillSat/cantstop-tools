@@ -1,9 +1,8 @@
-import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeftIcon } from '../icons';
 import { t } from '../../lib/i18n';
 
-export function ToolPageHeader({ title, help }: { title: string; help?: ReactNode }) {
+export function ToolPageHeader({ title }: { title: string }) {
   return (
     <>
       <Link
@@ -15,9 +14,8 @@ export function ToolPageHeader({ title, help }: { title: string; help?: ReactNod
         </span>
         {t('Back to home', '返回首页')}
       </Link>
-      <div className="mt-6 flex items-center gap-3 sm:mt-7">
+      <div className="mt-6 sm:mt-7">
         <h1 className="display text-[clamp(2rem,4.6vw,2.9rem)] text-ink">{title}</h1>
-        {help}
       </div>
     </>
   );

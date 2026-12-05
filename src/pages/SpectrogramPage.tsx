@@ -3,6 +3,7 @@ import { usePageMeta } from '../hooks/useSiteMeta';
 import { useSpectrogram } from '../hooks/useSpectrogram';
 import { useToast } from '../components/ui/Toast';
 import { ToolPageHeader } from '../components/common/ToolPageHeader';
+import { ToolGuide } from '../components/common/ToolGuide';
 import { SpectrogramToolbar } from '../components/spectrogram/SpectrogramToolbar';
 import { SpectrogramSettings } from '../components/spectrogram/SpectrogramSettings';
 import { SpectrogramStatusBar } from '../components/spectrogram/SpectrogramStatusBar';
@@ -128,6 +129,8 @@ export function SpectrogramPage() {
           event.target.value = '';
         }}
       />
+
+      <ToolGuide id="spectrogram" />
     </div>
   );
 }

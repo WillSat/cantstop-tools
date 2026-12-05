@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useToast } from '../components/ui/Toast';
 import { ToolPageHeader } from '../components/common/ToolPageHeader';
+import { ToolGuide } from '../components/common/ToolGuide';
 import { ChmodEditor } from '../components/chmod/ChmodEditor';
 import { ChmodResult } from '../components/chmod/ChmodResult';
 import { copyText } from '../lib/clipboard';
@@ -27,7 +28,7 @@ export function ChmodPage() {
   const permissions = modeToPermissions(mode);
 
   usePageMeta(
-    t('Chmod Calculator · Cantstop Tools', 'Chmod 权限计算器 · Cantstop Tools'),
+    t('Chmod Calculator · Cantstop Tools', 'Chmod 权限计算 · Cantstop Tools'),
     t(
       'Build Unix file permissions visually and convert between octal, symbolic and checkbox form. Copy a ready-to-run chmod command.',
       '可视化设置 Unix 文件权限，在八进制、符号表示与勾选之间同步转换，并复制可直接执行的 chmod 命令。',
@@ -73,7 +74,7 @@ export function ChmodPage() {
 
   return (
     <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('Chmod Calculator', 'Chmod 权限计算器')} />
+      <ToolPageHeader title={t('Chmod Calculator', 'Chmod 权限计算')} />
 
       <div className="mt-8 grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-6">
         <ChmodEditor
@@ -92,6 +93,8 @@ export function ChmodPage() {
           <ChmodResult mode={mode} onCopy={(label, value) => void copy(label, value)} />
         </aside>
       </div>
+
+      <ToolGuide id="chmod" />
     </div>
   );
 }
