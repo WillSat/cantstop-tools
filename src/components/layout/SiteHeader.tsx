@@ -2,32 +2,56 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '../../hooks/useTheme';
 import { useLanguage } from '../../i18n/I18nProvider';
 import { t } from '../../lib/i18n';
-import { LogoMark, MoonIcon, SunIcon } from '../icons';
+import { LogoMark, MonitorIcon, MoonIcon, SunIcon } from '../icons';
 
 function ThemeToggle() {
-  const [theme, toggle] = useTheme();
-  const isDark = theme === 'dark';
+  const { theme, setTheme } = useTheme();
+  const options = [
+    {
+      id: 'auto' as const,
+      label: ['Auto theme', '自动主题'] as const,
+      icon: MonitorIcon,
+    },
+    {
+      id: 'light' as const,
+      label: ['Light theme', '浅色主题'] as const,
+      icon: SunIcon,
+    },
+    {
+      id: 'dark' as const,
+      label: ['Dark theme', '深色主题'] as const,
+      icon: MoonIcon,
+    },
+  ];
+
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={isDark ? t('Switch to light mode', '切换到浅色模式') : t('Switch to dark mode', '切换到深色模式')}
-      title={isDark ? t('Switch to light mode', '切换到浅色模式') : t('Switch to dark mode', '切换到深色模式')}
-      className="relative flex size-9 items-center justify-center rounded-full border border-line text-muted transition-colors duration-200 hover:border-line-strong hover:bg-sunken hover:text-ink"
+    <div
+      role="group"
+      aria-label={t('Theme', '明暗主题')}
+      className="flex items-center gap-0.5 rounded-full border border-line bg-surface/70 p-0.5"
     >
-      <SunIcon
-        size={16}
-        className={`absolute transition-all duration-300 ${
-          isDark ? 'scale-100 rotate-0 opacity-100' : 'scale-50 -rotate-45 opacity-0'
-        }`}
-      />
-      <MoonIcon
-        size={16}
-        className={`absolute transition-all duration-300 ${
-          isDark ? 'scale-50 rotate-45 opacity-0' : 'scale-100 rotate-0 opacity-100'
-        }`}
-      />
-    </button>
+      {options.map((option) => {
+        const Icon = option.icon;
+        const active = theme === option.id;
+        return (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={active}
+            aria-label={t(option.label[0], option.label[1])}
+            title={t(option.label[0], option.label[1])}
+            onClick={() => setTheme(option.id)}
+            className={`flex size-6 items-center justify-center rounded-full transition-colors duration-200 ${
+              active
+                ? 'bg-sunken text-ink'
+                : 'text-faint hover:bg-sunken/70 hover:text-ink'
+            }`}
+          >
+            <Icon size={14} />
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

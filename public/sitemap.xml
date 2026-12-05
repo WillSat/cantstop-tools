@@ -6,12 +6,7 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://cantstop.win/image-converter</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://cantstop.win/image-cropper</loc>
+    <loc>https://cantstop.win/image</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -84,5 +79,15 @@
     <loc>https://cantstop.win/data-converter</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/pdf</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/about</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
 </urlset>

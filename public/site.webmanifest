@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Cantstop Tools",
   "short_name": "Cantstop",
-  "description": "A browser-native toolbox for images, audio, text, data and calculations. No uploads; everything runs locally.",
+  "description": "A browser-native toolbox for images, audio, text, documents, data and calculations. No uploads; everything runs locally.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -7,6 +7,8 @@ export interface ConversionOptions {
   quality: number;
   /** Hex color used to flatten transparency for formats without alpha. */
   background: string;
+  /** Carry readable EXIF/XMP metadata into JPG/PNG exports. */
+  preserveMetadata: boolean;
 }
 
 export type ConversionStage = 'decoding' | 'encoding';

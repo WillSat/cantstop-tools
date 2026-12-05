@@ -8,12 +8,6 @@ import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { I18nProvider, useLanguage } from './i18n/I18nProvider';
 
-const ConverterPage = lazy(() =>
-  import('./pages/ConverterPage').then((module) => ({ default: module.ConverterPage })),
-);
-const ImageCropperPage = lazy(() =>
-  import('./pages/ImageCropperPage').then((module) => ({ default: module.ImageCropperPage })),
-);
 const EncoderPage = lazy(() =>
   import('./pages/EncoderPage').then((module) => ({ default: module.EncoderPage })),
 );
@@ -58,6 +52,15 @@ const ReactionTestPage = lazy(() =>
 const SchulteTablePage = lazy(() =>
   import('./pages/SchulteTablePage').then((module) => ({ default: module.SchulteTablePage })),
 );
+const ImageStudioPage = lazy(() =>
+  import('./pages/ImageStudioPage').then((module) => ({ default: module.ImageStudioPage })),
+);
+const PdfPage = lazy(() =>
+  import('./pages/PdfPage').then((module) => ({ default: module.PdfPage })),
+);
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((module) => ({ default: module.AboutPage })),
+);
 
 function AppRoutes() {
   const { language } = useLanguage();
@@ -67,8 +70,9 @@ function AppRoutes() {
       <Routes>
         <Route element={<SiteLayout />}>
           <Route index element={<HomePage />} />
-          <Route path="image-converter" element={<ConverterPage />} />
-          <Route path="image-cropper" element={<ImageCropperPage />} />
+          <Route path="image" element={<ImageStudioPage />} />
+          <Route path="image-converter" element={<Navigate to="/image?tab=convert" replace />} />
+          <Route path="image-cropper" element={<Navigate to="/image?tab=crop" replace />} />
           <Route path="encoder" element={<EncoderPage />} />
           <Route path="timestamp" element={<TimestampPage />} />
           <Route path="spectrogram" element={<SpectrogramPage />} />
@@ -85,6 +89,8 @@ function AppRoutes() {
           <Route path="config-converter" element={<Navigate to="/data-converter" replace />} />
           <Route path="reaction-test" element={<ReactionTestPage />} />
           <Route path="schulte-table" element={<SchulteTablePage />} />
+          <Route path="pdf" element={<PdfPage />} />
+          <Route path="about" element={<AboutPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

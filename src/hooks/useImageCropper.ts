@@ -17,10 +17,10 @@ import {
   type CropStage,
   type Point,
 } from '../lib/crop/geometry';
-import { RATIO_PRESETS, type CropOutputFormat, type RatioPresetId } from '../lib/crop/presets';
+import { RATIO_PRESETS, type RatioPresetId } from '../lib/crop/presets';
 import { detectSourceFormat, type SourceFormat } from '../lib/formats';
 import { t } from '../lib/i18n';
-import { baseName, formatBytes, triggerDownload } from '../lib/utils';
+import { baseName } from '../lib/utils';
 
 export interface CropSource {
   file: File;
@@ -43,16 +43,7 @@ function clampPixel(value: number): number {
   return Math.min(MAX_OUTPUT_SIDE, Math.max(PIXEL_MIN, Math.round(Number.isFinite(value) ? value : PIXEL_MIN)));
 }
 
-function defaultFormat(source: SourceFormat): CropOutputFormat {
-  if (source === 'png') return 'png';
-  if (source === 'webp') return 'webp';
-  return 'jpg';
-}
 
-function defaultExportName(fileName: string, format: CropOutputFormat, calibration: boolean): string {
-  const suffix = calibration ? 'corrected' : 'cropped';
-  return `${baseName(fileName)}-${suffix}.${format}`;
-}
 
 export function useImageCropper() {
   const toast = useToast();
@@ -64,8 +55,6 @@ export function useImageCropper() {
   const [customRatio, setCustomRatioState] = useState<PixelSize>({ width: 4, height: 3 });
   const [pixelSize, setPixelSizeState] = useState<PixelSize>({ width: 1200, height: 800 });
   const [corners, setCorners] = useState<Point[]>(() => cornersFromRect(defaultCrop()));
-  const [format, setFormat] = useState<CropOutputFormat>('jpg');
-  const [quality, setQuality] = useState(92);
   const [isExporting, setIsExporting] = useState(false);
   const [exportStage, setExportStage] = useState<CropStage | null>(null);
 
@@ -150,8 +139,6 @@ export function useImageCropper() {
           width: clampPixel(initial.w * preview.width),
           height: clampPixel(initial.h * preview.height),
         });
-        setFormat(defaultFormat(detected));
-        setQuality(defaultFormat(detected) === 'png' ? 100 : 92);
       } catch (error) {
         toast.push(
           error instanceof Error ? error.message : t('Could not load this image', '图片读取失败'),
@@ -246,8 +233,8 @@ export function useImageCropper() {
     setCorners(cornersFromRect(defaultCrop()));
   }, []);
 
-  const exportImage = useCallback(async () => {
-    if (!source || isExporting) return;
+  const exportImage = useCallback(async (): Promise<File | null> => {
+    if (!source || isExporting) return null;
     if (mode === 'calibration' && !quadValid) {
       toast.push(
         t(
@@ -256,13 +243,13 @@ export function useImageCropper() {
         ),
         'error',
       );
-      return;
+      return null;
     }
     const output = {
       width: Math.max(1, Math.round(outputSize.width)),
       height: Math.max(1, Math.round(outputSize.height)),
     };
-    if (!output.width || !output.height) return;
+    if (!output.width || !output.height) return null;
 
     setIsExporting(true);
     setExportStage(null);
@@ -270,8 +257,8 @@ export function useImageCropper() {
       const result = await getCropClient().export(
         {
           file: source.file,
-          format,
-          quality: format === 'png' ? 100 : quality,
+          format: 'png',
+          quality: 100,
           output,
           ...(mode === 'calibration'
             ? { quad: corners }
@@ -286,27 +273,22 @@ export function useImageCropper() {
         },
         (stage) => setExportStage(stage),
       );
-      triggerDownload(
-        result.blob,
-        defaultExportName(source.file.name, format, mode === 'calibration'),
-      );
-      toast.push(
-        t(
-          `Exported ${result.width} × ${result.height} · ${formatBytes(result.blob.size)}`,
-          `已导出 ${result.width} × ${result.height} · ${formatBytes(result.blob.size)}`,
-        ),
-        'success',
-      );
+      const suffix = mode === 'calibration' ? 'corrected' : 'cropped';
+      return new File([result.blob], `${baseName(source.file.name)}-${suffix}.png`, {
+        type: 'image/png',
+        lastModified: Date.now(),
+      });
     } catch (error) {
       toast.push(
         error instanceof Error ? error.message : t('Export failed. Please try again.', '导出失败，请重试'),
         'error',
       );
+      return null;
     } finally {
       setIsExporting(false);
       setExportStage(null);
     }
-  }, [source, isExporting, mode, quadValid, outputSize, format, quality, corners, crop, toast]);
+  }, [source, isExporting, mode, quadValid, outputSize, corners, crop, toast]);
 
   return {
     source,
@@ -320,8 +302,6 @@ export function useImageCropper() {
     ratio,
     quadValid,
     outputSize,
-    format,
-    quality,
     isExporting,
     exportStage,
     setMode,
@@ -332,8 +312,6 @@ export function useImageCropper() {
     setCorners: updateCorners,
     resetCrop,
     resetCorners,
-    setFormat,
-    setQuality,
     loadFile,
     exportImage,
   };

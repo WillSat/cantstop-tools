@@ -11,6 +11,12 @@ interface FileDropzoneProps {
   disabled?: boolean;
   multiple?: boolean;
   accept?: string;
+  hint?: string;
+  showPaste?: boolean;
+  formats?: string;
+  title?: string;
+  draggingTitle?: string;
+  chooseLabel?: string;
 }
 
 function collectFiles(list: FileList | null): File[] {
@@ -24,6 +30,12 @@ export function FileDropzone({
   disabled = false,
   multiple = true,
   accept = FILE_ACCEPT,
+  hint,
+  showPaste = true,
+  formats = 'HEIC / HEIF · AVIF · JXL · PNG · WEBP · JPG',
+  title,
+  draggingTitle,
+  chooseLabel,
 }: FileDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -108,7 +120,9 @@ export function FileDropzone({
           <div className="text-[12.5px] font-medium text-ink">
             {dragging ? t('Drop to add images', '松开以添加图片') : t('Add images', '添加图片')}
           </div>
-          <div className="mt-0.5 text-[10.5px] text-faint">{t('Drag, click or paste', '拖拽、点击或粘贴')}</div>
+          <div className="mt-0.5 text-[10.5px] text-faint">
+            {hint ?? t('Drag, click or paste', '拖拽、点击或粘贴')}
+          </div>
         </div>
       </div>
     );
@@ -119,7 +133,7 @@ export function FileDropzone({
       role="button"
       tabIndex={disabled ? -1 : 0}
       aria-disabled={disabled || undefined}
-      aria-label={t('Choose images', '选择图片')}
+      aria-label={chooseLabel ?? t('Choose images', '选择图片')}
       onClick={openPicker}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -149,7 +163,9 @@ export function FileDropzone({
         <span className="flex size-14 items-center justify-center rounded-2xl border border-accent/30 bg-accent-soft text-accent">
           <ImagePlusIcon size={26} />
         </span>
-        <span className="text-[14px] font-medium text-ink">{t('Drop to add images', '松开以添加图片')}</span>
+        <span className="text-[14px] font-medium text-ink">
+          {draggingTitle ?? t('Drop to add images', '松开以添加图片')}
+        </span>
       </div>
 
       <div className="mx-auto flex max-w-md flex-col items-center">
@@ -157,18 +173,22 @@ export function FileDropzone({
           <ImagePlusIcon size={26} />
         </span>
         <h2 className="mt-6 text-[19px] font-medium tracking-[-0.025em] text-ink sm:text-[21px]">
-          {t('Drop images here, or click to choose', '拖入图片，或点击选择')}
+          {title ?? t('Drop images here, or click to choose', '拖入图片，或点击选择')}
         </h2>
         <p className="mt-3 font-mono text-[9.5px] tracking-[0.1em] text-faint">
-          HEIC / HEIF · AVIF · JXL · PNG · WEBP · JPG
+          {formats}
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[10.5px] text-faint">
-          <span className="flex items-center gap-1.5">
-            <PasteIcon size={13} />
-            {t('Paste supported', '支持粘贴')}
-          </span>
-          <span className="hidden h-3 w-px bg-line-strong sm:block" aria-hidden="true" />
+          {showPaste ? (
+            <>
+              <span className="flex items-center gap-1.5">
+                <PasteIcon size={13} />
+                {t('Paste supported', '支持粘贴')}
+              </span>
+              <span className="hidden h-3 w-px bg-line-strong sm:block" aria-hidden="true" />
+            </>
+          ) : null}
           <span className="flex items-center gap-1.5">
             <LockIcon size={13} className="text-accent" />
             {t('Processed locally, never uploaded', '本地处理，不上传')}

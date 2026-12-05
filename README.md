@@ -12,8 +12,8 @@ The production build registers a service worker. The app shell and any tool you 
 
 ## Tools
 
-- **Image Converter** — batch conversion between HEIC, AVIF, JPEG XL, PNG, WebP and JPG, with lossy and lossless output.
-- **Image Cropper** — fixed ratios, custom ratios, pixel crops and four-point perspective correction.
+- **Image Studio** — crop by ratio, pixels or perspective, build edge-aligned collages with proportional image scaling and a transparent background, split a square selection into 2 × 2 or 3 × 3 grids, then batch convert between HEIC, AVIF, JPEG XL, PNG, WebP and JPG with lossy or lossless output. Edits flow into one final export step, with lossless PNG as the default.
+- **PDF Toolkit** — view metadata, add or remove pages, rotate, mirror and black-and-white pages, convert between PDF and images, and add or remove AES-256 passwords.
 - **Live Spectrogram** — real-time spectrum from microphone or audio files, with peak hold, peak labels and a scrolling spectrogram.
 - **Metronome** — BPM or seconds per beat, with three preset sounds.
 - **Encode & Encrypt** — Base64 / URL / Hex, MD5 / SHA hashing and AES-256-GCM.
@@ -28,6 +28,44 @@ The production build registers a service worker. The app shell and any tool you 
 - **Data Format Converter** — convert between CSV, JSON, YAML and Java properties, with upload, paste, copy and download.
 - **Reaction Time Test** — multi-round visual reaction timing with false-start detection and fastest / slowest / average results.
 - **Schulte Table** — shuffled number-grid attention test with 3×3–6×6 grids, a timer, mistake tracking and pass / excellent reference times.
+
+## Acknowledgements
+
+This site is built with the following open-source projects. Thank you to their maintainers and contributors.
+
+The same list is shown on the [About page](https://cantstop.win/about). Keep both in sync when adding a dependency.
+
+### Runtime
+
+- [React](https://react.dev/) — MIT
+- [React Router](https://reactrouter.com/) — MIT
+- [PDF.js](https://mozilla.github.io/pdf.js/) — Apache-2.0
+- [pdf-lib](https://pdf-lib.js.org/) — MIT
+- [pdf-lib-encrypt](https://github.com/bodnar777/pdf-lib-encrypt) — MIT
+- [fflate](https://github.com/101arrowz/fflate) — MIT
+- [YAML](https://eemeli.org/yaml/) — ISC
+- [Papa Parse](https://www.papaparse.com/) — MIT
+- [MathLive](https://mathlive.io/) — MIT
+- [CortexJS Compute Engine](https://cortexjs.io/compute-engine/) — MIT
+- [jSquash](https://github.com/jamsinclair/jSquash) — Apache-2.0
+- [libheif-js](https://github.com/catdad-experiments/libheif-js) — LGPL-3.0
+- [@noble/hashes](https://github.com/paulmillr/noble-hashes) — MIT
+
+### Build & tooling
+
+- [Vite](https://vite.dev/) — MIT
+- [TypeScript](https://www.typescriptlang.org/) — Apache-2.0
+- [Tailwind CSS](https://tailwindcss.com/) — MIT
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react) — MIT
+- [Wrangler](https://developers.cloudflare.com/workers/wrangler/) — MIT OR Apache-2.0
+
+### Typefaces
+
+- [Inter](https://rsms.me/inter/) — SIL OFL 1.1
+- [Newsreader](https://github.com/productiontype/Newsreader) — SIL OFL 1.1
+- [JetBrains Mono](https://www.jetbrains.com/lp/mono/) — SIL OFL 1.1
+
+This list covers direct dependencies and typefaces. Transitive dependencies remain under their own licenses.
 
 ## License
 

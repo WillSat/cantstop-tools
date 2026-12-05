@@ -27,6 +27,7 @@ interface SettingsPanelProps {
   setMode: (mode: Mode) => void;
   setQuality: (quality: number) => void;
   setBackground: (background: string) => void;
+  setPreserveMetadata: (value: boolean) => void;
 }
 
 function FormatPicker({
@@ -195,15 +196,20 @@ function QualityControl({
 function AdvancedOptions({
   format,
   background,
+  preserveMetadata,
   setBackground,
+  setPreserveMetadata,
   disabled,
 }: {
   format: OutputFormat;
   background: string;
+  preserveMetadata: boolean;
   setBackground: (value: string) => void;
+  setPreserveMetadata: (value: boolean) => void;
   disabled?: boolean;
 }) {
   const spec = OUTPUT_FORMAT_MAP[format];
+  const metadataSupported = format === 'jpg' || format === 'png';
   const swatches = [
     { value: '#ffffff', label: t('White', '白色') },
     { value: '#f5f2ea', label: t('Paper', '纸色') },
@@ -221,6 +227,37 @@ function AdvancedOptions({
       </summary>
 
       <div className="mt-4 space-y-4">
+        <label
+          className={cn(
+            'flex items-start gap-3 rounded-xl border border-line bg-surface px-3 py-3 transition-colors',
+            metadataSupported ? 'cursor-pointer hover:border-line-strong' : 'cursor-not-allowed opacity-60',
+          )}
+        >
+          <input
+            type="checkbox"
+            checked={metadataSupported && preserveMetadata}
+            disabled={disabled || !metadataSupported}
+            onChange={(event) => setPreserveMetadata(event.target.checked)}
+            className="mt-0.5 size-3.5 accent-[var(--accent)]"
+          />
+          <span className="min-w-0">
+            <span className="block text-[11.5px] text-ink">
+              {t('Preserve image metadata', '保留图片元数据')}
+            </span>
+            <span className="mt-0.5 block text-[10px] leading-relaxed text-faint">
+              {metadataSupported
+                ? t(
+                    'Keep EXIF/XMP metadata in JPG or PNG output. GPS data in EXIF is kept too; colours are still normalized to sRGB.',
+                    '在 JPG 或 PNG 输出中保留 EXIF/XMP 元数据；EXIF 中的 GPS 位置也会保留，颜色仍统一到 sRGB。',
+                  )
+                : t(
+                    'Metadata preservation is available for JPG and PNG output. Choose one of those formats to enable it.',
+                    '仅 JPG 与 PNG 输出支持保留元数据；切换到这两种格式后可启用。',
+                  )}
+            </span>
+          </span>
+        </label>
+
         {!spec.supportsAlpha ? (
           <div>
             <div className="text-[11.5px] text-ink">
@@ -253,10 +290,20 @@ function AdvancedOptions({
 
         <p className="flex items-start gap-2 rounded-xl bg-sunken/70 px-3 py-2.5 text-[10.5px] leading-relaxed text-muted">
           <InfoIcon size={13} className="mt-0.5 shrink-0" />
-          {t(
-            'EXIF and GPS are stripped on export, and colors are normalized to sRGB.',
-            '导出时移除 EXIF、GPS，并将颜色统一到 sRGB。',
-          )}
+          {metadataSupported && preserveMetadata
+            ? t(
+                'EXIF/XMP metadata, including any GPS location data, will be preserved in the export.',
+                '导出时会保留 EXIF/XMP 元数据，包括其中可能存在的 GPS 位置信息。',
+              )
+            : metadataSupported
+              ? t(
+                  'EXIF and GPS are stripped on export, and colors are normalized to sRGB.',
+                  '导出时移除 EXIF、GPS，并将颜色统一到 sRGB。',
+                )
+              : t(
+                  'This output format strips metadata. Export as JPG or PNG and enable preservation to keep it.',
+                  '此输出格式会移除元数据；导出为 JPG/PNG 并开启保留后才会保存。',
+                )}
         </p>
       </div>
     </details>
@@ -276,6 +323,7 @@ export function SettingsPanel({
   setMode,
   setQuality,
   setBackground,
+  setPreserveMetadata,
 }: SettingsPanelProps) {
   const spec = OUTPUT_FORMAT_MAP[settings.format];
   const allDone = hasJobs && !isConverting && doneCount > 0 && needsConvertCount === 0;
@@ -330,7 +378,9 @@ export function SettingsPanel({
         <AdvancedOptions
           format={settings.format}
           background={settings.background}
+          preserveMetadata={settings.preserveMetadata}
           setBackground={setBackground}
+          setPreserveMetadata={setPreserveMetadata}
           disabled={disabled}
         />
       </div>

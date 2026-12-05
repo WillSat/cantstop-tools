@@ -1,16 +1,10 @@
 import type { ImageJob, QueueStats } from '../../hooks/useImageJobs';
-import { OUTPUT_FORMAT_MAP, sourceLabel } from '../../lib/formats';
+import { sourceLabel } from '../../lib/formats';
 import { t } from '../../lib/i18n';
-import {
-  cn,
-  formatBytes,
-  formatDimensions,
-  sizeDelta,
-} from '../../lib/utils';
+import { formatBytes, formatDimensions } from '../../lib/utils';
 import {
   CheckIcon,
   CloseIcon,
-  DownloadIcon,
   DownloadTrayIcon,
   InfoIcon,
   SpinnerIcon,
@@ -27,11 +21,9 @@ interface QueuePanelProps {
   overallProgress: number;
   runProgress: { total: number; done: number };
   activeJob?: ImageJob;
-  hasStaleResults?: boolean;
   onRemove: (id: string) => void;
   onClear: () => void;
-  onDownload: (job: ImageJob) => void;
-  onDownloadAll: () => void;
+  onDownloadSources: () => void;
   onCancel: () => void;
 }
 
@@ -43,21 +35,6 @@ function stageLabel(job: ImageJob): string {
   return t('Processing', '处理中');
 }
 
-function DeltaBadge({ input, output }: { input: number; output: number }) {
-  const delta = sizeDelta(input, output);
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center rounded-full px-1.5 py-[1px] font-mono text-[9.5px] tabular-nums',
-        delta.direction === 'smaller' && 'bg-accent-soft text-accent',
-        delta.direction === 'larger' && 'bg-warn/10 text-warn',
-        delta.direction === 'equal' && 'bg-sunken text-faint',
-      )}
-    >
-      {delta.label}
-    </span>
-  );
-}
 
 function Thumbnail({ job }: { job: ImageJob }) {
   return (
@@ -98,14 +75,10 @@ function Thumbnail({ job }: { job: ImageJob }) {
 function JobRow({
   job,
   onRemove,
-  onDownload,
 }: {
   job: ImageJob;
   onRemove: (id: string) => void;
-  onDownload: (job: ImageJob) => void;
 }) {
-  const result = job.result;
-  const spec = result ? OUTPUT_FORMAT_MAP[result.format] : null;
   const busy = job.status === 'converting' || job.status === 'queued';
 
   return (
@@ -135,16 +108,6 @@ function JobRow({
           <span aria-hidden="true">·</span>
           <span className="tabular-nums">{formatBytes(job.file.size)}</span>
 
-          {result && spec ? (
-            <>
-              <span className="text-line-strong" aria-hidden="true">
-                →
-              </span>
-              <span className="font-mono text-[9.5px] text-muted">{spec.name}</span>
-              <span className="tabular-nums text-ink-soft">{formatBytes(result.size)}</span>
-              <DeltaBadge input={job.file.size} output={result.size} />
-            </>
-          ) : null}
         </div>
 
         {job.status === 'converting' ? (
@@ -186,17 +149,6 @@ function JobRow({
       </div>
 
       <div className="flex shrink-0 items-center gap-0.5 self-center">
-        {result ? (
-          <button
-            type="button"
-            onClick={() => onDownload(job)}
-            aria-label={t(`Download ${job.file.name}`, `下载 ${job.file.name}`)}
-            title={t('Download converted image', '下载转换结果')}
-            className="flex size-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-sunken hover:text-ink"
-          >
-            <DownloadIcon size={15} />
-          </button>
-        ) : null}
         <button
           type="button"
           onClick={() => onRemove(job.id)}
@@ -220,14 +172,11 @@ export function QueuePanel({
   overallProgress,
   runProgress,
   activeJob,
-  hasStaleResults = false,
   onRemove,
   onClear,
-  onDownload,
-  onDownloadAll,
+  onDownloadSources,
   onCancel,
 }: QueuePanelProps) {
-  const savings = stats.savings;
   const activeStage = activeJob ? stageLabel(activeJob) : t('Processing', '处理中');
 
   return (
@@ -243,14 +192,30 @@ export function QueuePanel({
             · {formatBytes(stats.totalBytes)}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={onClear}
-          disabled={isConverting}
-          className="text-[11px] text-faint transition-colors hover:text-danger disabled:pointer-events-none disabled:opacity-40"
-        >
-          {t('Clear list', '清空列表')}
-        </button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClear}
+            disabled={isConverting}
+            className="text-[11px] text-faint transition-colors hover:text-danger disabled:pointer-events-none disabled:opacity-40"
+          >
+            {t('Clear list', '清空列表')}
+          </button>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={<DownloadTrayIcon size={13} />}
+            loading={isZipping}
+            disabled={jobs.length === 0}
+            title={t(
+              'Download the source files without converting',
+              '不转换，直接下载原文件',
+            )}
+            onClick={onDownloadSources}
+          >
+            {t('Direct download', '直接下载')}
+          </Button>
+        </div>
       </div>
 
       {isConverting ? (
@@ -287,51 +252,10 @@ export function QueuePanel({
         </div>
       ) : null}
 
-      {!isConverting && stats.doneCount > 0 ? (
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-accent-soft/30 px-5 py-3.5"
-          role="status"
-          aria-live="polite"
-        >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
-            <span className="flex items-center gap-1.5 text-success">
-              <CheckIcon size={12} />
-              {t(`Completed ${stats.doneCount}`, `已完成 ${stats.doneCount} 张`)}
-            </span>
-            {hasStaleResults ? (
-              <span className="rounded-full bg-warn/10 px-1.5 py-[1px] text-[9px] text-warn">
-                {t('Stale results', '含旧设置结果')}
-              </span>
-            ) : null}
-            <span className="text-faint">
-              {formatBytes(stats.doneInputBytes)} →{' '}
-              <span className="text-ink-soft">{formatBytes(stats.doneOutputBytes)}</span>
-            </span>
-            <span
-              className={cn(
-                'rounded-full px-1.5 py-[1px] font-mono text-[9.5px] tabular-nums',
-                savings >= 0 ? 'bg-accent-soft text-accent' : 'bg-warn/10 text-warn',
-              )}
-            >
-              {savings >= 0 ? t('Saved', '节省') : t('Grew', '增加')}{' '}
-              {Math.abs(savings * 100).toFixed(0)}%
-            </span>
-          </div>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={onDownloadAll}
-            loading={isZipping}
-            icon={<DownloadTrayIcon size={13} />}
-          >
-            {t('Download all as ZIP', '下载全部 ZIP')}
-          </Button>
-        </div>
-      ) : null}
 
       <ul className="divide-y divide-line">
         {jobs.map((job) => (
-          <JobRow key={job.id} job={job} onRemove={onRemove} onDownload={onDownload} />
+          <JobRow key={job.id} job={job} onRemove={onRemove} />
         ))}
       </ul>
     </section>

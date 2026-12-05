@@ -1,5 +1,7 @@
-import { ArrowUpRightIcon, LogoMark } from '../icons';
+import { Link } from 'react-router-dom';
+import { LogoMark } from '../icons';
 import { OfflineMenu } from '../pwa/OfflineMenu';
+import { TipButton } from '../support/TipButton';
 import { t } from '../../lib/i18n';
 
 export function SiteFooter() {
@@ -10,17 +12,15 @@ export function SiteFooter() {
           <LogoMark size={16} className="text-ink" />
           <span className="text-muted">© 2026 Cantstop Tools</span>
         </div>
-        <nav className="flex items-center gap-4" aria-label={t('Footer navigation', '页脚导航')}>
+        <nav
+          className="flex flex-wrap items-center gap-x-4 gap-y-2"
+          aria-label={t('Footer navigation', '页脚导航')}
+        >
           <OfflineMenu />
-          <a
-            href="https://github.com/WillSat/cantstop-tools"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 transition-colors hover:text-ink"
-          >
-            GitHub
-            <ArrowUpRightIcon size={10} />
-          </a>
+          <TipButton variant="link" />
+          <Link to="/about" className="transition-colors hover:text-ink">
+            {t('About', '关于')}
+          </Link>
         </nav>
       </div>
     </footer>

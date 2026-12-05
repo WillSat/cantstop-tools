@@ -1,12 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { t } from '../../lib/i18n';
-import { cn, qualifyQuality } from '../../lib/utils';
+import { cn } from '../../lib/utils';
 import {
-  CROP_FORMATS,
   RATIO_PRESETS,
   cropStageLabel,
-  type CropOutputFormat,
   type RatioPresetId,
 } from '../../lib/crop/presets';
 import type { CropMode, CropStage, Point } from '../../lib/crop/geometry';
@@ -23,16 +20,12 @@ interface CropSettingsPanelProps {
   previewUrl: string;
   corners: Point[];
   quadValid: boolean;
-  format: CropOutputFormat;
-  quality: number;
   isExporting: boolean;
   exportStage: CropStage | null;
   onModeChange: (mode: CropMode) => void;
   onPresetChange: (preset: RatioPresetId) => void;
   onCustomRatioChange: (width: number, height: number) => void;
   onPixelSizeChange: (width: number, height: number) => void;
-  onFormatChange: (format: CropOutputFormat) => void;
-  onQualityChange: (quality: number) => void;
   onExport: () => void;
 }
 
@@ -220,27 +213,16 @@ export function CropSettingsPanel({
   previewUrl,
   corners,
   quadValid,
-  format,
-  quality,
   isExporting,
   exportStage,
   onModeChange,
   onPresetChange,
   onCustomRatioChange,
   onPixelSizeChange,
-  onFormatChange,
-  onQualityChange,
   onExport,
 }: CropSettingsPanelProps) {
   const exportDisabled =
     isExporting || outputSize.width <= 0 || outputSize.height <= 0 || (mode === 'calibration' && !quadValid);
-  const formatHint =
-    format === 'jpg'
-      ? t('JPG fills transparent areas with white.', 'JPG 会以白色填充透明区域。')
-      : format === 'png'
-        ? t('PNG is lossless and keeps the alpha channel.', 'PNG 无损，保留透明通道。')
-        : t('WebP supports lossy compression and alpha channels.', 'WebP 支持有损压缩与透明通道。');
-
   return (
     <div
       id="crop-settings"
@@ -315,57 +297,6 @@ export function CropSettingsPanel({
       </div>
 
       <div className="space-y-3.5 border-t border-line px-5 py-4">
-        <div>
-          <h3 className="mb-2 text-[11px] text-muted">{t('Export format', '导出格式')}</h3>
-          <div className="grid grid-cols-3 gap-1.5">
-          {CROP_FORMATS.map((item) => {
-            const active = format === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={active}
-                disabled={isExporting}
-                onClick={() => onFormatChange(item.id)}
-                className={cn(
-                  'flex h-8 items-center justify-center rounded-lg border font-mono text-[11px] transition-colors duration-200',
-                  active
-                    ? 'border-ink bg-ink text-paper'
-                    : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',
-                  isExporting && 'pointer-events-none opacity-50',
-                )}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-          </div>
-        </div>
-
-        {format !== 'png' ? (
-          <div>
-            <div className="flex items-baseline justify-between">
-              <span className="text-[11px] text-muted">{t('Quality', '质量')}</span>
-              <span className="flex items-baseline gap-2">
-                <span className="font-mono text-[11px] tabular-nums text-ink">{quality}</span>
-                <span className="text-[10px] text-faint">{qualifyQuality(quality)}</span>
-              </span>
-            </div>
-            <input
-              type="range"
-              min={1}
-              max={100}
-              step={1}
-              value={quality}
-              aria-label={t('Export quality', '导出质量')}
-              disabled={isExporting}
-              onChange={(event) => onQualityChange(Number(event.target.value))}
-              className="quality-range mt-1.5"
-              style={{ '--pct': `${((quality - 1) / 99) * 100}%` } as CSSProperties}
-            />
-          </div>
-        ) : null}
-
         <Button
           size="lg"
           className="w-full"
@@ -373,7 +304,7 @@ export function CropSettingsPanel({
           disabled={exportDisabled}
           onClick={onExport}
         >
-          {isExporting ? t('Exporting', '正在导出') : t('Export image', '导出图片')}
+          {isExporting ? t('Preparing', '正在准备') : t('Continue to export', '继续导出')}
         </Button>
 
         {isExporting ? (
@@ -384,7 +315,12 @@ export function CropSettingsPanel({
             </p>
           </div>
         ) : (
-          <p className="text-center text-[10px] leading-relaxed text-faint">{formatHint}</p>
+          <p className="text-center text-[10px] leading-relaxed text-faint">
+            {t(
+              'The cropped PNG will be added to the format conversion step.',
+              '裁剪结果会以无损 PNG 加入格式转换步骤。',
+            )}
+          </p>
         )}
       </div>
     </div>

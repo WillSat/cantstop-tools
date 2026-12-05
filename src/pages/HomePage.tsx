@@ -38,37 +38,41 @@ function Hero() {
  *   no extra 器. Established object names (节拍器, 舒尔特方格) stay as-is.
  * - The card title, page heading and meta title must use the same name.
  */
-const toolGroups: Array<{ category: Copy; tools: Array<{ index: string; to: string; title: Copy; description: Copy; tags: Copy[] }> }> = [
+const toolGroups: Array<{ category: Copy; tools: Array<{ index: string; to: string; title: Copy; description: Copy; tags: Copy[]; featured?: boolean }> }> = [
   {
-    category: ['Image', '图像'],
+    category: ['Documents & Images', '文档与图片'],
     tools: [
       {
         index: '01',
-        to: '/image-converter',
-        title: ['Image Converter', '图片格式转换'],
+        to: '/image',
+        title: ['Image Studio', '图片工作台'],
         description: [
-          'Batch convert between HEIC, AVIF, JXL, PNG, WebP and JPG.',
-          '在 HEIC、AVIF、JXL、PNG、WebP 与 JPG 之间批量转换。',
+          'Crop by ratio, pixels or perspective, build seamless collages, slice square 2 × 2 / 3 × 3 grids, and batch convert to PNG, JPG, WebP, AVIF or JXL.',
+          '按比例、像素或透视裁剪，无缝拖拽拼图，切出 2 × 2 / 3 × 3 方形宫格，再批量转换为 PNG、JPG、WebP、AVIF 或 JXL。',
         ],
         tags: [
-          ['Batch', '批量'],
-          ['Lossy / lossless', '有损 / 无损'],
-          ['Alpha', '透明通道'],
+          ['Crop', '裁剪'],
+          ['Collage', '拼图'],
+          ['Slice', '切图'],
+          ['Convert', '格式转换'],
         ],
+        featured: true,
       },
       {
         index: '02',
-        to: '/image-cropper',
-        title: ['Image Cropper', '图片裁剪'],
+        to: '/pdf',
+        title: ['PDF Toolkit', 'PDF 工具'],
         description: [
-          'Correct perspective or crop to an exact size.',
-          '校正透视，或裁成想要的尺寸。',
+          'View PDF metadata, add or remove pages, rotate, mirror and black-and-white pages, convert between PDF and images, and add or remove AES-256 passwords.',
+          '查看 PDF 元数据，增删页面，批量旋转、镜像、黑白化，PDF 与图片互转，并支持 AES-256 加解密。',
         ],
         tags: [
-          ['Ratio', '比例'],
-          ['Pixels', '像素'],
-          ['Calibrate', '校准'],
+          ['Metadata', '元数据'],
+          ['Pages', '页面'],
+          ['Images', '图片'],
+          ['AES-256', 'AES-256'],
         ],
+        featured: true,
       },
     ],
   },
@@ -264,14 +268,15 @@ const toolGroups: Array<{ category: Copy; tools: Array<{ index: string; to: stri
         to: '/calculator',
         title: ['Advanced Calculator', '高级计算'],
         description: [
-          'Edit typeset formulas, evaluate at high precision and solve equations.',
-          '直接编辑公式，高精度求值并求解方程。',
+          'Edit typeset formulas, evaluate exactly or at high precision, solve equations, and work with variables, constants and functions in one calculator.',
+          '直接编辑排版公式，进行精确或高精度求值，求解方程，并在同一计算器中处理变量、常量与函数。',
         ],
         tags: [
           ['Formula', '公式'],
           ['Precision', '高精度'],
           ['Solve', '解方程'],
         ],
+        featured: true,
       },
       {
         index: '16',
@@ -583,18 +588,34 @@ function ToolsSection() {
                   <Link
                     key={tool.to}
                     to={tool.to}
-                    className="group flex min-h-[98px] flex-col rounded-2xl border border-line bg-surface p-4 transition-colors duration-300 hover:border-line-strong"
+                    className="group relative flex min-h-[98px] flex-col rounded-2xl border border-line bg-surface p-4 transition-colors duration-300 hover:border-line-strong"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-baseline gap-2.5">
-                        <span className="mono-label shrink-0">{tool.index}</span>
-                        <h4 className="text-[15px] font-medium leading-snug tracking-[-0.025em] text-ink">
+                        {tool.featured ? (
+                          <span
+                            className="shrink-0 text-[15px] leading-none text-amber-500 dark:text-amber-400"
+                            aria-hidden="true"
+                          >
+                            ★
+                          </span>
+                        ) : (
+                          <span className="mono-label shrink-0">{tool.index}</span>
+                        )}
+                        <h4
+                          className={cn(
+                            'text-[15px] leading-snug tracking-[-0.025em] text-ink',
+                            tool.featured
+                              ? 'font-semibold underline decoration-ink/40 underline-offset-4'
+                              : 'font-medium',
+                          )}
+                        >
                           {t(tool.title[0], tool.title[1])}
                         </h4>
                       </div>
                       <ArrowRightIcon
                         size={14}
-                        className="mt-1 shrink-0 text-faint transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-ink"
+                        className="mt-0.5 shrink-0 text-faint transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-ink"
                       />
                     </div>
 
@@ -616,8 +637,8 @@ export function HomePage() {
   usePageMeta(
     t('Cantstop Tools · Browser-native toolbox', 'Cantstop Tools · 浏览器本地工具箱'),
     t(
-      'A browser-native toolbox for image conversion and cropping, live spectrograms, metronome, encoding and encryption, timestamps, Unicode symbols, regex testing, chmod, fancy text, base conversion, data format conversion, advanced calculation, crontab schedules, reaction timing and attention tests. No uploads; everything runs locally.',
-      '浏览器本地工具箱：图片格式转换、图片裁剪、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号、正则表达式测试、Chmod 权限计算、特殊字体生成器、进制转换、数据格式转换（CSV / JSON / YAML / Properties）、高级计算、Crontab 执行时间计算、反应速度测试与舒尔特方格。无需上传，所有处理都在本地完成。',
+      'A browser-native toolbox for image cropping, collage, grid slicing and format conversion, live spectrograms, metronome, encoding and encryption, timestamps, Unicode symbols, regex testing, chmod, fancy text, base conversion, data format conversion, advanced calculation, crontab schedules, reaction timing and attention tests, and PDF metadata, page editing and password protection. No uploads; everything runs locally.',
+      '浏览器本地工具箱：图片裁剪、拼图、宫格切图与格式转换、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号、正则表达式测试、Chmod 权限计算、特殊字体生成器、进制转换、数据格式转换（CSV / JSON / YAML / Properties）、高级计算、Crontab 执行时间计算、反应速度测试、舒尔特方格，以及 PDF 元数据查看与页面编辑、加解密。无需上传，所有处理都在本地完成。',
     ),
   );
 

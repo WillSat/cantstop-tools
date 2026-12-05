@@ -51,6 +51,7 @@ export interface ConversionSettings {
   mode: Mode;
   quality: number;
   background: string;
+  preserveMetadata: boolean;
 }
 
 export interface QueueStats {
@@ -85,11 +86,12 @@ function outputName(fileName: string, format: OutputFormat): string {
 export function useImageJobs() {
   const toast = useToast();
   const [jobs, setJobs] = useState<ImageJob[]>([]);
-  const [format, setFormatState] = useState<OutputFormat>('jpg');
-  const [mode, setModeState] = useState<Mode>('lossy');
+  const [format, setFormatState] = useState<OutputFormat>('png');
+  const [mode, setModeState] = useState<Mode>('lossless');
   const [qualityByFormat, setQualityByFormat] =
     useState<Record<OutputFormat, number>>(initialQualities);
   const [background, setBackgroundState] = useState('#ffffff');
+  const [preserveMetadata, setPreserveMetadataState] = useState(false);
   const [isConverting, setIsConverting] = useState(false);
   const [isZipping, setIsZipping] = useState(false);
   const [runProgress, setRunProgress] = useState({ total: 0, done: 0 });
@@ -100,8 +102,14 @@ export function useImageJobs() {
   }, [jobs]);
 
   const settings = useMemo<ConversionSettings>(
-    () => ({ format, mode, quality: qualityByFormat[format], background }),
-    [format, mode, qualityByFormat, background],
+    () => ({
+      format,
+      mode,
+      quality: qualityByFormat[format],
+      background,
+      preserveMetadata,
+    }),
+    [format, mode, qualityByFormat, background, preserveMetadata],
   );
   const settingsRef = useRef(settings);
   useEffect(() => {
@@ -179,9 +187,10 @@ export function useImageJobs() {
   );
 
   const addFiles = useCallback(
-    (incoming: File[]) => {
+    (incoming: File[], options?: { allowDuplicates?: boolean }) => {
       if (incoming.length === 0) return;
       const existing = new Set(jobsRef.current.map((job) => fileKey(job.file)));
+      const allowDuplicates = options?.allowDuplicates ?? false;
       const accepted: File[] = [];
       let unsupported = 0;
       let duplicates = 0;
@@ -192,7 +201,7 @@ export function useImageJobs() {
           continue;
         }
         const key = fileKey(file);
-        if (existing.has(key)) {
+        if (!allowDuplicates && existing.has(key)) {
           duplicates += 1;
           continue;
         }
@@ -303,6 +312,14 @@ export function useImageJobs() {
     [markStale],
   );
 
+  const setPreserveMetadata = useCallback(
+    (value: boolean) => {
+      markStale();
+      setPreserveMetadataState(value);
+    },
+    [markStale],
+  );
+
   const cancelRequested = useRef(false);
 
   const convertAll = useCallback(async () => {
@@ -356,6 +373,7 @@ export function useImageJobs() {
               mode: activeSettings.mode,
               quality: activeSettings.quality,
               background: activeSettings.background,
+              preserveMetadata: activeSettings.preserveMetadata,
             },
             (stage) => {
               updateJob(target.id, { stage });
@@ -474,6 +492,50 @@ export function useImageJobs() {
     }
   }, [toast]);
 
+  const downloadSources = useCallback(async () => {
+    const current = jobsRef.current;
+    if (current.length === 0) return;
+    if (current.length === 1) {
+      triggerDownload(current[0].file, current[0].file.name);
+      toast.push(
+        t(
+          'Source image downloaded without converting.',
+          '已跳过转换，直接下载原图。',
+        ),
+        'success',
+      );
+      return;
+    }
+
+    setIsZipping(true);
+    try {
+      const blob = await createImagesZip(
+        current.map((job) => ({
+          name: job.file.name,
+          blob: job.file,
+        })),
+      );
+      triggerDownload(blob, `cantstop-sources-${todayStamp()}.zip`);
+      toast.push(
+        t(
+          `Packed ${current.length} source images into a ZIP.`,
+          `已将 ${current.length} 张原图打包为 ZIP。`,
+        ),
+        'success',
+      );
+    } catch {
+      toast.push(
+        t(
+          'Could not download the source images.',
+          '原图下载失败，请重试。',
+        ),
+        'error',
+      );
+    } finally {
+      setIsZipping(false);
+    }
+  }, [toast]);
+
   const stats = useMemo<QueueStats>(() => {
     let totalBytes = 0;
     let doneInputBytes = 0;
@@ -536,10 +598,12 @@ export function useImageJobs() {
     mode,
     quality: qualityByFormat[format],
     background,
+    preserveMetadata,
     setFormat,
     setMode,
     setQuality,
     setBackground,
+    setPreserveMetadata,
     addFiles,
     removeJob,
     clearJobs,
@@ -547,6 +611,7 @@ export function useImageJobs() {
     cancelConversion,
     downloadJob,
     downloadAll,
+    downloadSources,
     isConverting,
     isZipping,
     activeJob,

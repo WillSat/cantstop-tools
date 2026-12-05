@@ -23,6 +23,9 @@
     "libheif-js": "^1.23.5",
     "mathlive": "^0.111.4",
     "papaparse": "^5.7.1",
+    "pdf-lib": "^1.17.1",
+    "pdf-lib-encrypt": "^1.0.2",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
@@ -39,7 +42,7 @@
     "vite": "^8.4.0",
     "wrangler": "^4.169.0"
   },
-  "description": "A browser-native toolbox for image conversion and cropping, live spectrograms, metronome, encoding and encryption, timestamp conversion, Unicode symbols and regex testing. No uploads; everything runs locally.",
+  "description": "A browser-native toolbox for image editing, collage, slicing and format conversion, PDF metadata and page editing, live spectrograms, metronome, encoding and encryption, timestamp conversion, Unicode symbols and regex testing. No uploads; everything runs locally.",
   "engines": {
     "node": ">=20"
   },

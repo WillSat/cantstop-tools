@@ -5,8 +5,7 @@ export const SITE_NAME = 'Cantstop Tools';
 /** Add tool routes here so search engines can index them. */
 export const INDEXABLE_PATHS = [
   '/',
-  '/image-converter',
-  '/image-cropper',
+  '/image',
   '/encoder',
   '/timestamp',
   '/spectrogram',
@@ -21,6 +20,8 @@ export const INDEXABLE_PATHS = [
   '/crontab',
   '/reaction-test',
   '/schulte-table',
+  '/pdf',
+  '/about',
 ] as const;
 
 export function canonicalPath(pathname: string): string {

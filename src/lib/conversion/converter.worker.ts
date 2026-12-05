@@ -7,6 +7,7 @@ import type {
 } from './protocol';
 import { decodeImageFile, describeImageError } from '../image/decode';
 import { encodeRaster } from '../image/encode';
+import { preserveImageMetadata } from '../image/metadata';
 import { setCurrentLanguage } from '../i18n';
 
 interface WorkerScope {
@@ -73,7 +74,17 @@ async function handleConvert(request: Extract<WorkerRequest, { kind: 'convert' }
 
   stage('encoding');
   await nextTick();
-  const encoded = await encodeRaster(image, request.options);
+  let encoded = await encodeRaster(image, request.options);
+  if (request.options.preserveMetadata) {
+    encoded = {
+      ...encoded,
+      buffer: await preserveImageMetadata(
+        request.file,
+        encoded.buffer,
+        request.options.format,
+      ),
+    };
+  }
 
   let thumbnail: string | null = null;
   try {
