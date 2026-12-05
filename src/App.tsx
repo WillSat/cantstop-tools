@@ -2,6 +2,8 @@ import { lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { SiteLayout } from './components/layout/SiteLayout';
 import { ToastProvider } from './components/ui/Toast';
+import { PwaProvider } from './components/pwa/PwaProvider';
+import { PwaUpdateBanner } from './components/pwa/PwaUpdateBanner';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { I18nProvider, useLanguage } from './i18n/I18nProvider';
@@ -95,7 +97,10 @@ export function App() {
     <I18nProvider>
       <BrowserRouter>
         <ToastProvider>
-          <AppRoutes />
+          <PwaProvider>
+            <AppRoutes />
+            <PwaUpdateBanner />
+          </PwaProvider>
         </ToastProvider>
       </BrowserRouter>
     </I18nProvider>

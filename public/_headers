@@ -8,3 +8,12 @@
   # The spectrogram tool needs getUserMedia. Allow only this origin; camera and
   # geolocation stay blocked.
   Permissions-Policy: camera=(), microphone=(self), geolocation=()
+
+# The service worker must be revalidated on every check.
+/sw.js
+  Cache-Control: no-cache, no-store, must-revalidate
+  Service-Worker-Allowed: /
+
+# The manifest can change without a hashed filename.
+/site.webmanifest
+  Cache-Control: public, max-age=0, must-revalidate

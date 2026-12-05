@@ -6,6 +6,10 @@ A browser-native toolbox. No backend, no uploads, no account — everything runs
 
 The interface defaults to English. It automatically switches to Chinese when the browser prefers Chinese; use the `EN / 中文` control in the header to override and remember the choice.
 
+## Offline
+
+The production build registers a service worker. The app shell and any tool you open are cached for later offline use. The footer's **Offline cache** menu shows storage usage, install/update controls and can clear the cache. A tool you have never opened needs a network connection once.
+
 ## Tools
 
 - **Image Converter** — batch conversion between HEIC, AVIF, JPEG XL, PNG, WebP and JPG, with lossy and lossless output.

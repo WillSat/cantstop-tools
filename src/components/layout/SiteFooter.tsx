@@ -1,4 +1,5 @@
 import { ArrowUpRightIcon, LogoMark } from '../icons';
+import { OfflineMenu } from '../pwa/OfflineMenu';
 import { t } from '../../lib/i18n';
 
 export function SiteFooter() {
@@ -9,7 +10,8 @@ export function SiteFooter() {
           <LogoMark size={16} className="text-ink" />
           <span className="text-muted">© 2026 Cantstop Tools</span>
         </div>
-        <nav className="flex items-center" aria-label={t('Footer navigation', '页脚导航')}>
+        <nav className="flex items-center gap-4" aria-label={t('Footer navigation', '页脚导航')}>
+          <OfflineMenu />
           <a
             href="https://github.com/WillSat/cantstop-tools"
             target="_blank"

@@ -1,22 +1,40 @@
 {
+  "id": "/",
   "name": "Cantstop Tools",
   "short_name": "Cantstop",
-  "description": "A browser-native toolbox for image conversion and cropping, live spectrograms, metronome, encoding and encryption, timestamp conversion, Unicode symbols, regex testing, chmod permissions, fancy text, number base conversion, CSV and JSON conversion and an advanced calculator. No uploads; everything runs locally.",
+  "description": "A browser-native toolbox for images, audio, text, data and calculations. No uploads; everything runs locally.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#f5f2ea",
   "theme_color": "#f5f2ea",
+  "lang": "en",
+  "categories": ["utilities", "productivity"],
   "icons": [
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
-  ],
-  "lang": "en"
+  ]
 }

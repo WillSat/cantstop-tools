@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Suspense, useEffect } from 'react';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
+import { RouteErrorBoundary } from './RouteErrorBoundary';
 import { t } from '../../lib/i18n';
 
 function ScrollToTop() {
@@ -33,6 +34,8 @@ function RouteFallback() {
 }
 
 export function SiteLayout() {
+  const { pathname } = useLocation();
+
   return (
     <div className="grain ambient flex min-h-dvh flex-col">
       <ScrollToTop />
@@ -44,9 +47,11 @@ export function SiteLayout() {
       </a>
       <SiteHeader />
       <main id="main-content" className="flex-1">
-        <Suspense fallback={<RouteFallback />}>
-          <Outlet />
-        </Suspense>
+        <RouteErrorBoundary key={pathname}>
+          <Suspense fallback={<RouteFallback />}>
+            <Outlet />
+          </Suspense>
+        </RouteErrorBoundary>
       </main>
       <SiteFooter />
     </div>
