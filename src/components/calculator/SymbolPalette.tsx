@@ -256,26 +256,28 @@ function PaletteButton({
       <div
         role="group"
         aria-label={t('Angle unit', '角度单位')}
-        className={`flex w-full items-center gap-0.5 rounded-xl border border-line bg-surface p-1 ${shapeClass}`}
+        className={`flex w-full items-center justify-center bg-surface p-1 ${shapeClass}`}
       >
-        {(['rad', 'deg'] as const).map((mode) => {
-          const active = angleMode === mode;
-          return (
-            <button
-              key={mode}
-              type="button"
-              aria-pressed={active}
-              aria-label={mode === 'rad' ? t('Radians', '弧度') : t('Degrees', '角度')}
-              title={mode === 'rad' ? t('Radians', '弧度') : t('Degrees', '角度')}
-              onClick={() => onSetAngleMode(mode)}
-              className={`flex h-full flex-1 items-center justify-center rounded-md px-1.5 font-mono text-[9px] font-semibold tracking-[0.06em] transition-colors sm:text-[9.5px] ${
-                active ? 'bg-sunken text-ink shadow-sm' : 'text-muted hover:text-ink'
-              }`}
-            >
-              {mode === 'rad' ? 'RAD' : 'DEG'}
-            </button>
-          );
-        })}
+        <div className="flex h-full w-full min-w-0 items-center gap-0.5 rounded-md bg-sunken p-0.5">
+          {(['rad', 'deg'] as const).map((mode) => {
+            const active = angleMode === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={active}
+                aria-label={mode === 'rad' ? t('Radians', '弧度') : t('Degrees', '角度')}
+                title={mode === 'rad' ? t('Radians', '弧度') : t('Degrees', '角度')}
+                onClick={() => onSetAngleMode(mode)}
+                className={`flex h-full min-w-0 flex-1 items-center justify-center rounded-[5px] px-0.5 font-mono text-[8.5px] font-semibold tracking-[0.04em] transition-colors ${
+                  active ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'
+                }`}
+              >
+                {mode === 'rad' ? 'RAD' : 'DEG'}
+              </button>
+            );
+          })}
+        </div>
       </div>
     );
   }
@@ -294,8 +296,8 @@ function PaletteButton({
         if (hasOptions) onOpenGroup(entry.id, event.currentTarget.getBoundingClientRect());
         else if (entry.insert) onInsert(entry.insert);
       }}
-      className={`relative flex min-w-0 items-center justify-center border bg-surface p-0.5 text-ink transition-colors hover:border-line-strong hover:bg-sunken/70 active:translate-y-px ${
-        active ? 'border-accent/70' : 'border-line'
+      className={`relative flex min-w-0 items-center justify-center bg-surface p-0.5 text-ink transition-colors hover:bg-sunken/50 active:translate-y-px ${
+        active ? 'ring-1 ring-inset ring-accent/60' : ''
       } ${shapeClass}`}
     >
       {entry.display ? (
@@ -381,15 +383,11 @@ export function SymbolPalette({ angleMode, onInsert, onSetAngleMode }: SymbolPal
       <div
         role="group"
         aria-label={t('Symbol palette', '符号面板')}
-        className="grid grid-cols-5 gap-2"
+        className="grid grid-cols-5 gap-px overflow-hidden rounded-xl border border-line bg-line"
       >
         {ALL_ITEMS.map((entry, index) => {
           const shapeClass =
-            index < 5
-              ? 'h-10 rounded-full'
-              : index < 20
-                ? 'h-[52px] rounded-xl'
-                : 'h-[72px] w-full rounded-xl';
+            index < 5 ? 'h-10' : index < 20 ? 'h-[52px]' : 'h-[72px]';
           return (
             <PaletteButton
               key={entry.id}
