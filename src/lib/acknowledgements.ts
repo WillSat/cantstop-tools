@@ -102,6 +102,24 @@ export const ACKNOWLEDGEMENTS: readonly CreditGroup[] = [
         ],
       },
       {
+        name: 'mathml2omml',
+        url: 'https://github.com/fiduswriter/mathml2omml',
+        license: 'LGPL-3.0-or-later',
+        description: [
+          'MathML to OMML conversion for editable Word equations.',
+          '把 MathML 转换为 OMML，用于 Word 可编辑公式。',
+        ],
+      },
+      {
+        name: 'Culori',
+        url: 'https://culorijs.org/',
+        license: 'MIT',
+        description: [
+          'Color space conversion and palette calculations.',
+          '颜色空间转换与配色计算。',
+        ],
+      },
+      {
         name: 'jSquash',
         url: 'https://github.com/jamsinclair/jSquash',
         license: 'Apache-2.0',

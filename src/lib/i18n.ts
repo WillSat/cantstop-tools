@@ -1,28 +1,14 @@
+import { languageFromPath } from './site';
+
 export type Language = 'en' | 'zh';
 
 export const LANGUAGE_STORAGE_KEY = 'cantstop-language';
 
-function isLanguage(value: string | null): value is Language {
-  return value === 'en' || value === 'zh';
-}
-
 export function detectLanguage(): Language {
   if (typeof window === 'undefined') return 'en';
-
-  try {
-    const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (isLanguage(stored)) return stored;
-  } catch {
-    // Storage can be unavailable in privacy modes.
-  }
-
-  const primary = (
-    navigator.languages?.[0] ??
-    navigator.language ??
-    'en'
-  ).toLowerCase();
-
-  return primary.startsWith('zh') ? 'zh' : 'en';
+  // The URL is the SEO source of truth: English is canonical at the root,
+  // Chinese under /zh. Stored preferences are applied by switching URLs.
+  return languageFromPath(window.location.pathname);
 }
 
 let activeLanguage: Language = detectLanguage();

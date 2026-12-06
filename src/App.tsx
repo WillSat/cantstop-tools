@@ -7,6 +7,7 @@ import { PwaUpdateBanner } from './components/pwa/PwaUpdateBanner';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { I18nProvider, useLanguage } from './i18n/I18nProvider';
+import { languageFromPath } from './lib/site';
 
 const EncoderPage = lazy(() =>
   import('./pages/EncoderPage').then((module) => ({ default: module.EncoderPage })),
@@ -64,6 +65,9 @@ const AboutPage = lazy(() =>
 const LatexPage = lazy(() =>
   import('./pages/LatexPage').then((module) => ({ default: module.LatexPage })),
 );
+const ColorPage = lazy(() =>
+  import('./pages/ColorPage').then((module) => ({ default: module.ColorPage })),
+);
 
 function AppRoutes() {
   const { language } = useLanguage();
@@ -94,6 +98,7 @@ function AppRoutes() {
           <Route path="schulte-table" element={<SchulteTablePage />} />
           <Route path="pdf" element={<PdfPage />} />
           <Route path="latex" element={<LatexPage />} />
+          <Route path="color" element={<ColorPage />} />
           <Route path="about" element={<AboutPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
@@ -103,9 +108,14 @@ function AppRoutes() {
 }
 
 export function App() {
+  const basename =
+    typeof window !== 'undefined' && languageFromPath(window.location.pathname) === 'zh'
+      ? '/zh'
+      : undefined;
+
   return (
     <I18nProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={basename}>
         <ToastProvider>
           <PwaProvider>
             <AppRoutes />

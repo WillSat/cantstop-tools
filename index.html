@@ -5,19 +5,55 @@
     <script>
       (function () {
         try {
+          var origin = 'https://cantstop.win';
+          var path = location.pathname;
+          var isZh = path === '/zh' || path.indexOf('/zh/') === 0;
           var stored = localStorage.getItem('cantstop-language');
-          var primary = (
-            (navigator.languages && navigator.languages[0]) ||
-            navigator.language ||
-            'en'
-          ).toLowerCase();
-          var language =
-            stored === 'zh' || stored === 'en'
-              ? stored
-              : primary.indexOf('zh') === 0
-                ? 'zh'
-                : 'en';
-          document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+          if (!isZh && stored === 'zh') {
+            location.replace(
+              '/zh' + (path === '/' ? '' : path) + location.search + location.hash,
+            );
+            return;
+          }
+          if (isZh) localStorage.setItem('cantstop-language', 'zh');
+          document.documentElement.lang = isZh ? 'zh-CN' : 'en';
+
+          var logical = isZh ? path.slice(3) || '/' : path;
+          logical = logical === '/' ? '/' : logical.replace(/\/+$/, '');
+          var enUrl = origin + (logical === '/' ? '/' : logical);
+          var zhUrl = origin + '/zh' + (logical === '/' ? '' : logical);
+          var currentUrl = isZh ? zhUrl : enUrl;
+          function setHref(id, href) {
+            var element = document.getElementById(id);
+            if (element) element.setAttribute('href', href);
+          }
+          setHref('canonical-link', currentUrl);
+          setHref('hreflang-en', enUrl);
+          setHref('hreflang-zh', zhUrl);
+          setHref('hreflang-default', enUrl);
+
+          var ogUrl = document.querySelector('meta[property="og:url"]');
+          if (ogUrl) ogUrl.setAttribute('content', currentUrl);
+          var ogLocale = document.querySelector('meta[property="og:locale"]');
+          if (ogLocale) ogLocale.setAttribute('content', isZh ? 'zh_CN' : 'en_US');
+          var ogLocaleAlt = document.querySelector('meta[property="og:locale:alternate"]');
+          if (ogLocaleAlt) ogLocaleAlt.setAttribute('content', isZh ? 'en_US' : 'zh_CN');
+
+          if (isZh) {
+            document.title = 'Cantstop Tools · 浏览器本地工具箱';
+            var description =
+              '浏览器本地工具箱：图片、PDF、音频、文本、时间、编码、计算与人类测试。无需上传，所有处理都在本地完成。';
+            var metaDescription = document.querySelector('meta[name="description"]');
+            if (metaDescription) metaDescription.setAttribute('content', description);
+            var ogTitle = document.querySelector('meta[property="og:title"]');
+            if (ogTitle) ogTitle.setAttribute('content', document.title);
+            var ogDescription = document.querySelector('meta[property="og:description"]');
+            if (ogDescription) ogDescription.setAttribute('content', description);
+            var twitterTitle = document.querySelector('meta[name="twitter:title"]');
+            if (twitterTitle) twitterTitle.setAttribute('content', document.title);
+            var twitterDescription = document.querySelector('meta[name="twitter:description"]');
+            if (twitterDescription) twitterDescription.setAttribute('content', description);
+          }
         } catch (e) {}
       })();
     </script>
@@ -25,10 +61,13 @@
     <title>Cantstop Tools · Browser-native toolbox</title>
     <meta
       name="description"
-      content="A browser-native toolbox for image cropping, collage, grid slicing and format conversion, live spectrograms, metronome, encoding and encryption, timestamps, Unicode symbols, regex testing, chmod, fancy text, base conversion, data format conversion, advanced calculation, crontab schedules, reaction timing and attention tests, PDF metadata, page editing and password protection, and LaTeX formula rendering with transparent SVG export. No uploads; everything runs locally."
+      content="A browser-native toolbox for image cropping, collage, grid slicing and format conversion, live spectrograms, metronome, encoding and encryption, timestamps, Unicode symbols, regex testing, chmod, fancy text, base conversion, data format conversion, advanced calculation, crontab schedules, reaction timing and attention tests, PDF metadata, page editing and password protection, LaTeX formula rendering with transparent SVG export, and a visual color converter with palettes. No uploads; everything runs locally."
     />
     <meta name="robots" content="index, follow" id="robots-meta" />
     <link rel="canonical" href="https://cantstop.win/" id="canonical-link" />
+    <link rel="alternate" hreflang="en" href="https://cantstop.win/" id="hreflang-en" />
+    <link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh" id="hreflang-zh" />
+    <link rel="alternate" hreflang="x-default" href="https://cantstop.win/" id="hreflang-default" />
     <meta name="theme-color" content="#f5f2ea" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -42,7 +81,7 @@
     <meta property="og:title" content="Cantstop Tools · Browser-native toolbox" />
     <meta
       property="og:description"
-      content="A browser-native toolbox for image cropping, collage, grid slicing and format conversion, live spectrograms, metronome, encoding and encryption, timestamps, Unicode symbols, regex testing, chmod, fancy text, base conversion, data format conversion, advanced calculation, crontab schedules, reaction timing and attention tests, PDF metadata, page editing and password protection, and LaTeX formula rendering with transparent SVG export. No uploads; everything runs locally."
+      content="A browser-native toolbox for image cropping, collage, grid slicing and format conversion, live spectrograms, metronome, encoding and encryption, timestamps, Unicode symbols, regex testing, chmod, fancy text, base conversion, data format conversion, advanced calculation, crontab schedules, reaction timing and attention tests, PDF metadata, page editing and password protection, LaTeX formula rendering with transparent SVG export, and a visual color converter with palettes. No uploads; everything runs locally."
     />
     <meta property="og:url" content="https://cantstop.win/" />
     <meta property="og:image" content="https://cantstop.win/og.png" />
@@ -56,7 +95,7 @@
     <meta name="twitter:title" content="Cantstop Tools · Browser-native toolbox" />
     <meta
       name="twitter:description"
-      content="A browser-native toolbox for image cropping, collage, grid slicing and format conversion, live spectrograms, metronome, encoding and encryption, timestamps, Unicode symbols, regex testing, chmod, fancy text, base conversion, data format conversion, advanced calculation, crontab schedules, reaction timing and attention tests, PDF metadata, page editing and password protection, and LaTeX formula rendering with transparent SVG export. No uploads; everything runs locally."
+      content="A browser-native toolbox for image cropping, collage, grid slicing and format conversion, live spectrograms, metronome, encoding and encryption, timestamps, Unicode symbols, regex testing, chmod, fancy text, base conversion, data format conversion, advanced calculation, crontab schedules, reaction timing and attention tests, PDF metadata, page editing and password protection, LaTeX formula rendering with transparent SVG export, and a visual color converter with palettes. No uploads; everything runs locally."
     />
     <meta name="twitter:image" content="https://cantstop.win/og.png" />
     <meta name="twitter:image:alt" content="Cantstop Tools · Browser-native toolbox" />
@@ -68,9 +107,9 @@
         "url": "https://cantstop.win/",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Any",
-        "inLanguage": "en",
-        "description": "A browser-native toolbox for image cropping, collage, grid slicing and format conversion, live spectrograms, metronome, encoding and encryption, timestamps, Unicode symbols, regex testing, chmod, fancy text, base conversion, data format conversion, advanced calculation, crontab schedules, reaction timing and attention tests, PDF metadata, page editing and password protection, and LaTeX formula rendering with transparent SVG export. No uploads; everything runs locally.",
-        "featureList": ["Browser-local processing", "Image cropping and perspective correction", "Edge-aligned transparent collage with proportional scaling", "Square 2 × 2 and 3 × 3 grid slicing", "Batch image format conversion", "Lossy and lossless export", "Live spectrum and scrolling spectrogram", "BPM / seconds-per-beat metronome", "Base64 / URL / Hex encoding", "MD5 / SHA hashing", "AES-256-GCM encryption", "Unix timestamps and standard date formats", "Unicode symbols by category", "Regex matching and highlighting", "Chmod permission calculation", "Unicode fancy text alphabets", "Binary / octal / decimal / hex / base-24 conversion", "Data format conversion (CSV / JSON / YAML / properties)", "High-precision formula calculator with equation solving", "Visual reaction time test", "Schulte table attention test", "PDF metadata inspection and page editing", "PDF rotation, mirroring and black-and-white conversion", "PDF and image conversion", "AES-256 PDF encryption and decryption", "LaTeX formula rendering and transparent SVG export", "Crontab next-run calculator"],
+        "inLanguage": ["en", "zh-CN"],
+        "description": "A browser-native toolbox for image cropping, collage, grid slicing and format conversion, live spectrograms, metronome, encoding and encryption, timestamps, Unicode symbols, regex testing, chmod, fancy text, base conversion, data format conversion, advanced calculation, crontab schedules, reaction timing and attention tests, PDF metadata, page editing and password protection, LaTeX formula rendering with transparent SVG export, and a visual color converter with palettes. No uploads; everything runs locally.",
+        "featureList": ["Browser-local processing", "Image cropping and perspective correction", "Edge-aligned transparent collage with proportional scaling", "Square 2 × 2 and 3 × 3 grid slicing", "Batch image format conversion", "Lossy and lossless export", "Live spectrum and scrolling spectrogram", "BPM / seconds-per-beat metronome", "Base64 / URL / Hex encoding", "MD5 / SHA hashing", "AES-256-GCM encryption", "Unix timestamps and standard date formats", "Unicode symbols by category", "Regex matching and highlighting", "Chmod permission calculation", "Unicode fancy text alphabets", "Binary / octal / decimal / hex / base-24 conversion", "Data format conversion (CSV / JSON / YAML / properties)", "High-precision formula calculator with equation solving", "Visual reaction time test", "Schulte table attention test", "PDF metadata inspection and page editing", "PDF rotation, mirroring and black-and-white conversion", "PDF and image conversion", "AES-256 PDF encryption and decryption", "LaTeX formula rendering and transparent SVG export", "Visual color conversion with hue wheel and palettes", "Crontab next-run calculator"],
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
       }
     </script>

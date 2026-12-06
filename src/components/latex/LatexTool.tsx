@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '../ui/Button';
 import { useToast } from '../ui/Toast';
 import { MathFieldEditor, type MathFieldHandle } from '../calculator/MathFieldEditor';
 import {
+  AlertIcon,
   CheckIcon,
+  ChevronDownIcon,
   CopyIcon,
   DownloadIcon,
   SpinnerIcon,
@@ -20,6 +24,131 @@ type EditorMode = 'visual' | 'code';
 
 const DEFAULT_LATEX = String.raw`E = mc^2`;
 
+interface MenuChoice {
+  label: string;
+  description: string;
+  warning?: boolean;
+  onSelect: () => void;
+}
+
+interface ActionMenuProps {
+  label: string;
+  icon: ReactNode;
+  variant?: 'secondary' | 'primary';
+  disabled?: boolean;
+  choices: MenuChoice[];
+}
+
+function ActionMenu({ label, icon, variant = 'secondary', disabled, choices }: ActionMenuProps) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [menuStyle, setMenuStyle] = useState<CSSProperties>({ visibility: 'hidden' });
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const trigger = triggerRef.current;
+    const menu = menuRef.current;
+    if (!trigger || !menu) return;
+    const triggerRect = trigger.getBoundingClientRect();
+    const menuRect = menu.getBoundingClientRect();
+    const margin = 8;
+    const left = Math.min(
+      Math.max(margin, triggerRect.right - menuRect.width),
+      Math.max(margin, window.innerWidth - menuRect.width - margin),
+    );
+    let top = triggerRect.bottom + 6;
+    if (top + menuRect.height > window.innerHeight - margin) {
+      top = Math.max(margin, triggerRect.top - menuRect.height - 6);
+    }
+    setMenuStyle({ left, top, visibility: 'visible' });
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <>
+      <div ref={triggerRef}>
+        <Button
+          size="sm"
+          variant={variant}
+          icon={icon}
+          disabled={disabled}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          className="gap-1.5"
+          onClick={() => setOpen((current) => !current)}
+        >
+          {label}
+          <ChevronDownIcon
+            size={11}
+            className={cn('transition-transform', open && 'rotate-180')}
+          />
+        </Button>
+      </div>
+      {open
+        ? createPortal(
+            <>
+              <div
+                className="fixed inset-0 z-40"
+                aria-hidden="true"
+                onPointerDown={() => setOpen(false)}
+              />
+              <div
+                ref={menuRef}
+                role="menu"
+                aria-label={label}
+                style={menuStyle}
+                className="fixed z-50 min-w-[220px] max-w-[290px] rounded-xl border border-line bg-surface p-1 shadow-float"
+              >
+                {choices.map((choice) => (
+                  <button
+                    key={choice.label}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setOpen(false);
+                      choice.onSelect();
+                    }}
+                    className="flex w-full flex-col items-start rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-sunken"
+                  >
+                    <span className="text-[11px] font-medium text-ink">{choice.label}</span>
+                    <span
+                      className={cn(
+                        'mt-0.5 text-[9.5px] leading-snug',
+                        choice.warning
+                          ? 'flex items-start gap-1 rounded-md bg-warn/10 px-1.5 py-1 text-warn'
+                          : 'text-faint',
+                      )}
+                    >
+                      {choice.warning ? <AlertIcon size={10} className="mt-px shrink-0" /> : null}
+                      {choice.description}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>,
+            document.body,
+          )
+        : null}
+    </>
+  );
+}
+
 export function LatexTool() {
   const toast = useToast();
   const visualRef = useRef<MathFieldHandle>(null);
@@ -31,7 +160,8 @@ export function LatexTool() {
   const [error, setError] = useState<string | null>(null);
   const [isRendering, setIsRendering] = useState(true);
   const [copied, setCopied] = useState(false);
-  const [svgCopied, setSvgCopied] = useState(false);
+  const [pngBusy, setPngBusy] = useState(false);
+  const [docxBusy, setDocxBusy] = useState(false);
   const renderId = useRef(0);
 
   useEffect(() => {
@@ -93,6 +223,74 @@ export function LatexTool() {
   };
 
 
+  const downloadDocx = async () => {
+    if (!latex.trim() || docxBusy) return;
+    setDocxBusy(true);
+    try {
+      const { latexToDocxBlob } = await import('../../lib/latexDocx');
+      const blob = latexToDocxBlob(latex);
+      triggerDownload(blob, `formula-${todayStamp()}.docx`);
+      toast.push(
+        t(
+          'Word document downloaded with an editable equation.',
+          '已下载包含可编辑公式的 Word 文档。',
+        ),
+        'success',
+      );
+    } catch {
+      toast.push(
+        t(
+          'Could not create the Word document for this formula.',
+          '无法为这个公式生成 Word 文档。',
+        ),
+        'error',
+      );
+    } finally {
+      setDocxBusy(false);
+    }
+  };
+
+  const copyMathml = async () => {
+    const formula = latex.trim();
+    if (!formula) return;
+    try {
+      if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+        throw new Error('Clipboard writing unavailable');
+      }
+      const { latexToMathML } = await import('../../lib/latex');
+      const mathml = latexToMathML(formula);
+      const html = `<!doctype html><html><head><meta charset="utf-8"></head><body>${mathml}</body></html>`;
+      const htmlBlob = new Blob([html], { type: 'text/html' });
+      const textBlob = new Blob([mathml], { type: 'text/plain' });
+      const xmlBlob = new Blob([mathml], { type: 'application/mathml+xml' });
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            'text/html': htmlBlob,
+            'text/plain': textBlob,
+            'application/mathml+xml': xmlBlob,
+          }),
+        ]);
+      } catch {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            'text/html': htmlBlob,
+            'text/plain': textBlob,
+          }),
+        ]);
+      }
+      toast.push(t('MathML copied to clipboard.', 'MathML 已复制到剪贴板。'), 'success');
+    } catch {
+      toast.push(
+        t(
+          'Could not generate MathML for this formula.',
+          '无法为这个公式生成 MathML。',
+        ),
+        'error',
+      );
+    }
+  };
+
   const copyLatex = async () => {
     try {
       await navigator.clipboard.writeText(latex);
@@ -112,34 +310,96 @@ export function LatexTool() {
     toast.push(t('Transparent SVG downloaded.', '透明 SVG 已下载。'), 'success');
   };
 
-  const copyVector = async () => {
-    if (!svg) return;
-    const svgBlob = new Blob([svg], { type: 'image/svg+xml' });
-    const htmlBlob = new Blob([svg], { type: 'text/html' });
+  const rasterizeSvg = async (): Promise<{ blob: Blob; width: number; height: number } | null> => {
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const baseWidth = image.naturalWidth || 320;
+      const baseHeight = image.naturalHeight || 120;
+      const scale = Math.min(4, 8192 / Math.max(baseWidth, baseHeight));
+      const width = Math.max(1, Math.round(baseWidth * scale));
+      const height = Math.max(1, Math.round(baseHeight * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      if (!context) return null;
+      context.clearRect(0, 0, width, height);
+      context.drawImage(image, 0, 0, width, height);
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob((value) => resolve(value), 'image/png');
+      });
+      return blob ? { blob, width, height } : null;
+    } catch {
+      return null;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const copyPng = async () => {
+    if (!svg || pngBusy) return;
+    setPngBusy(true);
     try {
       if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
         throw new Error('Clipboard image writing unavailable');
       }
-      try {
-        await navigator.clipboard.write([
-          new ClipboardItem({
-            'text/html': htmlBlob,
-            'image/svg+xml': svgBlob,
-          }),
-        ]);
-      } catch {
-        // Some browsers reject unsupported clipboard MIME types as a whole.
-        // The HTML representation still carries the inline SVG vector.
-        await navigator.clipboard.write([new ClipboardItem({ 'text/html': htmlBlob })]);
-      }
-      setSvgCopied(true);
-      window.setTimeout(() => setSvgCopied(false), 1400);
-      toast.push(t('Vector image copied to clipboard.', '矢量图已复制到剪贴板。'), 'success');
+      const png = await rasterizeSvg();
+      if (!png) throw new Error('PNG rendering failed');
+      await navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': png.blob }),
+      ]);
+      toast.push(t('High-resolution PNG copied to clipboard.', '高分辨率 PNG 已复制到剪贴板。'), 'success');
     } catch {
       toast.push(
         t(
-          'Could not copy the vector image. Download the SVG instead.',
-          '无法复制矢量图，请改用“下载 SVG”。',
+          'Could not copy the PNG image. Try downloading it instead.',
+          '无法复制 PNG 图片，请尝试“下载 PNG”。',
+        ),
+        'error',
+      );
+    } finally {
+      setPngBusy(false);
+    }
+  };
+
+  const downloadPng = async () => {
+    if (!svg || pngBusy) return;
+    setPngBusy(true);
+    try {
+      const png = await rasterizeSvg();
+      if (!png) throw new Error('PNG rendering failed');
+      triggerDownload(png.blob, `formula-${todayStamp()}-highres.png`);
+      toast.push(t('High-resolution PNG downloaded.', '高分辨率 PNG 已下载。'), 'success');
+    } catch {
+      toast.push(t('Could not create the PNG image.', '无法生成 PNG 图片。'), 'error');
+    } finally {
+      setPngBusy(false);
+    }
+  };
+
+  const copyVector = async () => {
+    if (!svg) return;
+    try {
+      if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+        throw new Error('Clipboard image writing unavailable');
+      }
+      // Copy vector data only. Do not add a PNG/HTML fallback here: the
+      // destination should receive SVG or fail visibly, never silently paste
+      // a rasterized copy.
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'image/svg+xml': new Blob([svg], { type: 'image/svg+xml' }),
+        }),
+      ]);
+      toast.push(t('SVG vector copied to clipboard.', 'SVG 矢量图已复制到剪贴板。'), 'success');
+    } catch {
+      toast.push(
+        t(
+          'Could not copy SVG to the clipboard. Download the SVG file instead.',
+          '无法把 SVG 写入剪贴板，请改用“下载 SVG”。',
         ),
         'error',
       );
@@ -150,15 +410,7 @@ export function LatexTool() {
     <div className="space-y-4">
       <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-5">
-          <div>
-            <h2 className="text-[13px] font-medium text-ink">{t('Formula editor', '公式编辑')}</h2>
-            <p className="mt-0.5 text-[10px] text-faint">
-              {t(
-                'Typeset visually or edit the LaTeX code directly.',
-                '可视化排版，或直接编辑 LaTeX 代码。',
-              )}
-            </p>
-          </div>
+          <h2 className="text-[13px] font-medium text-ink">{t('Formula editor', '公式编辑')}</h2>
         </div>
 
         <div className="px-4 pt-3 sm:px-5">
@@ -259,8 +511,8 @@ export function LatexTool() {
             </div>
           </div>
 
-          <div className="min-w-0">
-            <div className="relative flex min-h-[210px] items-center justify-center overflow-auto rounded-xl border border-line bg-white p-5">
+          <div className="flex min-w-0 flex-col">
+            <div className="relative flex min-h-[210px] flex-1 items-center justify-center overflow-auto rounded-xl border border-line bg-white p-5">
               {isRendering ? (
                 <SpinnerIcon size={20} className="text-accent" />
               ) : svg ? (
@@ -287,25 +539,57 @@ export function LatexTool() {
               icon={copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
               onClick={() => void copyLatex()}
             >
-              {copied ? t('Copied', '已复制') : t('Copy LaTeX', '复制 LaTeX')}
+              {copied ? t('Copied', '已复制') : t('Copy LaTeX code', '复制 LaTeX 代码')}
             </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              icon={svgCopied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
-              disabled={!svg || isRendering}
-              onClick={() => void copyVector()}
-            >
-              {svgCopied ? t('Copied', '已复制') : t('Copy vector', '复制矢量图')}
-            </Button>
-            <Button
-              size="sm"
+            <ActionMenu
+              label={t('Copy to clipboard', '复制到剪贴板')}
+              icon={<CopyIcon size={13} />}
+              disabled={!svg || isRendering || pngBusy}
+              choices={[
+                {
+                  label: t('SVG vector', 'SVG 矢量图'),
+                  description: t(
+                    'Some apps cannot read SVG data directly from the clipboard. Download the SVG and paste it as a file instead.',
+                    '某些应用可能不支持直接从剪贴板获取 SVG 数据，请改用下载 SVG 后通过文件的形式进行粘贴',
+                  ),
+                  warning: true,
+                  onSelect: () => void copyVector(),
+                },
+                {
+                  label: t('MathML', 'MathML'),
+                  description: t('XML math markup for compatible apps', '用于兼容应用的 XML 数学标记'),
+                  onSelect: () => void copyMathml(),
+                },
+                {
+                  label: t('PNG image (4×)', 'PNG 图片（4×）'),
+                  description: t('High-resolution transparent image', '高分辨率透明图片'),
+                  onSelect: () => void copyPng(),
+                },
+              ]}
+            />
+            <ActionMenu
+              label={t('Download', '下载')}
               icon={<DownloadIcon size={13} />}
-              disabled={!svg || isRendering}
-              onClick={downloadSvg}
-            >
-              {t('Download SVG', '下载 SVG')}
-            </Button>
+              variant="primary"
+              disabled={!svg || isRendering || pngBusy || docxBusy}
+              choices={[
+                {
+                  label: t('SVG vector file', 'SVG 矢量文件'),
+                  description: t('Editable and losslessly scalable', '可编辑、可无损缩放'),
+                  onSelect: downloadSvg,
+                },
+                {
+                  label: t('PNG image (4×)', 'PNG 图片（4×）'),
+                  description: t('High-resolution transparent image', '高分辨率透明图片'),
+                  onSelect: () => void downloadPng(),
+                },
+                {
+                  label: t('Word document (.docx)', 'Word 文档（.docx）'),
+                  description: t('Editable native Word equation', 'Word 中可编辑的原生公式'),
+                  onSelect: () => void downloadDocx(),
+                },
+              ]}
+            />
           </div>
         </div>
       </section>
@@ -323,8 +607,12 @@ export function LatexTool() {
               '插入按钮分为七个类别，并按常用程度排列；点击会在光标处插入对应 LaTeX。',
             ),
             t(
-              'Download a standalone SVG or copy it to the clipboard as a vector image; its background is transparent.',
-              '可下载独立 SVG，也可把矢量图复制到剪贴板；背景透明。',
+              'Copy the LaTeX source, or copy the formula as SVG, MathML or PNG from the clipboard menu; the download menu saves SVG, PNG or a DOCX file.',
+              '可复制 LaTeX 源码，也可通过剪贴板菜单复制 SVG、MathML 或 PNG；下载菜单可保存 SVG、PNG 或 DOCX 文件。',
+            ),
+            t(
+              'Download a Word document (.docx) to get the formula as a native, editable Word equation.',
+              '下载 Word 文档（.docx），即可得到 Word 中可编辑的原生公式。',
             ),
           ].map((line) => (
             <li key={line} className="flex gap-2">

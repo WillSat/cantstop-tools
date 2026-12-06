@@ -14,6 +14,7 @@ import {
   setCurrentLanguage,
   type Language,
 } from '../lib/i18n';
+import { localizedPath } from '../lib/site';
 
 interface I18nContextValue {
   language: Language;
@@ -31,13 +32,25 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [language]);
 
   const setLanguage = useCallback((next: Language) => {
-    setCurrentLanguage(next);
-    applyDocumentLanguage(next);
     try {
       window.localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
     } catch {
       // The language still applies for this visit.
     }
+
+    const currentPath = window.location.pathname;
+    const targetPath = localizedPath(currentPath, next);
+    if (targetPath !== currentPath) {
+      // The router basename and static language signals are URL-derived, so a
+      // preference change is a full navigation to the equivalent language URL.
+      window.location.assign(
+        `${targetPath}${window.location.search}${window.location.hash}`,
+      );
+      return;
+    }
+
+    setCurrentLanguage(next);
+    applyDocumentLanguage(next);
     setLanguageState(next);
   }, []);
 

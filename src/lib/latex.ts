@@ -4,7 +4,10 @@ import { SVG } from 'mathjax-full/js/output/svg.js';
 import { liteAdaptor } from 'mathjax-full/js/adaptors/liteAdaptor.js';
 import { RegisterHTMLHandler } from 'mathjax-full/js/handlers/html.js';
 import { AllPackages } from 'mathjax-full/js/input/tex/AllPackages.js';
+import { STATE } from 'mathjax-full/js/core/MathItem.js';
+import { SerializedMmlVisitor } from 'mathjax-full/js/core/MmlTree/SerializedMmlVisitor.js';
 import type { LiteElement } from 'mathjax-full/js/adaptors/lite/Element.js';
+import type { MmlNode } from 'mathjax-full/js/core/MmlTree/MmlNode.js';
 
 const adaptor = liteAdaptor();
 RegisterHTMLHandler(adaptor);
@@ -12,6 +15,7 @@ RegisterHTMLHandler(adaptor);
 const tex = new TeX({ packages: AllPackages });
 const svg = new SVG({ fontCache: 'none' });
 const html = mathjax.document('', { InputJax: tex, OutputJax: svg });
+const mmlVisitor = new SerializedMmlVisitor();
 
 export interface LatexRenderResult {
   svg: string;
@@ -78,4 +82,87 @@ export function renderLatexToSvg(latex: string): LatexRenderResult {
     },
   );
   return { svg: markup, width, height };
+}
+
+
+function elementChildren(element: Element): Element[] {
+  return Array.from(element.children);
+}
+
+function previousElement(element: Element): Element | null {
+  let previous = element.previousSibling;
+  while (previous && previous.nodeType !== 1) previous = previous.previousSibling;
+  return (previous as Element | null) ?? null;
+}
+
+function hasDescendant(element: Element, tagName: string): boolean {
+  if (element.tagName === tagName) return true;
+  return Array.from(element.childNodes).some(
+    (child) => child.nodeType === 1 && hasDescendant(child as Element, tagName),
+  );
+}
+
+function unwrap(element: Element): void {
+  const parent = element.parentNode;
+  if (!parent) return;
+  while (element.firstChild) parent.insertBefore(element.firstChild, element);
+  parent.removeChild(element);
+}
+
+/**
+ * mhchem uses zero-width phantoms as alignment bases for subscripts and
+ * superscripts. MathML-to-OMML converters drop the phantom but keep its
+ * placeholder glyph, which turns H2O into HX2O (or an invisible-base script).
+ * Move the script onto the preceding element before converting.
+ */
+function sanitizeMathML(mathml: string): string {
+  const document = new DOMParser().parseFromString(mathml, 'application/xml');
+  const math = document.documentElement;
+
+  Array.from(math.querySelectorAll('semantics')).forEach(unwrap);
+  Array.from(math.querySelectorAll('annotation')).forEach((node) => node.parentNode?.removeChild(node));
+
+  Array.from(math.querySelectorAll('msub, msup, msubsup')).forEach((script) => {
+    const children = elementChildren(script);
+    const base = children[0];
+    if (!base || !hasDescendant(base, 'mphantom')) return;
+    const previous = previousElement(script);
+    if (!previous) {
+      const empty = document.createElement('mrow');
+      script.replaceChild(empty, base);
+      return;
+    }
+    const replacement = document.createElement(script.tagName);
+    previous.parentNode?.removeChild(previous);
+    replacement.appendChild(previous);
+    for (const child of children.slice(1)) replacement.appendChild(child);
+    script.parentNode?.replaceChild(replacement, script);
+  });
+
+  let padded: Element | null = null;
+  while ((padded = math.querySelector('mpadded'))) unwrap(padded);
+  let phantom: Element | null = null;
+  while ((phantom = math.querySelector('mphantom'))) phantom.parentNode?.removeChild(phantom);
+
+  return new XMLSerializer().serializeToString(math);
+}
+
+/**
+ * Typeset LaTeX to MathML using the same MathJax configuration as the preview.
+ * This keeps mhchem chemistry and the other TeX packages available to DOCX
+ * generation instead of relying on MathLive's narrower converter.
+ */
+export function latexToMathML(latex: string): string {
+  const source = latex.trim();
+  if (!source) throw new Error('Formula is empty');
+  const root = html.convert(source, {
+    display: true,
+    end: STATE.COMPILED,
+    em: 16,
+    ex: 8,
+    containerWidth: 1200,
+  }) as MmlNode;
+  const serialized = mmlVisitor.visitTree(root);
+  if (serialized.includes('merror')) throw new Error('LaTeX syntax error');
+  return sanitizeMathML(serialized);
 }

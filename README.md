@@ -25,6 +25,7 @@ The production build registers a service worker. The app shell and any tool you 
 - **Base Converter** — exact BigInt conversion between binary, octal, decimal, hexadecimal and base 24.
 - **Advanced Calculator** — typeset formula editing, exact and high-precision evaluation, and equation solving.
 - **LaTeX Formula Renderer** — compose formulas visually or in LaTeX, preview them live and export transparent SVG vector images.
+- **Color Tool** — visual color workspace with 8-format conversion, hue-wheel position, and same-hue, complementary, split-complementary, triadic and square palettes.
 - **Crontab Calculator** — preview the next runs of a cron expression in your local time zone.
 - **Data Format Converter** — convert between CSV, JSON, YAML and Java properties, with upload, paste, copy and download.
 - **Reaction Time Test** — multi-round visual reaction timing with false-start detection and fastest / slowest / average results.
@@ -48,6 +49,8 @@ The same list is shown on the [About page](https://cantstop.win/about). Keep bot
 - [Papa Parse](https://www.papaparse.com/) — MIT
 - [MathLive](https://mathlive.io/) — MIT
 - [MathJax](https://www.mathjax.org/) — Apache-2.0
+- [mathml2omml](https://github.com/fiduswriter/mathml2omml) — LGPL-3.0-or-later
+- [Culori](https://culorijs.org/) — MIT
 - [CortexJS Compute Engine](https://cortexjs.io/compute-engine/) — MIT
 - [jSquash](https://github.com/jamsinclair/jSquash) — Apache-2.0
 - [libheif-js](https://github.com/catdad-experiments/libheif-js) — LGPL-3.0

@@ -1,5 +1,10 @@
 import { useCallback, useEffect } from 'react';
-import { canonicalUrl, isIndexableHost } from '../lib/site';
+import {
+  canonicalUrl,
+  isIndexableHost,
+  localizedPath,
+  stripLanguagePrefix,
+} from '../lib/site';
 import { getLanguage } from '../lib/i18n';
 
 export function usePageMeta(
@@ -10,10 +15,32 @@ export function usePageMeta(
   useEffect(() => {
     const previousTitle = document.title;
     document.title = title;
+    const currentPath = window.location.pathname;
+    const logicalPath = stripLanguagePrefix(currentPath);
+    const language = getLanguage();
+    const enUrl = canonicalUrl(localizedPath(logicalPath, 'en'));
+    const zhUrl = canonicalUrl(localizedPath(logicalPath, 'zh'));
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (canonical) canonical.setAttribute('href', canonicalUrl(window.location.pathname));
+    if (canonical) canonical.setAttribute('href', canonicalUrl(currentPath));
     const ogUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
-    if (ogUrl) ogUrl.setAttribute('content', canonicalUrl(window.location.pathname));
+    if (ogUrl) ogUrl.setAttribute('content', canonicalUrl(currentPath));
+
+    const alternates = [
+      ['hreflang-en', enUrl],
+      ['hreflang-zh', zhUrl],
+      ['hreflang-default', enUrl],
+    ] as const;
+    for (const [id, href] of alternates) {
+      let link = document.getElementById(id) as HTMLLinkElement | null;
+      if (!link) {
+        link = document.createElement('link');
+        link.id = id;
+        link.rel = 'alternate';
+        link.hreflang = id === 'hreflang-zh' ? 'zh-CN' : id === 'hreflang-en' ? 'en' : 'x-default';
+        document.head.appendChild(link);
+      }
+      link.href = href;
+    }
 
     const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
     const previousRobots = robots?.getAttribute('content') ?? null;
@@ -42,7 +69,6 @@ export function usePageMeta(
       if (element && content) element.setAttribute('content', content);
     });
 
-    const language = getLanguage();
     const ogLocale = document.querySelector<HTMLMetaElement>('meta[property="og:locale"]');
     const previousOgLocale = ogLocale?.getAttribute('content') ?? null;
     if (ogLocale) ogLocale.setAttribute('content', language === 'zh' ? 'zh_CN' : 'en_US');

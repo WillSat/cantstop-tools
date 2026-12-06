@@ -1,4 +1,12 @@
-import { SITE_ORIGIN, canonicalUrl, isIndexableHost, isIndexablePath } from './lib/site';
+import {
+  SITE_ORIGIN,
+  canonicalUrl,
+  isIndexableHost,
+  isIndexablePath,
+  languageFromPath,
+  localizedPath,
+  stripLanguagePrefix,
+} from './lib/site';
 
 interface Env {
   ASSETS: {
@@ -42,10 +50,25 @@ export default {
     const response = await env.ASSETS.fetch(request);
     const headers = new Headers(response.headers);
     const contentType = headers.get('content-type') ?? '';
-
     const isHtml = contentType.includes('text/html');
+    const language = languageFromPath(url.pathname);
+    const logicalPath = stripLanguagePrefix(url.pathname);
+
     if (isHtml) {
       headers.set('Link', `<${canonicalUrl(url.pathname)}>; rel="canonical"`);
+      headers.append(
+        'Link',
+        `<${canonicalUrl(localizedPath(logicalPath, 'en'))}>; rel="alternate"; hreflang="en"`,
+      );
+      headers.append(
+        'Link',
+        `<${canonicalUrl(localizedPath(logicalPath, 'zh'))}>; rel="alternate"; hreflang="zh-CN"`,
+      );
+      headers.append(
+        'Link',
+        `<${canonicalUrl(localizedPath(logicalPath, 'en'))}>; rel="alternate"; hreflang="x-default"`,
+      );
+      headers.set('Content-Language', language === 'zh' ? 'zh-CN' : 'en');
     }
 
     if (!indexableHost) {
@@ -57,7 +80,86 @@ export default {
       );
     }
 
-    return new Response(response.body, {
+    // The SPA shell is shared by both languages. Patch the static head at the
+    // edge so crawlers that do not execute JavaScript still receive the right
+    // language, canonical URL, hreflang alternates and a localized fallback
+    // title/description. Route-specific copy is filled in after hydration.
+    let body: BodyInit | null = response.body;
+    if (isHtml) {
+      const enUrl = canonicalUrl(localizedPath(logicalPath, 'en'));
+      const zhUrl = canonicalUrl(localizedPath(logicalPath, 'zh'));
+      const currentUrl = canonicalUrl(url.pathname);
+      let html = await response.text();
+
+      if (language === 'zh') {
+        html = html.replace('<html lang="en">', '<html lang="zh-CN">');
+      }
+
+      html = html
+        .replace(
+          /(<link rel="canonical" href=")[^"]*(" id="canonical-link")/,
+          `$1${currentUrl}$2`,
+        )
+        .replace(
+          /(<link rel="alternate" hreflang="en" href=")[^"]*(" id="hreflang-en")/,
+          `$1${enUrl}$2`,
+        )
+        .replace(
+          /(<link rel="alternate" hreflang="zh-CN" href=")[^"]*(" id="hreflang-zh")/,
+          `$1${zhUrl}$2`,
+        )
+        .replace(
+          /(<link rel="alternate" hreflang="x-default" href=")[^"]*(" id="hreflang-default")/,
+          `$1${enUrl}$2`,
+        )
+        .replace(
+          /(<meta property="og:url" content=")[^"]*(")/,
+          `$1${currentUrl}$2`,
+        );
+
+      if (language === 'zh') {
+        const fallbackTitle = 'Cantstop Tools · 浏览器本地工具箱';
+        const fallbackDescription =
+          '浏览器本地工具箱：图片、PDF、音频、文本、时间、编码、计算与人类测试。无需上传，所有处理都在本地完成。';
+        html = html
+          .replace(/<title>[^<]*<\/title>/, `<title>${fallbackTitle}</title>`)
+          .replace(
+            /(<meta\s+name="description"\s+content=")[^"]*(")/s,
+            `$1${fallbackDescription}$2`,
+          )
+          .replace(
+            /(<meta property="og:title" content=")[^"]*(")/,
+            `$1${fallbackTitle}$2`,
+          )
+          .replace(
+            /(<meta\s+property="og:description"\s+content=")[^"]*(")/s,
+            `$1${fallbackDescription}$2`,
+          )
+          .replace(
+            /(<meta name="twitter:title" content=")[^"]*(")/,
+            `$1${fallbackTitle}$2`,
+          )
+          .replace(
+            /(<meta\s+name="twitter:description"\s+content=")[^"]*(")/s,
+            `$1${fallbackDescription}$2`,
+          )
+          .replace(
+            /(<meta property="og:locale" content=")[^"]*(")/,
+            '$1zh_CN$2',
+          )
+          .replace(
+            /(<meta property="og:locale:alternate" content=")[^"]*(")/,
+            '$1en_US$2',
+          );
+      }
+
+      body = html;
+      headers.delete('Content-Length');
+      headers.delete('Content-Encoding');
+      headers.delete('ETag');
+    }
+
+    return new Response(body, {
       status: response.status,
       statusText: response.statusText,
       headers,
