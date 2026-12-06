@@ -17,6 +17,15 @@ interface Env {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+
+    // Always serve the canonical HTTPS origin. Cloudflare's Always Use HTTPS
+    // setting is preferred at the zone level, but this keeps HTTP from
+    // returning a duplicate 200 page if that setting is ever disabled.
+    if (url.protocol === 'http:') {
+      url.protocol = 'https:';
+      return Response.redirect(url.toString(), 301);
+    }
+
     const indexableHost = isIndexableHost(url.hostname);
 
     // robots.txt is host-scoped. The canonical host allows crawling and points
