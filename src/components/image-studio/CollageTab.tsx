@@ -697,16 +697,6 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
                 )
               )}
             </p>
-            <Button
-              className="mt-2 w-full"
-              variant="danger"
-              size="sm"
-              icon={<TrashIcon size={13} />}
-              disabled={!selectedTile || isExporting}
-              onClick={removeSelectedTile}
-            >
-              {t('Remove selected image', '删除选中的图片')}
-            </Button>
 
             {isLoading ? (
               <p className="mt-3 flex items-center gap-2 text-[10px] text-muted">
@@ -927,6 +917,19 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
                   </p>
                 </div>
               )}
+
+              {selectedTile && !isExporting ? (
+                <Button
+                  className="absolute bottom-3 right-3 z-40 border border-danger/25 bg-surface/95 shadow-panel backdrop-blur-sm hover:bg-danger/10 sm:bottom-4 sm:right-4"
+                  variant="danger"
+                  size="sm"
+                  icon={<TrashIcon size={13} />}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onClick={removeSelectedTile}
+                >
+                  {t('Remove selected image', '删除选中的图片')}
+                </Button>
+              ) : null}
             </div>
           </div>
 

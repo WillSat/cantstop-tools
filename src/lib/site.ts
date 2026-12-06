@@ -21,6 +21,7 @@ export const INDEXABLE_PATHS = [
   '/reaction-test',
   '/schulte-table',
   '/pdf',
+  '/latex',
   '/about',
 ] as const;
 

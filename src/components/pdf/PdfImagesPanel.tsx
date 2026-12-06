@@ -38,14 +38,16 @@ function Panel({
   children,
 }: {
   title: string;
-  description: string;
+  description?: string;
   children: React.ReactNode;
 }) {
   return (
     <section className="flex min-w-0 flex-col overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
       <div className="border-b border-line px-4 py-3.5 sm:px-5">
         <h2 className="text-[13px] font-medium text-ink">{title}</h2>
-        <p className="mt-1 text-[10.5px] leading-relaxed text-faint">{description}</p>
+        {description ? (
+          <p className="mt-1 text-[10.5px] leading-relaxed text-faint">{description}</p>
+        ) : null}
       </div>
       <div className="flex flex-1 flex-col p-4 sm:p-5">{children}</div>
     </section>
@@ -231,13 +233,7 @@ export function PdfImagesPanel() {
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-      <Panel
-        title={t('Images to PDF', '多图合并为 PDF')}
-        description={t(
-          'Merge images in this order, one image per A4 page. Use the up and down buttons to reorder.',
-          '按当前顺序把图片合并为 PDF，每张图片一页 A4；可用上下按钮调整顺序。',
-        )}
-      >
+      <Panel title={t('Images to PDF', '多图合并为 PDF')}>
         {images.length === 0 ? (
           <FileDropzone
             accept={IMAGE_ACCEPT}

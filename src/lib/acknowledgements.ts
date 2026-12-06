@@ -93,6 +93,15 @@ export const ACKNOWLEDGEMENTS: readonly CreditGroup[] = [
         ],
       },
       {
+        name: 'MathJax',
+        url: 'https://www.mathjax.org/',
+        license: 'Apache-2.0',
+        description: [
+          'LaTeX typesetting and standalone SVG export for formulas.',
+          '公式的 LaTeX 排版与独立 SVG 导出。',
+        ],
+      },
+      {
         name: 'jSquash',
         url: 'https://github.com/jamsinclair/jSquash',
         license: 'Apache-2.0',

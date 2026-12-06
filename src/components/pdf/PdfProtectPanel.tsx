@@ -88,12 +88,6 @@ export function PdfProtectPanel() {
         <h2 className="text-[13px] font-medium text-ink">
           {t('Password protection', 'PDF 加解密')}
         </h2>
-        <p className="mt-1 text-[10.5px] leading-relaxed text-faint">
-          {t(
-            'Add or remove an AES-256 password. All processing happens in this tab.',
-            '为 PDF 添加或移除 AES-256 密码，全部在当前标签页本地完成。',
-          )}
-        </p>
       </div>
 
       {!info ? (

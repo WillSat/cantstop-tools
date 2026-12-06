@@ -61,6 +61,9 @@ const PdfPage = lazy(() =>
 const AboutPage = lazy(() =>
   import('./pages/AboutPage').then((module) => ({ default: module.AboutPage })),
 );
+const LatexPage = lazy(() =>
+  import('./pages/LatexPage').then((module) => ({ default: module.LatexPage })),
+);
 
 function AppRoutes() {
   const { language } = useLanguage();
@@ -90,6 +93,7 @@ function AppRoutes() {
           <Route path="reaction-test" element={<ReactionTestPage />} />
           <Route path="schulte-table" element={<SchulteTablePage />} />
           <Route path="pdf" element={<PdfPage />} />
+          <Route path="latex" element={<LatexPage />} />
           <Route path="about" element={<AboutPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

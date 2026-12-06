@@ -292,6 +292,20 @@ const toolGroups: Array<{ category: Copy; tools: Array<{ index: string; to: stri
           ['Local time', '本地时区'],
         ],
       },
+      {
+        index: '17',
+        to: '/latex',
+        title: ['LaTeX Formula Renderer', 'LaTeX 公式渲染'],
+        description: [
+          'Compose formulas visually or in LaTeX, preview them live, and export transparent SVG vector images.',
+          '通过可视化或 LaTeX 代码编写公式，实时预览并导出透明 SVG 矢量图。',
+        ],
+        tags: [
+          ['LaTeX', 'LaTeX'],
+          ['SVG', 'SVG'],
+          ['Formula', '公式'],
+        ],
+      },
     ],
   },
 ];
@@ -637,8 +651,8 @@ export function HomePage() {
   usePageMeta(
     t('Cantstop Tools · Browser-native toolbox', 'Cantstop Tools · 浏览器本地工具箱'),
     t(
-      'A browser-native toolbox for image cropping, collage, grid slicing and format conversion, live spectrograms, metronome, encoding and encryption, timestamps, Unicode symbols, regex testing, chmod, fancy text, base conversion, data format conversion, advanced calculation, crontab schedules, reaction timing and attention tests, and PDF metadata, page editing and password protection. No uploads; everything runs locally.',
-      '浏览器本地工具箱：图片裁剪、拼图、宫格切图与格式转换、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号、正则表达式测试、Chmod 权限计算、特殊字体生成器、进制转换、数据格式转换（CSV / JSON / YAML / Properties）、高级计算、Crontab 执行时间计算、反应速度测试、舒尔特方格，以及 PDF 元数据查看与页面编辑、加解密。无需上传，所有处理都在本地完成。',
+      'A browser-native toolbox for image cropping, collage, grid slicing and format conversion, live spectrograms, metronome, encoding and encryption, timestamps, Unicode symbols, regex testing, chmod, fancy text, base conversion, data format conversion, advanced calculation, crontab schedules, reaction timing and attention tests, PDF metadata, page editing and password protection, and LaTeX formula rendering with transparent SVG export. No uploads; everything runs locally.',
+      '浏览器本地工具箱：图片裁剪、拼图、宫格切图与格式转换、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号、正则表达式测试、Chmod 权限计算、特殊字体生成器、进制转换、数据格式转换（CSV / JSON / YAML / Properties）、高级计算、Crontab 执行时间计算、反应速度测试、舒尔特方格，PDF 元数据查看与页面编辑、加解密，以及 LaTeX 公式渲染与透明 SVG 导出。无需上传，所有处理都在本地完成。',
     ),
   );
 
