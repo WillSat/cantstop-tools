@@ -190,6 +190,13 @@ export const LockIcon = (props: IconProps) => (
   </Icon>
 );
 
+export const UnlockIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="5" y="10.5" width="14" height="9.5" rx="2.2" />
+    <path d="M8.5 10.5V7a3.8 3.8 0 0 1 7.1-2" />
+  </Icon>
+);
+
 export const LayersIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="m12 3.5 8.5 4.5L12 12.5 3.5 8 12 3.5Z" />

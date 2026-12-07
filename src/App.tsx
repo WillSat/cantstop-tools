@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { SiteLayout } from './components/layout/SiteLayout';
 import { ToastProvider } from './components/ui/Toast';
@@ -68,6 +68,9 @@ const LatexPage = lazy(() =>
 const ColorPage = lazy(() =>
   import('./pages/ColorPage').then((module) => ({ default: module.ColorPage })),
 );
+const MindMapPage = lazy(() =>
+  import('./pages/MindMapPage').then((module) => ({ default: module.MindMapPage })),
+);
 
 function AppRoutes() {
   const { language } = useLanguage();
@@ -75,6 +78,14 @@ function AppRoutes() {
   return (
     <div data-language={language}>
       <Routes>
+        <Route
+          path="mindmap"
+          element={
+            <Suspense fallback={<div className="fixed inset-0 bg-[#e7e6e1]" />}>
+              <MindMapPage />
+            </Suspense>
+          }
+        />
         <Route element={<SiteLayout />}>
           <Route index element={<HomePage />} />
           <Route path="image" element={<ImageStudioPage />} />

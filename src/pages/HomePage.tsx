@@ -38,7 +38,28 @@ function Hero() {
  *   no extra 器. Established object names (节拍器, 舒尔特方格) stay as-is.
  * - The card title, page heading and meta title must use the same name.
  */
-const toolGroups: Array<{ category: Copy; tools: Array<{ index: string; to: string; title: Copy; description: Copy; tags: Copy[]; featured?: boolean }> }> = [
+const toolGroups: Array<{ category: Copy; tools: Array<{ index: string; to: string; title: Copy; description: Copy; tags: Copy[]; featured?: boolean; spotlight?: boolean }> }> = [
+  {
+    category: ['Featured', '重点工具'],
+    tools: [
+      {
+        index: '00',
+        to: '/mindmap',
+        title: ['Mind Map', '思维导图'],
+        description: [
+          'A full-screen infinite canvas for branching ideas, with multiple local maps, movable roots, themed branches, autosave and JSON import/export.',
+          '全屏无限画布梳理想法：多个本地文件、可自由移动的根节点、主题分支、自动保存与 JSON 导入导出。',
+        ],
+        tags: [
+          ['Multiple files', '多文件'],
+          ['Infinite canvas', '无限画布'],
+          ['Local save', '本地保存'],
+        ],
+        featured: true,
+        spotlight: true,
+      },
+    ],
+  },
   {
     category: ['Documents & Images', '文档与图片'],
     tools: [
@@ -616,7 +637,11 @@ function ToolsSection() {
                   <Link
                     key={tool.to}
                     to={tool.to}
-                    className="group relative flex min-h-[98px] flex-col rounded-2xl border border-line bg-surface p-4 transition-colors duration-300 hover:border-line-strong"
+                    className={cn(
+                      'group relative flex min-h-[98px] flex-col rounded-2xl border border-line bg-surface p-4 transition-colors duration-300 hover:border-line-strong',
+                      tool.spotlight &&
+                        'border-ink/15 bg-[linear-gradient(135deg,color-mix(in_srgb,var(--surface)_92%,var(--accent)_8%),var(--surface))] p-5 sm:col-span-2 sm:min-h-[126px] sm:p-6 xl:col-span-3',
+                    )}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-baseline gap-2.5">
@@ -633,9 +658,11 @@ function ToolsSection() {
                         <h4
                           className={cn(
                             'text-[15px] leading-snug tracking-[-0.025em] text-ink',
-                            tool.featured
-                              ? 'font-semibold underline decoration-ink/40 underline-offset-4'
-                              : 'font-medium',
+                            tool.spotlight
+                              ? 'text-[18px] font-bold underline decoration-ink/35 decoration-[1.5px] underline-offset-[6px]'
+                              : tool.featured
+                                ? 'font-semibold underline decoration-ink/40 underline-offset-4'
+                                : 'font-medium',
                           )}
                         >
                           {t(tool.title[0], tool.title[1])}
@@ -650,6 +677,18 @@ function ToolsSection() {
                     <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
                       {t(tool.description[0], tool.description[1])}
                     </p>
+                    {tool.spotlight ? (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {tool.tags.map((tag) => (
+                          <span
+                            key={tag[0]}
+                            className="rounded-full border border-line bg-surface/60 px-2 py-0.5 text-[9px] text-muted"
+                          >
+                            {t(tag[0], tag[1])}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
                   </Link>
                 ))}
               </div>
@@ -665,8 +704,8 @@ export function HomePage() {
   usePageMeta(
     t('Cantstop Tools · Browser-native toolbox', 'Cantstop Tools · 浏览器本地工具箱'),
     t(
-      'A browser-native toolbox for image cropping, collage, grid slicing and format conversion, live spectrograms, metronome, encoding and encryption, timestamps, Unicode symbols, regex testing, chmod, fancy text, base conversion, data format conversion, advanced calculation, crontab schedules, reaction timing and attention tests, PDF metadata, page editing and password protection, LaTeX formula rendering with transparent SVG export, and a visual color converter with palettes. No uploads; everything runs locally.',
-      '浏览器本地工具箱：图片裁剪、拼图、宫格切图与格式转换、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号、正则表达式测试、Chmod 权限计算、特殊字体生成器、进制转换、数据格式转换（CSV / JSON / YAML / Properties）、高级计算、Crontab 执行时间计算、反应速度测试、舒尔特方格，PDF 元数据查看与页面编辑、加解密，LaTeX 公式渲染与透明 SVG 导出，以及可视化颜色转换与配色工具。无需上传，所有处理都在本地完成。',
+      'A browser-native toolbox for image cropping, collage, grid slicing and format conversion, live spectrograms, metronome, encoding and encryption, timestamps, Unicode symbols, regex testing, chmod, fancy text, base conversion, data format conversion, advanced calculation, crontab schedules, reaction timing and attention tests, PDF metadata, page editing and password protection, LaTeX formula rendering with transparent SVG export, a visual color converter with palettes, and a full-screen local-first mind map. No uploads; everything runs locally.',
+      '浏览器本地工具箱：图片裁剪、拼图、宫格切图与格式转换、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号、正则表达式测试、Chmod 权限计算、特殊字体生成器、进制转换、数据格式转换（CSV / JSON / YAML / Properties）、高级计算、Crontab 执行时间计算、反应速度测试、舒尔特方格，PDF 元数据查看与页面编辑、加解密，LaTeX 公式渲染与透明 SVG 导出，可视化颜色转换与配色工具，以及全屏本地思维导图。无需上传，所有处理都在本地完成。',
     ),
   );
 

@@ -24,6 +24,7 @@ export const INDEXABLE_PATHS = [
   '/pdf',
   '/latex',
   '/color',
+  '/mindmap',
   '/about',
 ] as const;
 

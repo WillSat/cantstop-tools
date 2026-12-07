@@ -85,6 +85,34 @@ export function renderLatexToSvg(latex: string): LatexRenderResult {
 }
 
 
+/**
+ * Render an inline formula to SVG. Width and height stay in ex units so the
+ * formula follows the node's font size when it is placed inline.
+ */
+export function renderLatexToInlineSvg(latex: string): string {
+  const source = latex.trim();
+  if (!source) throw new Error('Formula is empty');
+  const node = html.convert(source, {
+    display: false,
+    em: 16,
+    ex: 8,
+    containerWidth: 1200,
+  });
+  const output = adaptor.outerHTML(node as LiteElement);
+  if (output.includes('data-mjx-error') || output.includes('<merror')) {
+    throw new Error('LaTeX syntax error');
+  }
+  const svg = output.match(/<svg[\s\S]*?<\/svg>/)?.[0];
+  if (!svg) throw new Error('Could not render this formula');
+  return svg.replace(/<svg([^>]*)>/, (_match, attributes: string) => {
+    const style = attributes.match(/\sstyle="([^"]*)"/)?.[1] ?? '';
+    let next = attributes.replace(/\s(style|role|focusable)="[^"]*"/g, '');
+    next += ` style="${style};color:inherit;display:inline-block;max-width:100%;height:auto"`;
+    if (!/\bxmlns=/.test(next)) next += ' xmlns="http://www.w3.org/2000/svg"';
+    return `<svg${next}>`;
+  });
+}
+
 function elementChildren(element: Element): Element[] {
   return Array.from(element.children);
 }

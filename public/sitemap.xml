@@ -17,6 +17,22 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://cantstop.win/mindmap</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/mindmap"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/mindmap"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/mindmap"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/zh/mindmap</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/mindmap"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/mindmap"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/mindmap"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://cantstop.win/image</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/image"/>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/image"/>
