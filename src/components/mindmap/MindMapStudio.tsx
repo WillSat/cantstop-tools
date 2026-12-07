@@ -2476,7 +2476,7 @@ function MindMapEditor({
 
       <div
         data-mm-ui
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col gap-2 p-3 sm:flex-row sm:items-end sm:justify-between sm:p-5"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-start gap-2 p-3 sm:flex-row sm:items-end sm:justify-between sm:p-5"
       >
         <div data-mm-help className="relative hidden items-center lg:flex">
           {helpOpen ? (
@@ -2524,7 +2524,7 @@ function MindMapEditor({
           </button>
         </div>
 
-        <div className={cn(GLASS, 'pointer-events-auto relative flex max-w-full items-center gap-1 rounded-2xl p-1.5')}>
+        <div className={cn(GLASS, 'pointer-events-auto relative flex w-fit max-w-full items-center gap-1 rounded-2xl p-1.5')}>
           <ToolButton
             icon={<PlusIcon size={14} />}
             label={t('Root', '根节点')}
@@ -2562,7 +2562,7 @@ function MindMapEditor({
               aria-label={t('Root color theme', '根节点颜色主题')}
               className={cn(
                 GLASS,
-                'absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-1.5 rounded-2xl px-3 py-2.5',
+                'absolute bottom-full left-0 mb-2 flex max-w-[calc(100vw-24px)] items-center gap-1.5 overflow-x-auto rounded-2xl px-3 py-2.5 sm:left-1/2 sm:-translate-x-1/2',
               )}
             >
               <span className="mr-1 whitespace-nowrap text-[9px] text-[rgb(var(--mm-ink)/0.50)]">
@@ -2592,7 +2592,7 @@ function MindMapEditor({
           ) : null}
         </div>
 
-        <div className={cn(GLASS, 'pointer-events-auto flex shrink-0 items-center gap-0.5 self-end rounded-2xl p-1.5 sm:self-auto')}>
+        <div className={cn(GLASS, 'pointer-events-auto flex w-fit shrink-0 items-center gap-0.5 self-end rounded-2xl p-1.5 sm:self-auto')}>
           <button
             type="button"
             onClick={() => {
