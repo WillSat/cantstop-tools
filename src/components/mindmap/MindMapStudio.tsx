@@ -1259,19 +1259,24 @@ function MindMapEditor({
 
     let menuLeft: number;
     let menuTop: number;
-    const belowTop = bottom + gap;
-    if (belowTop + menuHeight <= shell.clientHeight - padding) {
+    const rightLeft = right + gap;
+    const leftLeft = left - gap - menuWidth;
+    if (rightLeft + menuWidth <= shell.clientWidth - padding) {
+      // Default: attach to the right side of the node.
+      menuLeft = rightLeft;
+      menuTop = clampY(centerY - menuHeight / 2);
+    } else if (leftLeft >= padding) {
+      // Right side is occluded by the viewport; fall back to the left.
+      menuLeft = leftLeft;
+      menuTop = clampY(centerY - menuHeight / 2);
+    } else if (top - gap - menuHeight >= 72) {
+      // Neither side fits; prefer above.
       menuLeft = clampX(centerX - menuWidth / 2);
-      menuTop = belowTop;
-    } else if (right + gap + menuWidth <= shell.clientWidth - padding) {
-      menuLeft = right + gap;
-      menuTop = clampY(centerY - menuHeight / 2);
-    } else if (left - gap - menuWidth >= padding) {
-      menuLeft = left - gap - menuWidth;
-      menuTop = clampY(centerY - menuHeight / 2);
+      menuTop = top - gap - menuHeight;
     } else {
+      // Last resort: below.
       menuLeft = clampX(centerX - menuWidth / 2);
-      menuTop = clampY(top - menuHeight - gap);
+      menuTop = clampY(bottom + gap);
     }
     menu.style.left = `${menuLeft}px`;
     menu.style.top = `${menuTop}px`;
