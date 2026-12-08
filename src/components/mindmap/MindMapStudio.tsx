@@ -14,8 +14,10 @@ import { t } from '../../lib/i18n';
 import { useTheme, type ResolvedTheme, type ThemePreference } from '../../hooks/useTheme';
 import {
   ArrowLeftIcon,
+  CopyIcon,
   DownloadIcon,
   LockIcon,
+  PasteIcon,
   PlusIcon,
   TrashIcon,
   UnlockIcon,
@@ -60,6 +62,11 @@ type ZoomMode = 'transform' | 'css-zoom';
 type ViewMode = 'canvas' | 'outline';
 const ZOOM_MODE_KEY = 'cantstop-mindmap-zoom-mode-v2';
 const VIEW_MODE_KEY = 'cantstop-mindmap-view-mode';
+const IS_MAC_PLATFORM =
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
+const MOD_LABEL = IS_MAC_PLATFORM ? '⌘' : 'Ctrl+';
+const COPY_SHORTCUT = `${MOD_LABEL}C`;
+const PASTE_SHORTCUT = `${MOD_LABEL}V`;
 
 function readZoomMode(): ZoomMode {
   try {
@@ -90,6 +97,169 @@ interface SafariGestureEvent extends Event {
   readonly scale: number;
   readonly clientX?: number;
   readonly clientY?: number;
+}
+
+interface NodeClipboardPayload {
+  app: 'cantstop-mindmap-clipboard';
+  version: 1;
+  rootId: string;
+  nodes: MindMapNode[];
+}
+
+const NODE_CLIPBOARD_APP = 'cantstop-mindmap-clipboard';
+
+function parseNodeClipboard(value: unknown): NodeClipboardPayload | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Record<string, unknown>;
+  if (raw.app !== NODE_CLIPBOARD_APP || raw.version !== 1) return null;
+  if (typeof raw.rootId !== 'string' || !Array.isArray(raw.nodes)) return null;
+  if (raw.nodes.length === 0 || raw.nodes.length > 5000) return null;
+
+  const nodes: MindMapNode[] = [];
+  const seen = new Set<string>();
+  for (const entry of raw.nodes) {
+    if (!entry || typeof entry !== 'object') continue;
+    const record = entry as Record<string, unknown>;
+    if (typeof record.id !== 'string' || !record.id || seen.has(record.id)) continue;
+    if (record.parentId !== null && typeof record.parentId !== 'string') continue;
+    if (typeof record.text !== 'string') continue;
+    seen.add(record.id);
+    const extraParentIds = Array.isArray(record.extraParentIds)
+      ? record.extraParentIds.filter(
+          (id): id is string => typeof id === 'string' && id !== record.id,
+        )
+      : undefined;
+    nodes.push({
+      id: record.id,
+      parentId: (record.parentId as string | null | undefined) ?? null,
+      rootId: typeof record.rootId === 'string' ? record.rootId : record.id,
+      text: record.text.slice(0, 2000),
+      collapsed: record.collapsed === true,
+      ...(extraParentIds && extraParentIds.length > 0
+        ? { extraParentIds: Array.from(new Set(extraParentIds)) }
+        : {}),
+      ...(typeof record.x === 'number' && Number.isFinite(record.x) ? { x: record.x } : {}),
+      ...(typeof record.y === 'number' && Number.isFinite(record.y) ? { y: record.y } : {}),
+      ...(typeof record.theme === 'number' && Number.isFinite(record.theme)
+        ? { theme: Math.max(0, Math.min(MINDMAP_THEMES.length - 1, Math.round(record.theme))) }
+        : {}),
+    });
+  }
+
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const root = byId.get(raw.rootId);
+  if (!root) return null;
+  const children = new Map<string, MindMapNode[]>();
+  for (const node of nodes) {
+    if (node.id === root.id) continue;
+    if (!node.parentId || !byId.has(node.parentId)) return null;
+    const list = children.get(node.parentId) ?? [];
+    list.push(node);
+    children.set(node.parentId, list);
+  }
+  const reachable = new Set<string>([root.id]);
+  const queue = [root.id];
+  while (queue.length > 0) {
+    const current = queue.pop()!;
+    for (const child of children.get(current) ?? []) {
+      if (!reachable.has(child.id)) {
+        reachable.add(child.id);
+        queue.push(child.id);
+      }
+    }
+  }
+  if (reachable.size !== nodes.length) return null;
+  return { app: NODE_CLIPBOARD_APP, version: 1, rootId: root.id, nodes };
+}
+
+function buildNodeClipboardPayload(
+  nodes: MindMapNode[],
+  rootId: string,
+): NodeClipboardPayload | null {
+  const ids = descendantsOf(nodes, rootId);
+  if (!ids.has(rootId)) return null;
+  const subtree = nodes.filter((node) => ids.has(node.id));
+  return {
+    app: NODE_CLIPBOARD_APP,
+    version: 1,
+    rootId,
+    nodes: subtree,
+  };
+}
+
+function materializeClipboardPayload(
+  payload: NodeClipboardPayload,
+  destinationParent: MindMapNode | null,
+  destinationRootId: string,
+  rootPosition?: { x: number; y: number },
+): { nodes: MindMapNode[]; newRootId: string } {
+  const idMap = new Map(payload.nodes.map((node) => [node.id, uid()]));
+  const newRootId = idMap.get(payload.rootId)!;
+  const destinationParentId = destinationParent?.id ?? null;
+  const nodes = payload.nodes.map((node) => {
+    const isSourceRoot = node.id === payload.rootId;
+    const newId = idMap.get(node.id)!;
+    const parentId = isSourceRoot
+      ? destinationParentId
+      : node.parentId
+        ? (idMap.get(node.parentId) ?? null)
+        : null;
+    const rootId = destinationParent ? destinationRootId : newRootId;
+    const extraParentIds = node.extraParentIds
+      ?.map((id) => idMap.get(id))
+      .filter((id): id is string => Boolean(id) && id !== newId && id !== parentId);
+    const next: MindMapNode = {
+      id: newId,
+      parentId,
+      rootId,
+      text: node.text,
+      ...(node.collapsed ? { collapsed: true } : {}),
+      ...(extraParentIds && extraParentIds.length > 0
+        ? { extraParentIds: Array.from(new Set(extraParentIds)) }
+        : {}),
+    };
+    if (!destinationParent && isSourceRoot) {
+      next.theme = node.theme ?? 0;
+      next.x = rootPosition?.x ?? node.x ?? 0;
+      next.y = rootPosition?.y ?? node.y ?? 0;
+    }
+    return next;
+  });
+  return { nodes, newRootId };
+}
+
+async function writeTextToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    /* fall through to the legacy path */
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', 'true');
+    area.style.position = 'fixed';
+    area.style.left = '-100000px';
+    document.body.appendChild(area);
+    area.select();
+    const copied = document.execCommand('copy');
+    area.remove();
+    return copied;
+  } catch {
+    return false;
+  }
+}
+
+async function readTextFromClipboard(): Promise<string | null> {
+  try {
+    if (navigator.clipboard?.readText) return await navigator.clipboard.readText();
+  } catch {
+    /* permission denied */
+  }
+  return null;
 }
 
 const IS_SAFARI = (() => {
@@ -282,6 +452,8 @@ interface NodeCardProps {
   onPointerUp: (event: ReactPointerEvent<HTMLDivElement>) => void;
   descendantCount: number;
   fontFamily: string;
+  locked: boolean;
+  onFocus: (id: string) => void;
   onToggleCollapse: (id: string) => void;
   onUndo: () => void;
 }
@@ -299,6 +471,8 @@ function NodeCard({
   onPointerUp,
   descendantCount,
   fontFamily,
+  locked,
+  onFocus,
   onToggleCollapse,
   onUndo,
 }: NodeCardProps) {
@@ -391,11 +565,21 @@ function NodeCard({
       onPointerCancel={onPointerUp}
       onClick={(event) => {
         event.stopPropagation();
+        if (locked) {
+          onFocus(item.node.id);
+          return;
+        }
         onSelect(item.node.id, event.metaKey || event.ctrlKey);
       }}
       onDoubleClick={(event) => {
         event.stopPropagation();
-        onEdit(item.node.id);
+        if (!locked) onEdit(item.node.id);
+      }}
+      onContextMenu={(event) => {
+        if (editing) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onFocus(item.node.id);
       }}
     >
       {descendantCount > 0 ? (
@@ -584,17 +768,6 @@ function SiblingIcon({ size = 17 }: { size?: number }) {
 }
 
 
-function DetachIcon({ size = 17 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M7 19v-7a3 3 0 0 1 3-3h7" />
-      <path d="m14 6 3 3-3 3" />
-      <circle cx="5" cy="19" r="2" />
-      <path d="M3 21 1.5 22.5" opacity="0.4" />
-    </svg>
-  );
-}
-
 function MoveUpIcon({ size = 17 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -609,6 +782,24 @@ function MoveDownIcon({ size = 17 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 5v14" />
       <path d="m6 13 6 6 6-6" />
+    </svg>
+  );
+}
+
+function FitViewIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />
+      <path d="m6 6 3 3M18 6l-3 3M6 18l3-3M18 18l-3-3" opacity="0.55" />
+    </svg>
+  );
+}
+
+function SmartFoldIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 5h16M4 19h16" />
+      <path d="m9 8 3 3 3-3M9 16l3-3 3 3" />
     </svg>
   );
 }
@@ -653,6 +844,45 @@ function ToolButton({
     >
       {icon}
       {!iconOnly ? <span className="hidden sm:inline">{label}</span> : null}
+    </button>
+  );
+}
+
+function NodeMenuButton({
+  icon,
+  label,
+  shortcut,
+  onClick,
+  disabled,
+  danger,
+}: {
+  icon: ReactNode;
+  label: string;
+  shortcut?: string;
+  onClick: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+}) {
+  const title = shortcut ? `${label} · ${shortcut}` : label;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      aria-label={title}
+      className={cn(
+        'flex h-6 w-full select-none items-center gap-1 rounded-md px-1.5 text-[rgb(var(--mm-ink)/0.62)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-30',
+        danger && 'hover:bg-red-500/10 hover:text-red-700',
+      )}
+    >
+      <span className="flex size-[14px] shrink-0 items-center justify-center">{icon}</span>
+      <span className="min-w-0 flex-1 whitespace-nowrap text-left text-[9px] font-medium leading-none">{label}</span>
+      {shortcut ? (
+        <kbd className="rounded border border-[rgb(var(--mm-glass-border)/0.14)] bg-[rgb(var(--mm-glass-bg)/0.45)] px-1 py-0 font-mono text-[6px] leading-[9px] text-[rgb(var(--mm-ink)/0.40)]">
+          {shortcut}
+        </kbd>
+      ) : null}
     </button>
   );
 }
@@ -703,6 +933,7 @@ function MindMapEditor({
   const [latexVersion, setLatexVersion] = useState(0);
   const [zoomMode, setZoomMode] = useState<ZoomMode>(readZoomMode);
   const [viewMode, setViewMode] = useState<ViewMode>(readViewMode);
+  const [nodeMenuOpen, setNodeMenuOpen] = useState(false);
   const [locked, setLocked] = useState(initialFile.locked);
   const [guides, setGuides] = useState<{ x: number | null; y: number | null }>({
     x: null,
@@ -711,6 +942,36 @@ function MindMapEditor({
   const [appearance, setAppearance] = useState<MindMapAppearance>(
     initialFile.appearance ?? DEFAULT_APPEARANCE,
   );
+
+  // Safari's compact/glass toolbar samples theme-color; keep it aligned with
+  // the canvas while this editor is mounted.
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    const color = canvasBackgroundColor(appearance.background, resolvedTheme === 'dark');
+    const timer = window.setTimeout(() => meta.setAttribute('content', color), 0);
+    return () => {
+      window.clearTimeout(timer);
+      meta.setAttribute('content', resolvedTheme === 'dark' ? '#0e0f0d' : '#f5f2ea');
+    };
+  }, [appearance.background, resolvedTheme]);
+
+  useLayoutEffect(() => {
+    // Safari 26 paints its compact glass toolbar from the document background
+    // behind the fixed canvas. Keep html/body in sync so the top strip bleeds
+    // the canvas colour instead of the site paper colour.
+    const color = canvasBackgroundColor(appearance.background, resolvedTheme === 'dark');
+    const root = document.documentElement;
+    const body = document.body;
+    const previousRoot = root.style.backgroundColor;
+    const previousBody = body.style.backgroundColor;
+    root.style.backgroundColor = color;
+    body.style.backgroundColor = color;
+    return () => {
+      root.style.backgroundColor = previousRoot;
+      body.style.backgroundColor = previousBody;
+    };
+  }, [appearance.background, resolvedTheme]);
   const appearanceRef = useRef<MindMapAppearance>(appearance);
   appearanceRef.current = appearance;
 
@@ -792,6 +1053,7 @@ function MindMapEditor({
   const layoutNodesRef = useRef<PositionedNode[]>([]);
   layoutNodesRef.current = layout.nodes;
   const floatingMenuRef = useRef<HTMLDivElement>(null);
+  const nodeClipboardRef = useRef<NodeClipboardPayload | null>(null);
 
   const pushUndo = useCallback(() => {
     undoRef.current = nodesRef.current;
@@ -928,16 +1190,18 @@ function MindMapEditor({
     const menu = floatingMenuRef.current;
     const shell = shellRef.current;
     const node = selectedNodeRef.current;
-    const selectedGroup = groupSelectionRef.current;
     if (!menu || !shell) return;
     const viewport = viewportRef.current;
-    const menuWidth = menu.offsetWidth || 190;
-    const menuHeight = menu.offsetHeight || 40;
+    const menuWidth = menu.offsetWidth || 148;
+    const menuHeight = menu.offsetHeight || 200;
+    const padding = 12;
+    const gap = 8;
 
-    let centerX: number;
-    let centerY: number | null = null;
-    let nodeTop: number;
-    let nodeBottom: number;
+    let left: number;
+    let right: number;
+    let top: number;
+    let bottom: number;
+    const selectedGroup = groupSelectionRef.current;
     if (selectedGroup.length >= 2) {
       const grouped = layoutNodesRef.current.filter((entry) =>
         selectedGroup.includes(entry.node.id),
@@ -953,33 +1217,43 @@ function MindMapEditor({
         minY = Math.min(minY, entry.y - entry.height / 2);
         maxY = Math.max(maxY, entry.y + entry.height / 2);
       }
-      centerX = viewport.x + ((minX + maxX) / 2) * viewport.z;
-      centerY = viewport.y + ((minY + maxY) / 2) * viewport.z;
-      nodeTop = viewport.y + minY * viewport.z;
-      nodeBottom = viewport.y + maxY * viewport.z;
+      left = viewport.x + minX * viewport.z;
+      right = viewport.x + maxX * viewport.z;
+      top = viewport.y + minY * viewport.z;
+      bottom = viewport.y + maxY * viewport.z;
     } else {
       if (!node) return;
-      centerX = viewport.x + node.x * viewport.z;
-      nodeTop = viewport.y + (node.y - node.height / 2) * viewport.z;
-      nodeBottom = viewport.y + (node.y + node.height / 2) * viewport.z;
+      left = viewport.x + (node.x - node.width / 2) * viewport.z;
+      right = viewport.x + (node.x + node.width / 2) * viewport.z;
+      top = viewport.y + (node.y - node.height / 2) * viewport.z;
+      bottom = viewport.y + (node.y + node.height / 2) * viewport.z;
     }
 
-    const padding = 12;
-    let left = centerX - menuWidth / 2;
-    left = clamp(left, padding, shell.clientWidth - menuWidth - padding);
-    let top =
-      centerY !== null
-        ? centerY - menuHeight / 2
-        : nodeTop - menuHeight - 10;
-    if (centerY === null && top < 72) top = nodeBottom + 10;
-    if (centerY === null && top + menuHeight > shell.clientHeight - padding) {
-      top = nodeTop - menuHeight - 10;
+    const centerX = (left + right) / 2;
+    const centerY = (top + bottom) / 2;
+    const clampX = (value: number) =>
+      clamp(value, padding, Math.max(padding, shell.clientWidth - menuWidth - padding));
+    const clampY = (value: number) =>
+      clamp(value, 72, Math.max(72, shell.clientHeight - menuHeight - padding));
+
+    let menuLeft: number;
+    let menuTop: number;
+    const belowTop = bottom + gap;
+    if (belowTop + menuHeight <= shell.clientHeight - padding) {
+      menuLeft = clampX(centerX - menuWidth / 2);
+      menuTop = belowTop;
+    } else if (right + gap + menuWidth <= shell.clientWidth - padding) {
+      menuLeft = right + gap;
+      menuTop = clampY(centerY - menuHeight / 2);
+    } else if (left - gap - menuWidth >= padding) {
+      menuLeft = left - gap - menuWidth;
+      menuTop = clampY(centerY - menuHeight / 2);
+    } else {
+      menuLeft = clampX(centerX - menuWidth / 2);
+      menuTop = clampY(top - menuHeight - gap);
     }
-    if (centerY !== null) {
-      top = clamp(top, 72, shell.clientHeight - menuHeight - padding);
-    }
-    menu.style.left = `${left}px`;
-    menu.style.top = `${Math.max(padding, top)}px`;
+    menu.style.left = `${menuLeft}px`;
+    menu.style.top = `${menuTop}px`;
   }, []);
 
   const applyViewport = useCallback((next: { x: number; y: number; z: number }) => {
@@ -1038,6 +1312,7 @@ function MindMapEditor({
     setViewMode((current) => (current === 'canvas' ? 'outline' : 'canvas'));
     setEditingId(null);
     setGroupIds([]);
+    setNodeMenuOpen(false);
     setThemeOpen(false);
     setSettingsOpen(false);
     setExportOpen(false);
@@ -1067,6 +1342,26 @@ function MindMapEditor({
       viewportAnimationRef.current = window.requestAnimationFrame(step);
     },
     [applyViewport, cancelViewportAnimation],
+  );
+
+  const focusNode = useCallback(
+    (id: string) => {
+      const positioned = layout.nodes.find((entry) => entry.node.id === id);
+      const shell = shellRef.current;
+      if (!positioned || !shell) return;
+      const zoom = viewportRef.current.z;
+      cancelViewportAnimation();
+      animateViewport({
+        z: zoom,
+        x: shell.clientWidth / 2 - positioned.x * zoom,
+        y: shell.clientHeight / 2 - positioned.y * zoom,
+      });
+      setGroupIds([]);
+      setSelectedId(null);
+      setEditingId(null);
+      setNodeMenuOpen(false);
+    },
+    [animateViewport, cancelViewportAnimation, layout.nodes],
   );
 
   const zoomAt = useCallback(
@@ -1131,9 +1426,6 @@ function MindMapEditor({
     return () => window.cancelAnimationFrame(frame);
   }, [fitToNodes]);
 
-  useLayoutEffect(() => {
-    positionFloatingMenu();
-  }, [positionFloatingMenu, selectedId, editingId, locked, layout, groupIds, viewMode]);
 
   useEffect(() => {
     const previousBody = document.body.style.overflow;
@@ -1511,33 +1803,98 @@ function MindMapEditor({
     [locked, pushUndo, selectedId],
   );
 
-  const detachAsRoot = useCallback(() => {
+  const copySelectedNode = useCallback(async () => {
     if (locked || !selectedId) return;
     const current = nodesRef.current;
     const node = current.find((entry) => entry.id === selectedId);
-    if (!node || node.parentId === null) return;
-    pushUndo();
+    if (!node) return;
     setGroupIds([]);
-    const positioned = layout.nodes.find((entry) => entry.node.id === selectedId);
-    const newRootId = node.id;
-    const affected = descendantsOf(current, newRootId);
-    setNodes(
-      current.map((entry) => {
-        if (!affected.has(entry.id)) return entry;
-        if (entry.id === newRootId) {
-          return {
-            ...entry,
-            parentId: null,
-            rootId: newRootId,
-            theme: positioned?.theme ?? entry.theme ?? 0,
-            x: positioned?.x ?? entry.x ?? 0,
-            y: positioned?.y ?? entry.y ?? 0,
-          };
-        }
-        return { ...entry, rootId: newRootId };
-      }),
+    setNodeMenuOpen(false);
+
+    // A root can't be placed on the clipboard as a child. Copying a root
+    // duplicates the complete root subtree in-place instead.
+    if (node.parentId === null) {
+      const payload = buildNodeClipboardPayload(current, node.id);
+      if (!payload) return;
+      const rootY = Math.max(
+        0,
+        ...current.filter((entry) => entry.parentId === null).map((entry) => entry.y ?? 0),
+      );
+      const result = materializeClipboardPayload(payload, null, node.id, {
+        x: node.x ?? 0,
+        y: rootY + 84,
+      });
+      pushUndo();
+      setNodes((list) => [...list, ...result.nodes]);
+      setSelectedId(result.newRootId);
+      setEditingId(null);
+      toast.push(t('Root duplicated.', '已复制根节点（生成副本）。'), 'success');
+      return;
+    }
+
+    const payload = buildNodeClipboardPayload(current, node.id);
+    if (!payload) return;
+    nodeClipboardRef.current = payload;
+    const copied = await writeTextToClipboard(JSON.stringify(payload, null, 2));
+    toast.push(
+      copied
+        ? t('Node JSON copied.', '节点 JSON 已复制到剪贴板。')
+        : t(
+            'Could not write to the system clipboard; paste still works inside this tab.',
+            '无法写入系统剪贴板，但仍可在当前页面内粘贴。',
+          ),
+      copied ? 'success' : 'error',
     );
-  }, [layout.nodes, locked, pushUndo, selectedId]);
+  }, [locked, pushUndo, selectedId, toast]);
+
+  const pasteNode = useCallback(async () => {
+    if (locked || !selectedId) return;
+    const current = nodesRef.current;
+    const parent = current.find((entry) => entry.id === selectedId);
+    if (!parent) return;
+    const destinationRoot = rootOf(current, parent.id);
+    if (!destinationRoot) return;
+
+    let payload = nodeClipboardRef.current;
+    const clipboardText = await readTextFromClipboard();
+    if (clipboardText !== null && clipboardText.trim()) {
+      let parsed: NodeClipboardPayload | null = null;
+      try {
+        parsed = parseNodeClipboard(JSON.parse(clipboardText));
+      } catch {
+        parsed = null;
+      }
+      if (!parsed) {
+        toast.push(t('Clipboard does not contain a mind map node.', '剪贴板中没有有效的节点 JSON。'), 'error');
+        return;
+      }
+      payload = parsed;
+    }
+    if (!payload) {
+      toast.push(t('Copy a node first.', '请先复制一个节点。'), 'error');
+      return;
+    }
+
+    const sourceRoot = payload.nodes.find((node) => node.id === payload.rootId);
+    if (!sourceRoot || sourceRoot.parentId === null) {
+      toast.push(t('Root nodes cannot be pasted as children.', '根节点不能粘贴为子节点。'), 'error');
+      return;
+    }
+
+    const result = materializeClipboardPayload(payload, parent, destinationRoot.id);
+    pushUndo();
+    setNodes((list) => [
+      ...list.map((node) =>
+        node.id === parent.id ? { ...node, collapsed: false } : node,
+      ),
+      ...result.nodes,
+    ]);
+    setGroupIds([]);
+    setNodeMenuOpen(false);
+    setSelectedId(result.newRootId);
+    setEditingId(null);
+    toast.push(t('Node pasted as child.', '已粘贴为子节点。'), 'success');
+  }, [locked, pushUndo, selectedId, toast]);
 
   const deleteSelected = useCallback(() => {
     if (locked || !selectedId) return;
@@ -1567,6 +1924,7 @@ function MindMapEditor({
     setGroupIds([]);
     setSelectedId(id);
     setEditingId(id);
+    setNodeMenuOpen(false);
   }, [locked, pushUndo, selectedId]);
 
   const toggleCollapse = useCallback(
@@ -1786,6 +2144,31 @@ function MindMapEditor({
       ) {
         return;
       }
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey) {
+        const key = event.key.toLowerCase();
+        if (key === 'c' && selectedId) {
+          event.preventDefault();
+          void copySelectedNode();
+          return;
+        }
+        if (key === 'v' && selectedId) {
+          event.preventDefault();
+          void pasteNode();
+          return;
+        }
+      }
+      if (event.altKey && !event.metaKey && !event.ctrlKey && selectedId) {
+        if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          moveSelectedSibling(-1);
+          return;
+        }
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          moveSelectedSibling(1);
+          return;
+        }
+      }
       if (event.key === 'Tab') {
         event.preventDefault();
         if (selectedId) addChild(selectedId);
@@ -1807,7 +2190,24 @@ function MindMapEditor({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [addChild, addRoot, addSibling, deleteSelected, locked, selectedId, startEditing, undo, viewMode]);
+  }, [
+    addChild,
+    addRoot,
+    addSibling,
+    copySelectedNode,
+    deleteSelected,
+    locked,
+    moveSelectedSibling,
+    pasteNode,
+    selectedId,
+    startEditing,
+    undo,
+    viewMode,
+  ]);
+
+  useLayoutEffect(() => {
+    positionFloatingMenu();
+  }, [positionFloatingMenu, selectedId, editingId, locked, layout, groupIds, viewMode, nodeMenuOpen]);
 
   const onCanvasPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
@@ -1818,6 +2218,7 @@ function MindMapEditor({
     setGroupIds([]);
     setSelectedId(null);
     setEditingId(null);
+    setNodeMenuOpen(false);
     setThemeOpen(false);
     event.currentTarget.setPointerCapture(event.pointerId);
     panRef.current = {
@@ -1898,7 +2299,7 @@ function MindMapEditor({
     if (event.metaKey || event.ctrlKey) return;
     setGroupIds([]);
     setGuides({ x: null, y: null });
-    setSelectedId(item.node.id);
+    setSelectedId(null);
     if (item.depth === 0 || editingId === item.node.id) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     suppressClickRef.current = false;
@@ -1980,7 +2381,10 @@ function MindMapEditor({
   return (
     <div
       ref={shellRef}
-      className="mindmap-root fixed inset-0 z-0 touch-none overflow-hidden font-sans text-[rgb(var(--mm-ink))] outline-none [text-rendering:geometricPrecision]"
+      className={cn(
+        'mindmap-root fixed inset-0 z-0 touch-none overflow-hidden font-sans text-[rgb(var(--mm-ink))] outline-none [text-rendering:geometricPrecision]',
+        IS_SAFARI && 'mm-safari',
+      )}
       style={{
         backgroundColor: canvasBackgroundColor(appearance.background, resolvedTheme === 'dark'),
         colorScheme: resolvedTheme,
@@ -1993,6 +2397,30 @@ function MindMapEditor({
         const target = event.target as HTMLElement;
         if (target.closest('[data-mm-ui]') || target.closest('[data-mm-node]')) return;
         if (event.detail === 3) fitToNodes(nodesRef.current);
+      }}
+      onContextMenu={(event) => {
+        if (viewMode !== 'canvas') return;
+        const target = event.target as HTMLElement | null;
+        // Let the native spell-check/edit menu work while a node is being edited.
+        if (target?.closest('textarea, input, [contenteditable="true"]')) return;
+        event.preventDefault();
+        if (target?.closest('[data-mm-ui]') || target?.closest('[data-mm-node]')) return;
+        const shell = shellRef.current;
+        if (!shell) return;
+        const rect = shell.getBoundingClientRect();
+        const viewport = viewportRef.current;
+        const worldX = (event.clientX - rect.left - viewport.x) / viewport.z;
+        const worldY = (event.clientY - rect.top - viewport.y) / viewport.z;
+        cancelViewportAnimation();
+        animateViewport({
+          z: viewport.z,
+          x: shell.clientWidth / 2 - worldX * viewport.z,
+          y: shell.clientHeight / 2 - worldY * viewport.z,
+        });
+        setGroupIds([]);
+        setSelectedId(null);
+        setEditingId(null);
+        setNodeMenuOpen(false);
       }}
     >
       <div className="mm-ambient pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -2048,7 +2476,7 @@ function MindMapEditor({
             key={item.node.id}
             item={item}
             selected={selectedId === item.node.id || groupIds.includes(item.node.id)}
-            editing={editingId === item.node.id}
+            editing={viewMode === 'canvas' && editingId === item.node.id}
             onSelect={(id, additive) => {
               if (suppressClickRef.current) {
                 suppressClickRef.current = false;
@@ -2067,9 +2495,11 @@ function MindMapEditor({
                 });
                 setGroupIds([]);
                 setSelectedId(id);
+                setNodeMenuOpen(true);
                 return;
               }
               selectNode(id, additive);
+              setNodeMenuOpen(true);
             }}
             onEdit={(id) => {
               if (locked || suppressClickRef.current) return;
@@ -2084,6 +2514,8 @@ function MindMapEditor({
             onPointerUp={onNodePointerUp}
             descendantCount={childCounts.get(item.node.id) ?? 0}
             fontFamily={canvasFontFamily(appearance.font)}
+            locked={locked}
+            onFocus={focusNode}
             onToggleCollapse={toggleCollapse}
             onUndo={undo}
           />
@@ -2127,7 +2559,7 @@ function MindMapEditor({
 
       <div
         data-mm-ui
-        className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-3 sm:p-5"
+        className="mm-safe-top pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-3 sm:p-5"
       >
         <div className="pointer-events-auto relative">
           <div className={cn(GLASS, 'flex items-center gap-2 rounded-2xl p-1.5 pr-3')}>
@@ -2168,7 +2600,7 @@ function MindMapEditor({
                   }}
                   title={t('Click to rename', '点击重命名')}
                   aria-label={t(`Rename ${fileState.name}`, `重命名 ${fileState.name}`)}
-                  className="max-w-[190px] truncate rounded-md px-1 py-0.5 text-left text-[13px] font-semibold tracking-[-0.01em] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] disabled:pointer-events-none disabled:opacity-60 sm:max-w-[280px]"
+                  className="max-w-[190px] select-none truncate rounded-md px-1 py-0.5 text-left text-[13px] font-semibold tracking-[-0.01em] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] disabled:pointer-events-none disabled:opacity-60 sm:max-w-[280px]"
                 >
                   {fileState.name}
                 </button>
@@ -2300,7 +2732,7 @@ function MindMapEditor({
               data-mm-settings
               role="dialog"
               aria-label={t('Canvas settings and file info', '画布设置与文件信息')}
-              className="mm-glass pointer-events-auto absolute left-0 top-full z-40 mt-2 max-h-[calc(100dvh-96px)] w-[min(88vw,320px)] overflow-y-auto rounded-2xl border border-[rgb(var(--mm-glass-border)/0.35)] bg-[rgb(var(--mm-glass-bg)/var(--mm-glass-alpha))] p-4 shadow-[0_24px_70px_rgba(24,27,22,0.18)]"
+              className="mm-glass pointer-events-auto absolute left-0 top-full z-40 mt-2 max-h-[calc(100dvh-96px)] w-[min(88vw,320px)] overflow-y-auto rounded-2xl border border-[rgb(var(--mm-glass-border)/var(--mm-glass-border-alpha))] bg-[rgb(var(--mm-glass-bg)/var(--mm-glass-alpha))] p-4 shadow-[0_24px_70px_rgba(24,27,22,0.18)]"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -2427,47 +2859,60 @@ function MindMapEditor({
                 </div>
               </div>
 
-              <div className="mt-4 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[9px] font-medium text-[rgb(var(--mm-ink)/0.58)]">
-                    {t('Zoom rendering', '缩放方式')}
-                  </p>
-                  <p className="mt-0.5 text-[8px] leading-relaxed text-[rgb(var(--mm-ink)/0.42)]">
-                    {zoomMode === 'transform'
-                      ? t('Performance first · Transform', '性能优先 · Transform')
-                      : t('Clarity first · CSS Zoom', '清晰优先 · CSS Zoom')}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={zoomMode === 'css-zoom'}
-                  aria-label={t('Use CSS Zoom for clarity', '使用 CSS Zoom 优先清晰度')}
-                  title={
-                    zoomMode === 'css-zoom'
-                      ? t('Switch to Transform scaling', '切换到 Transform 缩放')
-                      : t('Switch to CSS Zoom', '切换到 CSS Zoom 缩放')
-                  }
-                  onClick={() =>
-                    setZoomMode((current) =>
-                      current === 'transform' ? 'css-zoom' : 'transform',
-                    )
-                  }
-                  className={cn(
-                    'flex h-5 w-9 shrink-0 items-center rounded-full border px-0.5 transition-colors',
-                    zoomMode === 'css-zoom'
-                      ? 'border-transparent bg-[rgb(var(--mm-ink-strong))]'
-                      : 'border-[rgb(var(--mm-glass-border)/0.16)] bg-[rgb(var(--mm-hover)/0.08)]',
-                  )}
+              <div className="mt-4">
+                <p className="text-[9px] font-medium text-[rgb(var(--mm-ink)/0.58)]">
+                  {t('Zoom rendering', '缩放方式')}
+                </p>
+                <div
+                  role="radiogroup"
+                  aria-label={t('Zoom rendering', '缩放方式')}
+                  className="mt-2 grid grid-cols-2 gap-1.5"
                 >
-                  <span
-                    className={cn(
-                      'block size-4 shrink-0 rounded-full bg-[rgb(var(--mm-glass-bg))] shadow-sm transition-transform',
-                      zoomMode === 'css-zoom' && 'translate-x-4',
-                    )}
-                  />
-                </button>
+                  {[
+                    {
+                      id: 'transform' as const,
+                      label: 'Transform',
+                      note: t('Performance first', '性能优先'),
+                    },
+                    {
+                      id: 'css-zoom' as const,
+                      label: 'CSS Zoom',
+                      note: t('Clarity first', '清晰优先'),
+                    },
+                  ].map((option) => {
+                    const active = zoomMode === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setZoomMode(option.id)}
+                        className={cn(
+                          'flex flex-col items-start rounded-lg border px-2.5 py-2 text-left transition-colors',
+                          active
+                            ? 'border-[rgb(var(--mm-ink)/0.55)] bg-[rgb(var(--mm-hover)/0.06)]'
+                            : 'border-[rgb(var(--mm-glass-border)/0.10)] hover:bg-[rgb(var(--mm-hover)/0.04)]',
+                        )}
+                      >
+                        <span className="text-[9px] font-semibold text-[rgb(var(--mm-ink)/0.78)]">
+                          {option.label}
+                        </span>
+                        <span className="mt-0.5 text-[8px] text-[rgb(var(--mm-ink)/0.42)]">
+                          {option.note}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+
+              <p className="mt-3 text-[8px] leading-relaxed text-[rgb(var(--mm-ink)/0.36)]">
+                {t(
+                  'Browser page zoom can be reset with Cmd/Ctrl + 0.',
+                  '浏览器页面被放大后，可按 ⌘/Ctrl + 0 重置页面缩放。',
+                )}
+              </p>
             </div>
           ) : null}
         </div>
@@ -2481,6 +2926,7 @@ function MindMapEditor({
           editingId={editingId}
           fontFamily={canvasFontFamily(appearance.font)}
           onSelect={(id) => {
+            setNodeMenuOpen(false);
             if (locked) {
               setGroupIds([]);
               setSelectedId(id);
@@ -2497,78 +2943,85 @@ function MindMapEditor({
         />
       ) : null}
 
-      {viewMode === 'canvas' && selectedNode && !editingId && !locked ? (
+      {viewMode === 'canvas' && nodeMenuOpen && selectedNode && !editingId && !locked ? (
         <div
           ref={floatingMenuRef}
-          data-mm-ui
           role="toolbar"
           aria-label={t('Selected node actions', '选中节点操作')}
-          className={cn(
-            GLASS,
-            'pointer-events-auto absolute z-30 flex items-center gap-0.5 rounded-2xl p-1.5',
-          )}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
+          className="mm-glass pointer-events-auto absolute z-30 flex max-h-[calc(100dvh-112px)] w-[116px] max-w-[calc(100vw-24px)] flex-col items-stretch gap-0 overflow-y-auto rounded-lg bg-[rgb(var(--mm-glass-bg)/var(--mm-glass-alpha))] p-1 shadow-[0_10px_28px_rgba(24,27,22,0.16)]"
           style={{ left: 0, top: 0 }}
         >
           <div style={{ display: isGroupSelection ? 'contents' : 'none' }}>
-            <ToolButton
+            <NodeMenuButton
               icon={<ChildIcon />}
               label={t('Shared child', '共子节点')}
               onClick={addSharedChildren}
-              iconOnly
             />
-            <ToolButton
+            <NodeMenuButton
               icon={<TrashIcon size={17} />}
               label={t('Delete', '删除')}
+              shortcut="⇧⌫"
               onClick={deleteGroup}
               danger
-              iconOnly
             />
           </div>
           <div style={{ display: isGroupSelection ? 'none' : 'contents' }}>
-          <ToolButton
+          <NodeMenuButton
             icon={<ChildIcon />}
             label={t('Child', '子节点')}
+            shortcut="Tab"
             onClick={() => addChild()}
-            iconOnly
           />
-          <ToolButton
+          <NodeMenuButton
             icon={<SiblingIcon />}
             label={t('Sibling', '同级')}
+            shortcut="Enter"
             onClick={addSibling}
             disabled={selected?.parentId === null}
-            iconOnly
           />
           <span
-            className="mx-1 h-5 w-px shrink-0 bg-[rgb(var(--mm-hover)/0.12)]"
+            className="h-px w-full shrink-0 bg-[rgb(var(--mm-hover)/0.12)]"
             aria-hidden="true"
           />
-          <ToolButton
+          <NodeMenuButton
             icon={<MoveUpIcon />}
-            label={t('Move up among siblings', '在兄弟节点中上移')}
+            label={t('Move up', '上移')}
+            shortcut="Alt+↑"
             onClick={() => moveSelectedSibling(-1)}
             disabled={locked || !canMoveSiblingUp}
-            iconOnly
           />
-          <ToolButton
+          <NodeMenuButton
             icon={<MoveDownIcon />}
-            label={t('Move down among siblings', '在兄弟节点中下移')}
+            label={t('Move down', '下移')}
+            shortcut="Alt+↓"
             onClick={() => moveSelectedSibling(1)}
             disabled={locked || !canMoveSiblingDown}
-            iconOnly
           />
-          <ToolButton
-            icon={<DetachIcon />}
-            label={t('Detach as root', '独立为根')}
-            onClick={detachAsRoot}
-            disabled={selected?.parentId === null}
-            iconOnly
+          <NodeMenuButton
+            icon={<CopyIcon size={17} />}
+            label={selected?.parentId === null ? t('Copy root', '复制根') : t('Copy', '复制')}
+            shortcut={COPY_SHORTCUT}
+            onClick={copySelectedNode}
           />
-          <ToolButton
+          <NodeMenuButton
+            icon={<PasteIcon size={17} />}
+            label={t('Paste', '粘贴')}
+            shortcut={PASTE_SHORTCUT}
+            onClick={pasteNode}
+            disabled={!selected}
+          />
+          <span
+            className="h-px w-full shrink-0 bg-[rgb(var(--mm-hover)/0.12)]"
+            aria-hidden="true"
+          />
+          <NodeMenuButton
             icon={<TrashIcon size={17} />}
             label={t('Delete', '删除')}
+            shortcut="⇧⌫"
             onClick={deleteSelected}
             danger
-            iconOnly
           />
           </div>
         </div>
@@ -2577,7 +3030,7 @@ function MindMapEditor({
       <div
         data-mm-ui
         className={cn(
-          'pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-start gap-2 p-3 sm:flex-row sm:items-end sm:justify-between sm:p-5',
+          'mm-safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-start gap-2 p-3 sm:flex-row sm:items-end sm:justify-between sm:p-5',
           viewMode === 'outline' && 'hidden',
         )}
       >
@@ -2619,7 +3072,7 @@ function MindMapEditor({
               aria-label={t('Root color theme', '根节点颜色主题')}
               className={cn(
                 GLASS,
-                'absolute bottom-full left-0 mb-2 flex max-w-[calc(100vw-24px)] items-center gap-1.5 overflow-x-auto rounded-2xl px-3 py-2.5 sm:left-1/2 sm:-translate-x-1/2',
+                'absolute bottom-full left-0 mb-2 flex w-max max-w-[calc(100vw-24px)] items-center gap-1.5 overflow-x-auto rounded-2xl px-3 py-2.5',
               )}
             >
               <span className="mr-1 whitespace-nowrap text-[9px] text-[rgb(var(--mm-ink)/0.50)]">
@@ -2690,9 +3143,9 @@ function MindMapEditor({
             onClick={() => fitToNodes(nodesRef.current)}
             aria-label={t('Fit to content', '适应内容')}
             title={t('Fit to content', '适应内容')}
-            className="flex h-7 items-center rounded-lg px-2 text-[9px] text-[rgb(var(--mm-ink)/0.55)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
+            className="flex size-7 items-center justify-center rounded-lg text-[rgb(var(--mm-ink)/0.55)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
           >
-            {t('Fit', '适应')}
+            <FitViewIcon size={16} />
           </button>
           <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
           <button
@@ -2703,9 +3156,9 @@ function MindMapEditor({
               'Collapse non-root nodes with 3 or more direct children',
               '折叠除根节点外、直接子节点不少于 3 个的节点',
             )}
-            className="flex h-7 items-center rounded-lg px-2 text-[9px] text-[rgb(var(--mm-ink)/0.55)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
+            className="flex size-7 items-center justify-center rounded-lg text-[rgb(var(--mm-ink)/0.55)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
           >
-            {t('Smart fold', '智能折叠')}
+            <SmartFoldIcon size={16} />
           </button>
         </div>
       </div>
@@ -2766,7 +3219,7 @@ export function MindMapStudio() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (
         (event.ctrlKey || event.metaKey) &&
-        ['+', '=', '-', '_', '0'].includes(event.key)
+        ['+', '=', '-', '_'].includes(event.key)
       ) {
         event.preventDefault();
       }

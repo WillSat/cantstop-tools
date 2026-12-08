@@ -65,19 +65,33 @@ function OutlineEditor({
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    element.focus();
-    const end = element.value.length;
-    element.setSelectionRange(end, end);
+    let selected = false;
+    // The tail end of a double-click can restore focus to the row/body after
+    // the editor mounts. Retry briefly so the caret actually stays in the
+    // textarea, without resetting the caret on every retry.
+    const timers = [0, 60, 180].map((delay) =>
+      window.setTimeout(() => {
+        const current = ref.current;
+        if (!current) return;
+        if (document.activeElement !== current) current.focus();
+        if (!selected) {
+          selected = true;
+          const end = current.value.length;
+          current.setSelectionRange(end, end);
+        }
+      }, delay),
+    );
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, []);
 
   return (
     <textarea
       ref={ref}
-      autoFocus
       value={node.text}
       onChange={(event) => onChange(event.target.value)}
       onBlur={onFinish}
       onPointerDown={(event) => event.stopPropagation()}
+      onMouseDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => {
@@ -132,6 +146,16 @@ function OutlineRow({
   const editing = editingId === node.id;
   const shared = (node.extraParentIds?.length ?? 0) > 0;
   const hue = themeHue(node.theme);
+  const editTimer = useRef(0);
+
+  useEffect(() => () => window.clearTimeout(editTimer.current), []);
+
+  const requestEdit = () => {
+    window.clearTimeout(editTimer.current);
+    editTimer.current = window.setTimeout(() => {
+      if (!locked) onStartEdit(node.id);
+    }, 0);
+  };
 
   return (
     <div className="relative">
@@ -141,15 +165,29 @@ function OutlineRow({
         aria-selected={selected}
         aria-expanded={childCount > 0 ? expanded : undefined}
         tabIndex={0}
-        onClick={() => onSelect(node.id)}
+        onMouseDown={(event) => {
+          // Keep the browser from stealing focus back to the row after the
+          // inline editor mounts on the second click of a double-click.
+          event.preventDefault();
+        }}
+        onClick={(event) => {
+          if (event.detail >= 2) {
+            event.preventDefault();
+            event.stopPropagation();
+            requestEdit();
+            return;
+          }
+          onSelect(node.id);
+        }}
         onDoubleClick={(event) => {
+          event.preventDefault();
           event.stopPropagation();
-          if (!locked) onStartEdit(node.id);
+          if (editingId !== node.id) requestEdit();
         }}
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
             event.preventDefault();
-            if (!locked) onStartEdit(node.id);
+            requestEdit();
           } else if (event.key === 'ArrowRight' && childCount > 0 && node.collapsed) {
             event.preventDefault();
             onToggleCollapse(node.id);
@@ -159,7 +197,7 @@ function OutlineRow({
           }
         }}
         className={cn(
-          'group flex cursor-default items-start gap-2 rounded-xl px-2.5 py-2 transition-colors',
+          'group flex cursor-default items-center gap-2 rounded-xl px-2.5 py-2 transition-colors',
           selected
             ? 'bg-[rgb(var(--mm-hover)/0.07)] ring-1 ring-inset ring-[rgb(var(--mm-ink)/0.14)]'
             : 'hover:bg-[rgb(var(--mm-hover)/0.045)]',
@@ -176,7 +214,7 @@ function OutlineRow({
               expanded ? t('Collapse children', '收起子节点') : t('Expand children', '展开子节点')
             }
             title={expanded ? t('Collapse', '收起') : t('Expand', '展开')}
-            className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md text-[rgb(var(--mm-ink)/0.42)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.07)] hover:text-[rgb(var(--mm-ink-strong))]"
+            className="flex size-5 shrink-0 items-center justify-center rounded-md text-[rgb(var(--mm-ink)/0.42)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.07)] hover:text-[rgb(var(--mm-ink-strong))]"
           >
             <svg
               width="12"
@@ -194,18 +232,18 @@ function OutlineRow({
             </svg>
           </button>
         ) : (
-          <span className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+          <span className="size-5 shrink-0" aria-hidden="true" />
         )}
 
         {root ? (
           <span
-            className="mt-[7px] size-2 shrink-0 rounded-full"
+            className="size-2 shrink-0 rounded-full"
             style={{ backgroundColor: `hsl(${hue} 56% 48%)` }}
             aria-hidden="true"
           />
         ) : null}
 
-        <div className="min-w-0 flex-1 pt-0.5">
+        <div className="min-w-0 flex-1">
           {editing ? (
             <OutlineEditor
               node={node}
@@ -236,7 +274,7 @@ function OutlineRow({
         </div>
 
         {!editing ? (
-          <div className="flex shrink-0 items-center gap-1 pt-0.5">
+          <div className="flex shrink-0 items-center gap-1">
             {shared ? (
               <span className="rounded-md bg-[rgb(var(--mm-hover)/0.06)] px-1.5 py-0.5 text-[8px] font-medium text-[rgb(var(--mm-ink)/0.48)]">
                 {t('Shared', '共')}
@@ -321,7 +359,7 @@ export function MindMapOutline({
   return (
     <div
       data-mm-ui
-      className="absolute inset-0 z-20 touch-pan-y overflow-y-auto overflow-x-hidden bg-[var(--mm-page-bg)] px-3 pb-24 pt-20 sm:px-6 sm:pt-24"
+      className="mm-outline-safe-top absolute inset-0 z-20 touch-pan-y overflow-y-auto overflow-x-hidden bg-[var(--mm-page-bg)] px-3 pb-24 pt-20 sm:px-6 sm:pt-24"
     >
       <div className="mx-auto w-full max-w-3xl">
         <header className="mb-4 flex items-end justify-between gap-3 px-1">

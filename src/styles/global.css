@@ -743,3 +743,39 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* Safari 26 can float its compact glass toolbar over the page. Keep the
+   canvas tools clear of the safe areas while still letting the painted canvas
+   show through the browser chrome. */
+.mm-safe-top {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+}
+
+.mm-safe-bottom {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
+}
+
+.mm-outline-safe-top {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 5rem);
+}
+
+@media (min-width: 640px) {
+  .mm-safe-top {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 1.25rem);
+  }
+
+  .mm-safe-bottom {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1.25rem);
+  }
+
+  .mm-outline-safe-top {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 6rem);
+  }
+}
+
+/* Safari 26 samples the solid document/fixed-edge colour for its glass bars.
+   A gradient wash at the top edge makes it fall back to the system colour, so
+   the canvas keeps a flat edge colour in Safari. */
+.mm-safari .mm-ambient {
+  display: none;
+}
