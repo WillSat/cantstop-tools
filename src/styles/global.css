@@ -789,3 +789,12 @@
   box-shadow: none !important;
   transition: none !important;
 }
+
+/* Pasting or typing near an edge must never scroll the page/canvas chrome. */
+html,
+body,
+.mindmap-root,
+.mm-node-scroll,
+.mm-node-scroll textarea {
+  overflow-anchor: none;
+}

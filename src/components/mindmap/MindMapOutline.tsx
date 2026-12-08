@@ -84,11 +84,37 @@ function OutlineEditor({
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, []);
 
+  const insertPlainText = (pasted: string) => {
+    const element = ref.current;
+    if (!element || !pasted) return;
+    const start = element.selectionStart ?? element.value.length;
+    const end = element.selectionEnd ?? start;
+    const next = `${element.value.slice(0, start)}${pasted}${element.value.slice(end)}`.slice(
+      0,
+      2000,
+    );
+    const caret = Math.min(next.length, start + pasted.length);
+    const previousScrollTop = element.scrollTop;
+    onChange(next);
+    window.requestAnimationFrame(() => {
+      const current = ref.current;
+      if (!current) return;
+      current.setSelectionRange(caret, caret);
+      current.scrollTop = previousScrollTop;
+      window.scrollTo(0, 0);
+    });
+  };
+
   return (
     <textarea
       ref={ref}
       value={node.text}
       onChange={(event) => onChange(event.target.value)}
+      onPaste={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        insertPlainText(event.clipboardData.getData('text/plain'));
+      }}
       onBlur={onFinish}
       onPointerDown={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}

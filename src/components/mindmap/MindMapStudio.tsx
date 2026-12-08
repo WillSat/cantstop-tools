@@ -550,6 +550,27 @@ function NodeCard({
       : null),
   };
 
+  const insertPlainText = (pasted: string) => {
+    const element = textareaRef.current;
+    if (!element || !pasted) return;
+    const start = element.selectionStart ?? element.value.length;
+    const end = element.selectionEnd ?? start;
+    const next = `${element.value.slice(0, start)}${pasted}${element.value.slice(end)}`.slice(
+      0,
+      2000,
+    );
+    const caret = Math.min(next.length, start + pasted.length);
+    const previousScrollTop = element.scrollTop;
+    onTextChange(item.node.id, next);
+    window.requestAnimationFrame(() => {
+      const current = textareaRef.current;
+      if (!current) return;
+      current.setSelectionRange(caret, caret);
+      current.scrollTop = previousScrollTop;
+      window.scrollTo(0, 0);
+    });
+  };
+
   return (
     <div
       data-mm-node
@@ -681,6 +702,11 @@ function NodeCard({
               ref={textareaRef}
               value={item.node.text}
               onChange={(event) => onTextChange(item.node.id, event.target.value)}
+              onPaste={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                insertPlainText(event.clipboardData.getData('text/plain'));
+              }}
               onBlur={onCommitEdit}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => event.stopPropagation()}
@@ -988,6 +1014,37 @@ function MindMapEditor({
     return () => {
       root.style.overflow = previousRootOverflow;
       body.style.overflow = previousBodyOverflow;
+    };
+  }, []);
+
+  useEffect(() => {
+    const resetScroll = () => {
+      if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
+      const root = document.documentElement;
+      const body = document.body;
+      if (root.scrollTop !== 0) root.scrollTop = 0;
+      if (root.scrollLeft !== 0) root.scrollLeft = 0;
+      if (body.scrollTop !== 0) body.scrollTop = 0;
+      if (body.scrollLeft !== 0) body.scrollLeft = 0;
+    };
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        (target.closest('[data-mm-ui]') || target.closest('[data-mm-scroll]') || target.tagName === 'TEXTAREA')
+      ) {
+        return;
+      }
+      resetScroll();
+    };
+    window.addEventListener('scroll', onScroll, true);
+    document.addEventListener('scroll', onScroll, true);
+    const visualViewport = window.visualViewport;
+    visualViewport?.addEventListener('scroll', resetScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll, true);
+      document.removeEventListener('scroll', onScroll, true);
+      visualViewport?.removeEventListener('scroll', resetScroll);
     };
   }, []);
   const appearanceRef = useRef<MindMapAppearance>(appearance);
