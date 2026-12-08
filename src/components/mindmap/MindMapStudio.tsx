@@ -363,7 +363,7 @@ function CanvasPattern({ pattern, dark }: { pattern: CanvasPatternId; dark: bool
   const line = dark ? 'rgba(236,233,224,0.14)' : 'rgba(30,34,28,0.14)';
   return (
     <svg
-      className="pointer-events-none absolute left-0 top-0 overflow-visible"
+      className="mm-canvas-pattern pointer-events-none absolute left-0 top-0 overflow-visible"
       width="1"
       height="1"
       aria-hidden="true"
@@ -453,6 +453,7 @@ interface NodeCardProps {
   descendantCount: number;
   fontFamily: string;
   locked: boolean;
+  minimalZoom: boolean;
   onFocus: (id: string) => void;
   onToggleCollapse: (id: string) => void;
   onUndo: () => void;
@@ -472,6 +473,7 @@ function NodeCard({
   descendantCount,
   fontFamily,
   locked,
+  minimalZoom,
   onFocus,
   onToggleCollapse,
   onUndo,
@@ -552,7 +554,7 @@ function NodeCard({
       data-mm-node
       data-mm-root={root ? 'true' : undefined}
       className={cn(
-        'absolute select-none rounded-[32px] transition-[background-color,box-shadow,outline-color] duration-200',
+        'absolute select-none rounded-[32px]',
         'cursor-default',
       )}
       style={style}
@@ -565,7 +567,7 @@ function NodeCard({
       onPointerCancel={onPointerUp}
       onClick={(event) => {
         event.stopPropagation();
-        if (locked) {
+        if (locked || minimalZoom) {
           onFocus(item.node.id);
           return;
         }
@@ -573,7 +575,7 @@ function NodeCard({
       }}
       onDoubleClick={(event) => {
         event.stopPropagation();
-        if (!locked) onEdit(item.node.id);
+        if (!locked && !minimalZoom) onEdit(item.node.id);
       }}
       onContextMenu={(event) => {
         if (editing) return;
@@ -911,6 +913,7 @@ function MindMapEditor({
   // snapshot from before the latest autosave. Rehydrate from storage so typed
   // content is never replaced by that stale snapshot.
   const initialFileRef = useRef<MindMapFileRecord | null>(null);
+  const initialViewportAppliedRef = useRef(false);
   if (!initialFileRef.current) initialFileRef.current = loadMindMapFile(file.id) ?? file;
   const initialFile = initialFileRef.current;
   const firstRootId =
@@ -934,6 +937,7 @@ function MindMapEditor({
   const [zoomMode, setZoomMode] = useState<ZoomMode>(readZoomMode);
   const [viewMode, setViewMode] = useState<ViewMode>(readViewMode);
   const [nodeMenuOpen, setNodeMenuOpen] = useState(false);
+  const [minimalZoom, setMinimalZoom] = useState(false);
   const [locked, setLocked] = useState(initialFile.locked);
   const [guides, setGuides] = useState<{ x: number | null; y: number | null }>({
     x: null,
@@ -996,6 +1000,9 @@ function MindMapEditor({
   const zoomLayerRef = useRef<HTMLDivElement>(null);
   const zoomLabelRef = useRef<HTMLSpanElement>(null);
   const viewportRef = useRef({ x: 0, y: 0, z: 1 });
+  const persistRef = useRef<(list: MindMapNode[]) => void>(() => {});
+  const viewportSaveTimerRef = useRef(0);
+  const minimalZoomRef = useRef(false);
   const viewportAnimationRef = useRef(0);
   const rasterTimerRef = useRef(0);
   const previousSizeRef = useRef({ width: 0, height: 0 });
@@ -1258,6 +1265,21 @@ function MindMapEditor({
 
   const applyViewport = useCallback((next: { x: number; y: number; z: number }) => {
     viewportRef.current = next;
+    const shell = shellRef.current;
+    if (shell) {
+      const hidePattern = next.z < 0.8;
+      const minimal = next.z < 0.4;
+      if (shell.classList.contains('mm-hide-pattern') !== hidePattern) {
+        shell.classList.toggle('mm-hide-pattern', hidePattern);
+      }
+      if (shell.classList.contains('mm-minimal-zoom') !== minimal) {
+        shell.classList.toggle('mm-minimal-zoom', minimal);
+      }
+      if (minimalZoomRef.current !== minimal) {
+        minimalZoomRef.current = minimal;
+        setMinimalZoom(minimal);
+      }
+    }
     if (worldRef.current) {
       if (zoomMode === 'transform') {
         worldRef.current.style.transform = `translate(${next.x}px, ${next.y}px) scale(${next.z})`;
@@ -1281,6 +1303,11 @@ function MindMapEditor({
     if (zoomLabelRef.current) {
       zoomLabelRef.current.textContent = `${Math.round(next.z * 100)}%`;
     }
+    if (viewportSaveTimerRef.current) window.clearTimeout(viewportSaveTimerRef.current);
+    viewportSaveTimerRef.current = window.setTimeout(() => {
+      viewportSaveTimerRef.current = 0;
+      persistRef.current(nodesRef.current);
+    }, 450);
     positionFloatingMenu();
   }, [positionFloatingMenu, zoomMode]);
 
@@ -1300,6 +1327,17 @@ function MindMapEditor({
       /* storage unavailable */
     }
   }, [viewMode]);
+
+  useEffect(() => {
+    if (viewMode !== 'canvas' || !minimalZoom) return;
+    setEditingId(null);
+    setGroupIds([]);
+    setSelectedId(null);
+    setNodeMenuOpen(false);
+    setThemeOpen(false);
+    setSettingsOpen(false);
+    setExportOpen(false);
+  }, [minimalZoom, viewMode]);
 
   const cancelViewportAnimation = useCallback(() => {
     if (viewportAnimationRef.current) {
@@ -1420,11 +1458,15 @@ function MindMapEditor({
   );
 
   useLayoutEffect(() => {
-    const frame = window.requestAnimationFrame(() =>
-      fitToNodes(nodesRef.current, 0.1),
-    );
-    return () => window.cancelAnimationFrame(frame);
-  }, [fitToNodes]);
+    if (initialViewportAppliedRef.current) return;
+    initialViewportAppliedRef.current = true;
+    const saved = initialFileRef.current?.viewport;
+    if (saved) {
+      applyViewport(saved);
+      return;
+    }
+    fitToNodes(nodesRef.current, 0.1);
+  }, [applyViewport, fitToNodes]);
 
 
   useEffect(() => {
@@ -1603,6 +1645,7 @@ function MindMapEditor({
         nodeCount: list.length,
         rootCount: list.filter((node) => node.parentId === null).length,
         updatedAt: new Date().toISOString(),
+        viewport: viewportRef.current,
         nodes: list,
       };
       const saved = saveMindMapFile(next);
@@ -1617,6 +1660,14 @@ function MindMapEditor({
       return false;
     },
     [onFileSaved],
+  );
+  persistRef.current = persist;
+
+  useEffect(
+    () => () => {
+      if (viewportSaveTimerRef.current) window.clearTimeout(viewportSaveTimerRef.current);
+    },
+    [],
   );
 
   useEffect(() => {
@@ -1659,7 +1710,12 @@ function MindMapEditor({
   useEffect(() => {
     const current = fileRef.current;
     if (current.appearance === appearance) return;
-    const next = { ...current, appearance, nodes: nodesRef.current };
+    const next = {
+      ...current,
+      appearance,
+      viewport: viewportRef.current,
+      nodes: nodesRef.current,
+    };
     const saved = saveMindMapFile(next);
     if (saved) {
       fileRef.current = saved;
@@ -2060,6 +2116,7 @@ function MindMapEditor({
       savedAt: new Date().toISOString(),
       name: fileRef.current.name,
       appearance: appearanceRef.current,
+      viewport: viewportRef.current,
       nodes: nodesRef.current,
     });
     toast.push(t('Mind map exported.', '思维导图已导出。'), 'success');
@@ -2122,7 +2179,7 @@ function MindMapEditor({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (locked || viewMode !== 'canvas') return;
+      if (locked || viewMode !== 'canvas' || minimalZoom) return;
       const target = event.target as HTMLElement | null;
       const editingField = target?.closest(
         'input, textarea, select, [contenteditable="true"]',
@@ -2201,6 +2258,7 @@ function MindMapEditor({
     pasteNode,
     selectedId,
     startEditing,
+    minimalZoom,
     undo,
     viewMode,
   ]);
@@ -2515,6 +2573,7 @@ function MindMapEditor({
             descendantCount={childCounts.get(item.node.id) ?? 0}
             fontFamily={canvasFontFamily(appearance.font)}
             locked={locked}
+            minimalZoom={minimalZoom}
             onFocus={focusNode}
             onToggleCollapse={toggleCollapse}
             onUndo={undo}
@@ -2943,7 +3002,7 @@ function MindMapEditor({
         />
       ) : null}
 
-      {viewMode === 'canvas' && nodeMenuOpen && selectedNode && !editingId && !locked ? (
+      {viewMode === 'canvas' && !minimalZoom && nodeMenuOpen && selectedNode && !editingId && !locked ? (
         <div
           ref={floatingMenuRef}
           role="toolbar"

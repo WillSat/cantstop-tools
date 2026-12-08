@@ -779,3 +779,13 @@
 .mm-safari .mm-ambient {
   display: none;
 }
+
+/* Low-zoom level-of-detail: texture first, then expensive node shadows. */
+.mm-hide-pattern .mm-canvas-pattern {
+  display: none;
+}
+
+.mm-minimal-zoom [data-mm-node] {
+  box-shadow: none !important;
+  transition: none !important;
+}

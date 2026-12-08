@@ -23,12 +23,19 @@ export interface MindMapNode {
   extraParentIds?: string[];
 }
 
+export interface MindMapViewport {
+  x: number;
+  y: number;
+  z: number;
+}
+
 export interface MindMapDocument {
   app: 'cantstop-mindmap';
   version: 1;
   savedAt: string;
   name?: string;
   appearance?: MindMapAppearance;
+  viewport?: MindMapViewport;
   nodes: MindMapNode[];
 }
 
@@ -45,6 +52,7 @@ export interface MindMapFileSummary {
 
 export interface MindMapFileRecord extends MindMapFileSummary {
   appearance: MindMapAppearance;
+  viewport?: MindMapViewport;
   nodes: MindMapNode[];
 }
 
@@ -778,6 +786,26 @@ export function rootOf(nodes: MindMapNode[], id: string): MindMapNode | null {
   return current ?? null;
 }
 
+export function normalizeViewport(value: unknown): MindMapViewport | null {
+  if (!value || typeof value !== 'object') return null;
+  const candidate = value as Partial<MindMapViewport>;
+  if (
+    typeof candidate.x !== 'number' ||
+    !Number.isFinite(candidate.x) ||
+    typeof candidate.y !== 'number' ||
+    !Number.isFinite(candidate.y) ||
+    typeof candidate.z !== 'number' ||
+    !Number.isFinite(candidate.z)
+  ) {
+    return null;
+  }
+  return {
+    x: candidate.x,
+    y: candidate.y,
+    z: Math.max(0.1, Math.min(2.2, candidate.z)),
+  };
+}
+
 export function normalizeDocument(value: unknown): MindMapDocument | null {
   if (!value || typeof value !== 'object') return null;
   const raw = value as { nodes?: unknown; version?: unknown };
@@ -857,6 +885,7 @@ export function normalizeDocument(value: unknown): MindMapDocument | null {
       ? (value as { name: string }).name.slice(0, 80)
       : undefined,
     appearance: normalizeAppearance((value as { appearance?: unknown }).appearance),
+    viewport: normalizeViewport((value as { viewport?: unknown }).viewport) ?? undefined,
     nodes,
   };
 }
@@ -968,6 +997,7 @@ export function loadMindMapFile(id: string): MindMapFileRecord | null {
       autoName: summary?.autoName ?? false,
       locked: summary?.locked ?? false,
       appearance: document.appearance ?? DEFAULT_APPEARANCE,
+      viewport: document.viewport,
       nodes: document.nodes,
     };
   } catch {
@@ -989,6 +1019,7 @@ export function saveMindMapFile(record: MindMapFileRecord): MindMapFileRecord | 
         savedAt: updatedAt,
         name: next.name,
         appearance: next.appearance,
+        viewport: next.viewport,
         locked: next.locked,
         nodes: next.nodes,
       }),
@@ -1034,6 +1065,7 @@ export function createMindMapFile(
   nodes?: MindMapNode[],
   name?: string,
   appearance?: MindMapAppearance,
+  viewport?: MindMapViewport,
 ): MindMapFileRecord {
   const id = uid();
   const now = new Date().toISOString();
@@ -1057,6 +1089,7 @@ export function createMindMapFile(
     autoName: !name,
     locked: false,
     appearance: normalizeAppearance(appearance),
+    viewport: normalizeViewport(viewport) ?? undefined,
     nodes: nodes && nodes.length > 0 ? nodes : [root],
   };
   const saved = saveMindMapFile(record);
@@ -1066,7 +1099,7 @@ export function createMindMapFile(
 export function createMindMapFileFromDocument(document: MindMapDocument): MindMapFileRecord {
   const firstRoot = document.nodes.find((node) => node.parentId === null);
   const name = document.name?.trim() || firstRoot?.text.trim() || defaultFileName();
-  return createMindMapFile(document.nodes, name, document.appearance);
+  return createMindMapFile(document.nodes, name, document.appearance, document.viewport);
 }
 
 export function deleteMindMapFile(id: string): void {
@@ -1153,6 +1186,7 @@ export function exportMindMap(doc: MindMapDocument): void {
           exportedAt: new Date().toISOString(),
           name: doc.name,
           appearance: doc.appearance,
+          viewport: doc.viewport,
           nodes: doc.nodes,
         },
         null,
