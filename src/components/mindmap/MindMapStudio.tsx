@@ -85,13 +85,6 @@ function readViewMode(): ViewMode {
 }
 
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
 
 interface SafariGestureEvent extends Event {
   readonly scale: number;
@@ -535,6 +528,32 @@ function NodeCard({
     window.scrollTo(0, 0);
   }, [editing]);
 
+  useEffect(() => {
+    if (!editing) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        textareaRef.current?.contains(target)
+      ) {
+        return;
+      }
+      onCommitEdit();
+    };
+    const onPointerUp = () => {
+      const element = textareaRef.current;
+      if (element && document.activeElement !== element) {
+        element.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('pointerup', onPointerUp, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('pointerup', onPointerUp, true);
+    };
+  }, [editing, onCommitEdit]);
+
   const style: CSSProperties = {
     left: item.x,
     top: item.y,
@@ -707,7 +726,6 @@ function NodeCard({
                 event.stopPropagation();
                 insertPlainText(event.clipboardData.getData('text/plain'));
               }}
-              onBlur={onCommitEdit}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => event.stopPropagation()}
               onDoubleClick={(event) => event.stopPropagation()}
@@ -2267,29 +2285,50 @@ function MindMapEditor({
     }
   }, [exporting, layout, resolvedTheme, toast]);
 
-  const printPdf = useCallback(async () => {
+  const exportPdf = useCallback(async () => {
     if (exporting) return;
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-      toast.push(t('Allow pop-ups to print the mind map.', '请允许弹出窗口后再打印。'), 'error');
-      return;
-    }
     setExporting(true);
     try {
       const image = await renderMindMapImage(
         layout,
         appearanceRef.current,
         resolvedTheme === 'dark',
+        'png',
       );
-      const url = URL.createObjectURL(image.blob);
-      const title = escapeHtml(fileRef.current.name || 'Mind map');
-      printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${title}</title><style>@page{size:A4 landscape;margin:12mm}html,body{margin:0;height:100%;background:#fff}body{display:flex;align-items:center;justify-content:center}img{max-width:100%;max-height:100%;object-fit:contain}</style></head><body><img src="${url}" alt="" onload="setTimeout(function(){window.print()},120)"></body></html>`);
-      printWindow.document.close();
-      printWindow.addEventListener('afterprint', () => URL.revokeObjectURL(url), { once: true });
+      const { PDFDocument } = await import('pdf-lib');
+      const pdf = await PDFDocument.create();
+      const embedded = await pdf.embedPng(await image.blob.arrayBuffer());
+      // One page with the image's own aspect ratio, not an A4 sheet. PDF pages
+      // cap out at 200 inches, so very long maps are uniformly scaled to fit
+      // that single page.
+      const maxPoints = 14400;
+      const pointScale = Math.min(
+        1,
+        maxPoints / Math.max(image.width * 0.75, image.height * 0.75),
+      );
+      const pageWidth = image.width * 0.75 * pointScale;
+      const pageHeight = image.height * 0.75 * pointScale;
+      const page = pdf.addPage([pageWidth, pageHeight]);
+      page.drawImage(embedded, {
+        x: 0,
+        y: 0,
+        width: pageWidth,
+        height: pageHeight,
+      });
+      const bytes = await pdf.save();
+      const buffer = bytes.buffer.slice(
+        bytes.byteOffset,
+        bytes.byteOffset + bytes.byteLength,
+      ) as ArrayBuffer;
+      downloadBlobFile(
+        new Blob([buffer], { type: 'application/pdf' }),
+        exportName(),
+        'pdf',
+      );
+      toast.push(t('Long-page PDF exported.', '长图 PDF 已导出。'), 'success');
       setExportOpen(false);
     } catch {
-      printWindow.close();
-      toast.push(t('PDF print failed.', 'PDF 打印失败。'), 'error');
+      toast.push(t('PDF export failed.', 'PDF 导出失败。'), 'error');
     } finally {
       setExporting(false);
     }
@@ -2884,7 +2923,7 @@ function MindMapEditor({
               {[
                 [t('Download JSON', '下载为 JSON'), exportJson],
                 [t('Export image', '导出为图片'), exportWebp],
-                [t('Print as PDF', '打印为 PDF'), printPdf],
+                [t('Export long PDF', '导出长图 PDF'), exportPdf],
               ].map(([label, action]) => (
                 <button
                   key={String(label)}

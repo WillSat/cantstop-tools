@@ -84,6 +84,26 @@ function OutlineEditor({
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, []);
 
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && ref.current?.contains(target)) return;
+      onFinish();
+    };
+    const onPointerUp = () => {
+      const current = ref.current;
+      if (current && document.activeElement !== current) {
+        current.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('pointerup', onPointerUp, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('pointerup', onPointerUp, true);
+    };
+  }, [onFinish]);
+
   const insertPlainText = (pasted: string) => {
     const element = ref.current;
     if (!element || !pasted) return;
@@ -115,7 +135,6 @@ function OutlineEditor({
         event.stopPropagation();
         insertPlainText(event.clipboardData.getData('text/plain'));
       }}
-      onBlur={onFinish}
       onPointerDown={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}

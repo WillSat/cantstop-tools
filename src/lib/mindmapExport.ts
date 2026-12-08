@@ -75,7 +75,8 @@ export async function renderMindMapImage(
   layout: MindMapLayout,
   appearance: MindMapAppearance,
   dark: boolean,
-): Promise<{ blob: Blob; extension: 'webp' | 'png' }> {
+  format: 'webp' | 'png' = 'webp',
+): Promise<{ blob: Blob; extension: 'webp' | 'png'; width: number; height: number }> {
   const padding = 80;
   const minX = layout.bounds.minX - padding;
   const minY = layout.bounds.minY - padding;
@@ -259,12 +260,37 @@ export async function renderMindMapImage(
       canvas.toBlob((blob) => resolve(blob), type, quality);
     });
 
+  if (format === 'png') {
+    const png = await encode('image/png');
+    if (png) {
+      return {
+        blob: png,
+        extension: 'png',
+        width: canvas.width,
+        height: canvas.height,
+      };
+    }
+    throw new Error('Image export failed');
+  }
+
   const webp = await encode('image/webp', 0.95);
   if (webp?.type === 'image/webp') {
-    return { blob: webp, extension: 'webp' };
+    return {
+      blob: webp,
+      extension: 'webp',
+      width: canvas.width,
+      height: canvas.height,
+    };
   }
   const png = await encode('image/png');
-  if (png) return { blob: png, extension: 'png' };
+  if (png) {
+    return {
+      blob: png,
+      extension: 'png',
+      width: canvas.width,
+      height: canvas.height,
+    };
+  }
   throw new Error('Image export failed');
 }
 
