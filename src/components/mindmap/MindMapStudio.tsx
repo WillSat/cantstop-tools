@@ -530,8 +530,9 @@ function NodeCard({
     if (!editing) return;
     const element = textareaRef.current;
     if (!element) return;
-    element.focus();
+    element.focus({ preventScroll: true });
     element.select();
+    window.scrollTo(0, 0);
   }, [editing]);
 
   const style: CSSProperties = {
@@ -976,6 +977,19 @@ function MindMapEditor({
       body.style.backgroundColor = previousBody;
     };
   }, [appearance.background, resolvedTheme]);
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const body = document.body;
+    const previousRootOverflow = root.style.overflow;
+    const previousBodyOverflow = body.style.overflow;
+    root.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    return () => {
+      root.style.overflow = previousRootOverflow;
+      body.style.overflow = previousBodyOverflow;
+    };
+  }, []);
   const appearanceRef = useRef<MindMapAppearance>(appearance);
   appearanceRef.current = appearance;
 
@@ -1400,6 +1414,47 @@ function MindMapEditor({
       setNodeMenuOpen(false);
     },
     [animateViewport, cancelViewportAnimation, layout.nodes],
+  );
+
+  const ensureNodeVisibleForEditing = useCallback(
+    (id: string) => {
+      const positioned = layout.nodes.find((entry) => entry.node.id === id);
+      const shell = shellRef.current;
+      if (!positioned || !shell) return;
+      const viewport = viewportRef.current;
+      const marginX = 56;
+      const marginTop = 104;
+      const marginBottom = 120;
+      const left = viewport.x + (positioned.x - positioned.width / 2) * viewport.z;
+      const right = viewport.x + (positioned.x + positioned.width / 2) * viewport.z;
+      const top = viewport.y + (positioned.y - positioned.height / 2) * viewport.z;
+      const bottom = viewport.y + (positioned.y + positioned.height / 2) * viewport.z;
+      let dx = 0;
+      let dy = 0;
+      if (right - left > shell.clientWidth - marginX * 2) {
+        dx = shell.clientWidth / 2 - (left + right) / 2;
+      } else if (left < marginX) {
+        dx = marginX - left;
+      } else if (right > shell.clientWidth - marginX) {
+        dx = shell.clientWidth - marginX - right;
+      }
+      if (bottom - top > shell.clientHeight - marginTop - marginBottom) {
+        dy = shell.clientHeight / 2 - (top + bottom) / 2;
+      } else if (top < marginTop) {
+        dy = marginTop - top;
+      } else if (bottom > shell.clientHeight - marginBottom) {
+        dy = shell.clientHeight - marginBottom - bottom;
+      }
+      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+        cancelViewportAnimation();
+        applyViewport({
+          x: viewport.x + dx,
+          y: viewport.y + dy,
+          z: viewport.z,
+        });
+      }
+    },
+    [applyViewport, cancelViewportAnimation, layout.nodes],
   );
 
   const zoomAt = useCallback(
@@ -1976,12 +2031,13 @@ function MindMapEditor({
 
   const startEditing = useCallback((id: string | null = selectedId) => {
     if (locked || !id) return;
+    ensureNodeVisibleForEditing(id);
     pushUndo();
     setGroupIds([]);
     setSelectedId(id);
     setEditingId(id);
     setNodeMenuOpen(false);
-  }, [locked, pushUndo, selectedId]);
+  }, [ensureNodeVisibleForEditing, locked, pushUndo, selectedId]);
 
   const toggleCollapse = useCallback(
     (id: string) => {
@@ -2561,6 +2617,7 @@ function MindMapEditor({
             }}
             onEdit={(id) => {
               if (locked || suppressClickRef.current) return;
+              ensureNodeVisibleForEditing(id);
               setGroupIds([]);
               setSelectedId(id);
               setEditingId(id);

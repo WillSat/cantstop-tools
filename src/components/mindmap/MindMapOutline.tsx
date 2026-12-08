@@ -73,7 +73,7 @@ function OutlineEditor({
       window.setTimeout(() => {
         const current = ref.current;
         if (!current) return;
-        if (document.activeElement !== current) current.focus();
+        if (document.activeElement !== current) current.focus({ preventScroll: true });
         if (!selected) {
           selected = true;
           const end = current.value.length;
