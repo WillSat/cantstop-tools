@@ -28,6 +28,7 @@ import { InlineLatex } from './InlineLatex';
 import { downloadBlobFile, renderMindMapImage } from '../../lib/mindmapExport';
 import { subscribeLatexMetrics } from '../../lib/latexMetrics';
 import { MindMapThemeToggle } from './MindMapThemeToggle';
+import { MindMapOutline } from './MindMapOutline';
 import {
   CANVAS_BACKGROUNDS,
   CANVAS_PATTERNS,
@@ -56,13 +57,23 @@ import {
 type SaveState = 'saved' | 'saving' | 'error';
 
 type ZoomMode = 'transform' | 'css-zoom';
-const ZOOM_MODE_KEY = 'cantstop-mindmap-zoom-mode';
+type ViewMode = 'canvas' | 'outline';
+const ZOOM_MODE_KEY = 'cantstop-mindmap-zoom-mode-v2';
+const VIEW_MODE_KEY = 'cantstop-mindmap-view-mode';
 
 function readZoomMode(): ZoomMode {
   try {
-    return localStorage.getItem(ZOOM_MODE_KEY) === 'transform' ? 'transform' : 'css-zoom';
+    return localStorage.getItem(ZOOM_MODE_KEY) === 'css-zoom' ? 'css-zoom' : 'transform';
   } catch {
-    return 'css-zoom';
+    return 'transform';
+  }
+}
+
+function readViewMode(): ViewMode {
+  try {
+    return localStorage.getItem(VIEW_MODE_KEY) === 'outline' ? 'outline' : 'canvas';
+  } catch {
+    return 'canvas';
   }
 }
 
@@ -92,6 +103,49 @@ const IS_SAFARI = (() => {
 
 function themeHue(index: number): number {
   return MINDMAP_THEMES[Math.max(0, Math.min(MINDMAP_THEMES.length - 1, index))]?.hue ?? 201;
+}
+
+function OutlineViewIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 6h3M10 6h10M4 12h3M10 12h10M4 18h3M10 18h7" />
+      <circle cx="4" cy="6" r="0.6" fill="currentColor" />
+      <circle cx="4" cy="12" r="0.6" fill="currentColor" />
+      <circle cx="4" cy="18" r="0.6" fill="currentColor" />
+    </svg>
+  );
+}
+
+function CanvasViewIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.7}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="2.5" y="8.5" width="6" height="7" rx="2" />
+      <rect x="15.5" y="2.5" width="6" height="5" rx="1.5" />
+      <rect x="15.5" y="9.5" width="6" height="5" rx="1.5" />
+      <rect x="15.5" y="16.5" width="6" height="5" rx="1.5" />
+      <path d="M8.5 12h2.5M11 5v14M11 5h4.5M11 12h4.5M11 19h4.5" />
+    </svg>
+  );
 }
 
 function themeLabel(index: number): string {
@@ -648,6 +702,7 @@ function MindMapEditor({
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [latexVersion, setLatexVersion] = useState(0);
   const [zoomMode, setZoomMode] = useState<ZoomMode>(readZoomMode);
+  const [viewMode, setViewMode] = useState<ViewMode>(readViewMode);
   const [locked, setLocked] = useState(initialFile.locked);
   const [guides, setGuides] = useState<{ x: number | null; y: number | null }>({
     x: null,
@@ -671,7 +726,6 @@ function MindMapEditor({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const [renamingTitle, setRenamingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(initialFile.name);
@@ -870,26 +924,6 @@ function MindMapEditor({
     };
   }, [exportOpen]);
 
-  useEffect(() => {
-    if (!helpOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!(event.target as HTMLElement | null)?.closest('[data-mm-help]')) {
-        setHelpOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setHelpOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [helpOpen]);
-
-
-
   const positionFloatingMenu = useCallback(() => {
     const menu = floatingMenuRef.current;
     const shell = shellRef.current;
@@ -985,12 +1019,31 @@ function MindMapEditor({
     applyViewport(viewportRef.current);
   }, [applyViewport, zoomMode]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_MODE_KEY, viewMode);
+    } catch {
+      /* storage unavailable */
+    }
+  }, [viewMode]);
+
   const cancelViewportAnimation = useCallback(() => {
     if (viewportAnimationRef.current) {
       window.cancelAnimationFrame(viewportAnimationRef.current);
       viewportAnimationRef.current = 0;
     }
   }, []);
+
+  const toggleViewMode = useCallback(() => {
+    setViewMode((current) => (current === 'canvas' ? 'outline' : 'canvas'));
+    setEditingId(null);
+    setGroupIds([]);
+    setThemeOpen(false);
+    setSettingsOpen(false);
+    setExportOpen(false);
+    setGuides({ x: null, y: null });
+    cancelViewportAnimation();
+  }, [cancelViewportAnimation]);
 
   const animateViewport = useCallback(
     (target: { x: number; y: number; z: number }, duration = 380) => {
@@ -1080,7 +1133,7 @@ function MindMapEditor({
 
   useLayoutEffect(() => {
     positionFloatingMenu();
-  }, [positionFloatingMenu, selectedId, editingId, locked, layout, groupIds]);
+  }, [positionFloatingMenu, selectedId, editingId, locked, layout, groupIds, viewMode]);
 
   useEffect(() => {
     const previousBody = document.body.style.overflow;
@@ -1711,7 +1764,7 @@ function MindMapEditor({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (locked) return;
+      if (locked || viewMode !== 'canvas') return;
       const target = event.target as HTMLElement | null;
       const editingField = target?.closest(
         'input, textarea, select, [contenteditable="true"]',
@@ -1754,7 +1807,7 @@ function MindMapEditor({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [addChild, addRoot, addSibling, deleteSelected, locked, selectedId, startEditing, undo]);
+  }, [addChild, addRoot, addSibling, deleteSelected, locked, selectedId, startEditing, undo, viewMode]);
 
   const onCanvasPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
@@ -2005,7 +2058,7 @@ function MindMapEditor({
                 const positioned = layout.nodes.find((entry) => entry.node.id === id);
                 const shell = shellRef.current;
                 if (!positioned || !shell) return;
-                const zoom = clamp(Math.max(viewportRef.current.z, 1.5), 0.1, 2.2);
+                const zoom = viewportRef.current.z;
                 cancelViewportAnimation();
                 animateViewport({
                   z: zoom,
@@ -2140,10 +2193,9 @@ function MindMapEditor({
             aria-haspopup="menu"
             title={t('Export', '导出')}
             aria-label={t('Export', '导出')}
-            className="flex h-8 items-center gap-1 rounded-xl px-2 text-[10px] text-[rgb(var(--mm-ink)/0.65)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
+            className="flex size-8 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.65)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
           >
-            <DownloadIcon size={15} />
-            <span className="hidden sm:inline">{t('Export', '导出')}</span>
+            <DownloadIcon size={16} />
           </button>
           <button
             type="button"
@@ -2183,6 +2235,30 @@ function MindMapEditor({
             </button>
             <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
             <MindMapThemeToggle theme={theme} onChange={onThemeChange} />
+            <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={toggleViewMode}
+              aria-pressed={viewMode === 'outline'}
+              aria-label={
+                viewMode === 'canvas'
+                  ? t('Switch to outline view', '切换到大纲视图')
+                  : t('Switch to canvas view', '切换到画布视图')
+              }
+              title={
+                viewMode === 'canvas'
+                  ? t('Outline view', '大纲视图')
+                  : t('Canvas view', '画布视图')
+              }
+              className={cn(
+                'flex size-8 items-center justify-center rounded-xl transition-colors',
+                viewMode === 'outline'
+                  ? 'bg-[rgb(var(--mm-hover)/0.09)] text-[rgb(var(--mm-ink-strong))]'
+                  : 'text-[rgb(var(--mm-ink)/0.65)] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]',
+              )}
+            >
+              {viewMode === 'canvas' ? <OutlineViewIcon size={16} /> : <CanvasViewIcon size={16} />}
+            </button>
           </div>
 
           {exportOpen ? (
@@ -2397,7 +2473,31 @@ function MindMapEditor({
         </div>
       </div>
 
-      {selectedNode && !editingId && !locked ? (
+      {viewMode === 'outline' ? (
+        <MindMapOutline
+          nodes={nodes}
+          locked={locked}
+          selectedId={selectedId}
+          editingId={editingId}
+          fontFamily={canvasFontFamily(appearance.font)}
+          onSelect={(id) => {
+            if (locked) {
+              setGroupIds([]);
+              setSelectedId(id);
+              return;
+            }
+            selectNode(id, false);
+          }}
+          onStartEdit={(id) => startEditing(id)}
+          onTextChange={updateNodeText}
+          onFinishEdit={finishEditing}
+          onToggleCollapse={toggleCollapse}
+          onAddRoot={() => addRoot()}
+          onAddChild={(id) => addChild(id)}
+        />
+      ) : null}
+
+      {viewMode === 'canvas' && selectedNode && !editingId && !locked ? (
         <div
           ref={floatingMenuRef}
           data-mm-ui
@@ -2476,54 +2576,11 @@ function MindMapEditor({
 
       <div
         data-mm-ui
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-start gap-2 p-3 sm:flex-row sm:items-end sm:justify-between sm:p-5"
+        className={cn(
+          'pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-start gap-2 p-3 sm:flex-row sm:items-end sm:justify-between sm:p-5',
+          viewMode === 'outline' && 'hidden',
+        )}
       >
-        <div data-mm-help className="relative hidden items-center lg:flex">
-          {helpOpen ? (
-            <div
-              role="dialog"
-              aria-label={t('Keyboard shortcuts', '快捷键提示')}
-              className={cn(
-                GLASS,
-                'pointer-events-auto absolute bottom-full left-0 mb-2 w-[236px] rounded-2xl px-3 py-2.5 text-[9px] leading-relaxed text-[rgb(var(--mm-ink)/0.55)]',
-              )}
-            >
-              {t(
-                'Drag empty canvas to pan · two-finger pan · pinch to zoom',
-                '拖动空白画布平移 · 双指平移 · 捏合缩放',
-              )}
-              <br />
-              {t(
-                'Tab: child · Enter: sibling · F2: edit · Shift+Backspace: delete',
-                'Tab 子节点 · Enter 同级 · F2 编辑 · Shift+Backspace 删除',
-              )}
-              <br />
-              {t(
-                'Triple-click empty canvas to fit view',
-                '三击空白画布 · 适应视图',
-              )}
-              <br />
-              {t('Cmd/Ctrl+Z: undo one step', 'Cmd/Ctrl+Z · 撤回一步')}
-              <br />
-              {t('Cmd/Ctrl+click: multi-select', 'Cmd/Ctrl+点击 · 多选节点')}
-            </div>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => setHelpOpen((current) => !current)}
-            aria-expanded={helpOpen}
-            aria-haspopup="dialog"
-            aria-label={t('Keyboard shortcut help', '快捷键提示')}
-            title={t('Keyboard shortcut help', '快捷键提示')}
-            className={cn(
-              GLASS,
-              'pointer-events-auto flex size-9 items-center justify-center rounded-2xl text-[12px] font-semibold text-[rgb(var(--mm-ink)/0.55)] transition-colors hover:text-[rgb(var(--mm-ink-strong))]',
-            )}
-          >
-            ?
-          </button>
-        </div>
-
         <div className={cn(GLASS, 'pointer-events-auto relative flex w-fit max-w-full items-center gap-1 rounded-2xl p-1.5')}>
           <ToolButton
             icon={<PlusIcon size={14} />}
@@ -2653,7 +2710,7 @@ function MindMapEditor({
         </div>
       </div>
 
-      {layout.nodes.length === 0 ? (
+      {viewMode === 'canvas' && layout.nodes.length === 0 ? (
         <div
           data-mm-ui
           className={cn(
