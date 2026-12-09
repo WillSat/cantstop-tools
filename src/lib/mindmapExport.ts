@@ -338,7 +338,7 @@ export async function renderMindMapImage(
 
   // Soft outer edges plus a crisp core, matching the on-screen branches.
   for (const edge of layout.edges) {
-    const sharedTone = edge.tone === 'shared' || edge.tone === 'reverse';
+    const sharedTone = edge.tone === 'shared';
     const pathTone = edge.tone === 'path';
     const hue = sharedTone ? MINDMAP_SHARED_HUE : themeHue(edge.theme);
     const path = new Path2D(edge.path);

@@ -26,7 +26,7 @@ The production build registers a service worker. The app shell and any tool you 
 - **Advanced Calculator** — typeset formula editing, exact and high-precision evaluation, and equation solving.
 - **LaTeX Formula Renderer** — compose formulas visually or in LaTeX, preview them live and export transparent SVG vector images.
 - **Color Tool** — visual color workspace with 8-format conversion, hue-wheel position, and same-hue, complementary, split-complementary, triadic and square palettes.
-- **Mind Map** — page-per-root mind maps with automatic single-chain expansion, one focused branch page, a dedicated cross-tree shared page, autosave, image/PDF export, and JSON import/export.
+- **Mind Map** — page-per-root mind maps with automatic single-chain expansion, one focused branch page, tiered shared-node columns, autosave, image/PDF export, and JSON import/export.
 - **Crontab Calculator** — preview the next runs of a cron expression in your local time zone.
 - **Data Format Converter** — convert between CSV, JSON, YAML and Java properties, with upload, paste, copy and download.
 - **Reaction Time Test** — multi-round visual reaction timing with false-start detection and fastest / slowest / average results.

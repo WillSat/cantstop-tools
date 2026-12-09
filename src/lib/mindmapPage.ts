@@ -14,7 +14,7 @@ import {
 /** Roots at or above this size use the paged/drill-down exploration mode. */
 export const MINDMAP_LARGE_TREE_THRESHOLD = 100;
 
-/** Fixed hue used by tree-wide and cross-tree shared nodes and their edges. */
+/** Fixed hue used by tree-wide shared nodes and their edges. */
 export const MINDMAP_SHARED_HUE = 268;
 
 const SHARED_LANE_GAP = H_GAP * 1.7;
@@ -27,9 +27,7 @@ export type MindMapSharedKind = 'branch' | 'tree';
 export interface MindMapSharedInfo {
   id: string;
   parentIds: string[];
-  parentRootIds: string[];
   kind: MindMapSharedKind;
-  crossRoot: boolean;
   /** For branch-shared nodes: the common first-level node under the root. */
   firstLevelId: string | null;
   /** First-level same-tree shared node that makes this a secondary shared node. */
@@ -57,7 +55,6 @@ export interface MindMapPageLayout extends MindMapLayout {
   entryIds: string[];
   branchSharedIds: string[];
   treeSharedIds: string[];
-  crossSharedIds: string[];
 }
 
 interface Metric {
@@ -92,10 +89,6 @@ interface TreeBlock {
   owner: MindMapNode;
   info: MindMapSharedInfo;
   layout: SubtreeLayout;
-  /** Parts for reverse-tree parents, positioned relative to the owner root. */
-  reverseParts: LocalPart[];
-  /** Direct parents always displayed with a cross-tree shared block. */
-  reverseParentIds: string[];
   minX: number;
   maxX: number;
   minY: number;
@@ -136,8 +129,6 @@ export function classifyMindMapSharedNodes(
     ].filter((id) => byId.has(id));
     if (parentIds.length < 2) continue;
     const parents = parentIds.map((id) => byId.get(id)!);
-    const parentRootIds = [...new Set(parents.map((parent) => parent.rootId))];
-    const crossRoot = parentRootIds.length > 1;
     // Follow every parent chain up to the root. A branch-shared node is one
     // whose parent chains all pass through the same first-level node (the node
     // directly attached to the root). Otherwise it is a tree-wide shared node.
@@ -146,16 +137,13 @@ export function classifyMindMapSharedNodes(
       return chain.length > 1 ? chain[1] : null;
     });
     const branch =
-      !crossRoot &&
       firstLevelIds.every((id): id is string => Boolean(id)) &&
       new Set(firstLevelIds).size === 1;
     const kind: MindMapSharedKind = branch ? 'branch' : 'tree';
     result.set(node.id, {
       id: node.id,
       parentIds,
-      parentRootIds,
       kind,
-      crossRoot,
       firstLevelId: branch ? firstLevelIds[0] : null,
       secondaryOf: null,
       tertiaryOf: null,
@@ -201,7 +189,6 @@ export function classifyMindMapSharedNodes(
         .filter(
           (ancestor) =>
             ancestor.kind === 'tree' &&
-            !ancestor.crossRoot &&
             byId.get(ancestor.id)?.rootId === byId.get(info.id)?.rootId,
         )
         .sort((a, b) => depthOf(b.id) - depthOf(a.id));
@@ -287,7 +274,6 @@ export function layoutMindMapPage(
       entryIds: [],
       branchSharedIds: [],
       treeSharedIds: [],
-      crossSharedIds: [],
     };
   }
 
@@ -306,17 +292,9 @@ export function layoutMindMapPage(
 
   const sharedInfos = classifyMindMapSharedNodes(nodes);
   const sharedIds = new Set(sharedInfos.keys());
-  const crossSubtreeIds = new Set<string>();
-  for (const info of sharedInfos.values()) {
-    if (!info.crossRoot) continue;
-    const node = byId.get(info.id);
-    if (!node) continue;
-    crossSubtreeIds.add(node.id);
-    for (const id of descendantsOfNode(children, node)) crossSubtreeIds.add(id);
-  }
   const branchSubtreeIds = new Set<string>();
   for (const info of sharedInfos.values()) {
-    if (info.kind !== 'branch' || info.crossRoot || info.secondaryOf) continue;
+    if (info.kind !== 'branch' || info.secondaryOf) continue;
     const node = byId.get(info.id);
     if (!node) continue;
     branchSubtreeIds.add(node.id);
@@ -654,15 +632,12 @@ export function layoutMindMapPage(
   const treeRoots: MindMapNode[] = [];
 
   for (const node of sharedOrdered) {
-    if (renderedSharedNodes.has(node.id) || crossSubtreeIds.has(node.id)) continue;
+    if (renderedSharedNodes.has(node.id)) continue;
     const info = sharedInfos.get(node.id)!;
     if (info.secondaryOf || info.tertiaryOf) continue;
     const descendants = descendantsOfNode(children, node);
     let render = false;
-    if (info.crossRoot) {
-      // Cross-tree shared subtrees live on their own dedicated page.
-      continue;
-    } else if (info.kind === 'tree') {
+    if (info.kind === 'tree') {
       // Tree-wide same-root shared nodes belong to the root page only.
       render = onRootPage && node.rootId === root.id;
     } else {
@@ -677,7 +652,7 @@ export function layoutMindMapPage(
     }
     if (!render) continue;
     renderedSharedNodes.add(node.id);
-    if (info.kind === 'branch' && !info.crossRoot) {
+    if (info.kind === 'branch') {
       // A branch block contains ordinary descendants only. A nested
       // tree-wide shared node still belongs in the shared rail.
       for (const id of normalDescendantsOfNode(children, node, sharedIds)) {
@@ -687,7 +662,6 @@ export function layoutMindMapPage(
     } else {
       for (const id of descendants) renderedSharedNodes.add(id);
       for (const id of branchSubtreeIds) renderedSharedNodes.delete(id);
-      for (const id of crossSubtreeIds) renderedSharedNodes.delete(id);
       treeRoots.push(node);
     }
   }
@@ -800,9 +774,7 @@ export function layoutMindMapPage(
       layout: packSubtree(
         secondaryOwner,
         (child) =>
-          !crossSubtreeIds.has(child.id) &&
-          !branchSubtreeIds.has(child.id) &&
-          !tertiarySubtreeIds.has(child.id),
+          !branchSubtreeIds.has(child.id) && !tertiarySubtreeIds.has(child.id),
       ),
     });
   }
@@ -830,8 +802,7 @@ export function layoutMindMapPage(
       info: entry,
       layout: packSubtree(
         tertiaryOwner,
-        (child) =>
-          !crossSubtreeIds.has(child.id) && !branchSubtreeIds.has(child.id),
+        (child) => !branchSubtreeIds.has(child.id),
       ),
     });
   }
@@ -840,44 +811,18 @@ export function layoutMindMapPage(
     const layout = packSubtree(
       node,
       (child) =>
-        !crossSubtreeIds.has(child.id) &&
         !branchSubtreeIds.has(child.id) &&
         !secondarySubtreeIds.has(child.id) &&
         !tertiarySubtreeIds.has(child.id),
     );
-    // Cross-tree shared nodes always keep every direct parent visible. Any
-    // parent already on the page is represented by its normal card and edge.
-    const reverseParentIds = info.crossRoot
-      ? info.parentIds.filter(
-          (id) => !pageParts.has(id) && !laneNodeIds.has(id) && byId.has(id),
-        )
-      : [];
     let minX = layout.minX;
     let maxX = layout.maxX;
     let minY = layout.minY;
     let maxY = layout.maxY;
-    const reverseParts: LocalPart[] = [];
-    if (reverseParentIds.length > 0) {
-      let cursorY = layout.minY - V_GAP;
-      for (const id of reverseParentIds) {
-        const parentNode = byId.get(id)!;
-        const metric = metricOf(parentNode);
-        const y = cursorY - metric.height / 2;
-        const part: LocalPart = { id, x: 0, y };
-        reverseParts.push(part);
-        minX = Math.min(minX, -metric.width / 2);
-        maxX = Math.max(maxX, metric.width / 2);
-        minY = Math.min(minY, y - metric.height / 2);
-        maxY = Math.max(maxY, y + metric.height / 2);
-        cursorY = y - metric.height / 2 - PATH_ROW_GAP;
-      }
-    }
     blocks.push({
       owner: node,
       info,
       layout,
-      reverseParts,
-      reverseParentIds,
       minX,
       maxX,
       minY,
@@ -902,20 +847,13 @@ export function layoutMindMapPage(
 
   if (blocks.length > 0) {
     const maxRootHalfWidth = Math.max(
-      ...blocks.flatMap((block) => [
-        metricOf(block.owner).width / 2,
-        ...block.reverseParts.map((part) => metricOf(byId.get(part.id)!).width / 2),
-      ]),
+      ...blocks.map((block) => metricOf(block.owner).width / 2),
     );
     const axisX = mainBounds.maxX + SHARED_LANE_GAP + maxRootHalfWidth;
     let laneCursor = mainBounds.minY;
     for (const block of blocks) {
       const offsetX = axisX;
       const offsetY = laneCursor - block.minY;
-      const reverseExtras = new Map<string, Partial<PositionedNode>>();
-      for (const id of block.reverseParentIds) {
-        reverseExtras.set(id, { pageRole: 'reverse-parent' });
-      }
       const ownerItemExtras: Partial<PositionedNode> = {
         pageRole: 'tree-shared',
         tone: 'shared',
@@ -927,19 +865,6 @@ export function layoutMindMapPage(
         laneExtras.set(part.id, { pageRole: 'tree-shared', tone: 'shared' });
       }
       addLayout(block.layout, offsetX, offsetY, 'tree-shared', 'shared', laneExtras);
-      if (block.reverseParts.length > 0) {
-        for (const part of block.reverseParts) {
-          if (pageParts.has(part.id)) continue;
-          addPart(
-            part,
-            offsetX,
-            offsetY,
-            'reverse-parent',
-            undefined,
-            reverseExtras.get(part.id),
-          );
-        }
-      }
       // Edges inside the always-expanded shared subtree.
       for (const part of block.layout.parts) {
         if (part.id === block.owner.id) continue;
@@ -1080,24 +1005,15 @@ export function layoutMindMapPage(
       }
     }
 
-    // Incoming and reverse-tree edges are added after every rail block has a
-    // position, so one shared block can point at a parent in an earlier block.
+    // Incoming edges are added after every rail block has a position, so one
+    // shared block can point at a parent in an earlier block.
     for (const block of blocks) {
       for (const parentId of block.info.parentIds) {
         if (!pageParts.has(parentId)) continue;
-        if (block.reverseParentIds.includes(parentId)) continue;
         addEdge(parentId, block.owner.id, {
           key: `shared-${parentId}-${block.owner.id}`,
           dotted: true,
           tone: 'shared',
-        });
-      }
-      for (const part of block.reverseParts) {
-        addEdge(part.id, block.owner.id, {
-          key: `reverse-${part.id}-${block.owner.id}`,
-          dotted: true,
-          tone: 'reverse',
-          path: verticalPath(pageParts.get(part.id)!, pageParts.get(block.owner.id)!),
         });
       }
       // Extra-parent links from shared nodes nested inside the always-open
@@ -1157,336 +1073,5 @@ export function layoutMindMapPage(
     entryIds: [...entryIds],
     branchSharedIds: branchRoots.map((node) => node.id),
     treeSharedIds: treeRoots.map((node) => node.id),
-    crossSharedIds: [],
-  };
-}
-
-export interface MindMapCrossPageLayout extends MindMapPageLayout {
-  crossPage: true;
-}
-
-/**
- * Dedicated page for cross-tree shared nodes. Every cross-tree shared subtree
- * is shown with all descendants expanded, and its direct parents are rendered
- * as regular themed cards above the block.
- */
-export function layoutMindMapCrossPage(
-  nodes: MindMapNode[],
-  options: { fontFamily?: string; editingId?: string | null } = {},
-): MindMapCrossPageLayout {
-  const empty = (): MindMapCrossPageLayout => ({
-    nodes: [],
-    edges: [],
-    bounds: { minX: -200, minY: -120, maxX: 200, maxY: 120 },
-    rootId: '',
-    focusId: '',
-    focusPath: [],
-    ancestorIds: [],
-    large: false,
-    entryIds: [],
-    branchSharedIds: [],
-    treeSharedIds: [],
-    crossSharedIds: [],
-    crossPage: true,
-  });
-  if (nodes.length === 0) return empty();
-
-  const byId = new Map(nodes.map((node) => [node.id, node]));
-  const children = childMap(nodes);
-  const nodeOrder = new Map(nodes.map((node, index) => [node.id, index]));
-  const roots = nodes.filter((node) => node.parentId === null);
-  const sharedInfos = classifyMindMapSharedNodes(nodes);
-  const crossInfos = [...sharedInfos.values()]
-    .filter((info) => info.crossRoot && info.secondaryOf === null && info.tertiaryOf === null)
-    .sort(
-      (a, b) =>
-        (nodeOrder.get(a.id) ?? 0) - (nodeOrder.get(b.id) ?? 0),
-    );
-  if (crossInfos.length === 0) return empty();
-
-  const themeByRoot = new Map<string, number>();
-  for (const root of roots) themeByRoot.set(root.id, themeIndex(root.theme));
-  const depthById = new Map<string, number>();
-  const depthQueue: Array<{ node: MindMapNode; depth: number }> = roots.map(
-    (node) => ({ node, depth: 0 }),
-  );
-  for (let cursor = 0; cursor < depthQueue.length; cursor += 1) {
-    const { node, depth } = depthQueue[cursor];
-    if (depthById.has(node.id)) continue;
-    depthById.set(node.id, depth);
-    for (const child of children.get(node.id) ?? []) {
-      if (!depthById.has(child.id)) depthQueue.push({ node: child, depth: depth + 1 });
-    }
-  }
-
-  interface Metric {
-    width: number;
-    height: number;
-    multiline: boolean;
-    depth: number;
-    theme: number;
-  }
-  const metricCache = new Map<string, Metric>();
-  const metricOf = (node: MindMapNode): Metric => {
-    const cached = metricCache.get(node.id);
-    if (cached) return cached;
-    const depth = depthById.get(node.id) ?? 0;
-    const size = measureNodeMetrics(
-      node,
-      depth,
-      options.fontFamily,
-      node.id === options.editingId,
-    );
-    const metric: Metric = {
-      width: measureNodeWidth(node, depth, options.fontFamily),
-      height: size.height,
-      multiline: size.multiline,
-      depth,
-      theme: themeByRoot.get(node.rootId) ?? 0,
-    };
-    metricCache.set(node.id, metric);
-    return metric;
-  };
-
-  const packSubtree = (node: MindMapNode): SubtreeLayout => {
-    const metric = metricOf(node);
-    const parts: LocalPart[] = [{ id: node.id, x: 0, y: 0 }];
-    const placed: LocalPart[] = [];
-    const childXOffsetBase = metric.width / 2 + H_GAP;
-    for (const child of children.get(node.id) ?? []) {
-      const childMetric = metricOf(child);
-      const childLayout = packSubtree(child);
-      const childX = childXOffsetBase + childMetric.width / 2;
-      const candidate = childLayout.parts.map((part) => ({
-        ...part,
-        x: part.x + childX,
-      }));
-      let shift = 0;
-      for (const part of candidate) {
-        const partMetric = metricOf(byId.get(part.id)!);
-        const newTop = part.y - partMetric.height / 2;
-        const newLeft = part.x - partMetric.width / 2;
-        const newRight = part.x + partMetric.width / 2;
-        for (const other of placed) {
-          const otherMetric = metricOf(byId.get(other.id)!);
-          const otherLeft = other.x - otherMetric.width / 2;
-          const otherRight = other.x + otherMetric.width / 2;
-          if (newLeft >= otherRight || newRight <= otherLeft) continue;
-          const required = other.y + otherMetric.height / 2 + V_GAP - newTop;
-          if (required > shift) shift = required;
-        }
-      }
-      for (const part of candidate) {
-        part.y += shift;
-        placed.push(part);
-        parts.push(part);
-      }
-    }
-    if (placed.length > 0) {
-      let top = Infinity;
-      let bottom = -Infinity;
-      for (const part of placed) {
-        const partMetric = metricOf(byId.get(part.id)!);
-        top = Math.min(top, part.y - partMetric.height / 2);
-        bottom = Math.max(bottom, part.y + partMetric.height / 2);
-      }
-      const centre = (top + bottom) / 2;
-      for (const part of placed) part.y -= centre;
-    }
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    for (const part of parts) {
-      const partMetric = metricOf(byId.get(part.id)!);
-      minX = Math.min(minX, part.x - partMetric.width / 2);
-      maxX = Math.max(maxX, part.x + partMetric.width / 2);
-      minY = Math.min(minY, part.y - partMetric.height / 2);
-      maxY = Math.max(maxY, part.y + partMetric.height / 2);
-    }
-    return { parts, minX, maxX, minY, maxY };
-  };
-
-  const crossIdSet = new Set(crossInfos.map((info) => info.id));
-  const isNestedCross = (id: string): boolean => {
-    let parentId = byId.get(id)?.parentId ?? null;
-    while (parentId) {
-      if (crossIdSet.has(parentId)) return true;
-      parentId = byId.get(parentId)?.parentId ?? null;
-    }
-    return false;
-  };
-  const topLevel = crossInfos.filter((info) => !isNestedCross(info.id));
-  const blockNodeIds = new Set<string>();
-  const blocks = topLevel.map((info) => {
-    const layout = packSubtree(byId.get(info.id)!);
-    for (const part of layout.parts) blockNodeIds.add(part.id);
-    return { info, layout, parentParts: [] as LocalPart[] };
-  });
-
-  // Deduplicate parent cards across blocks; each direct parent is rendered once.
-  // Nested cross-tree nodes inside a block also contribute their outside parents.
-  const parentOwner = new Map<string, number>();
-  for (let blockIndex = 0; blockIndex < blocks.length; blockIndex += 1) {
-    const block = blocks[blockIndex];
-    for (const part of block.layout.parts) {
-      const info = sharedInfos.get(part.id);
-      if (!info?.crossRoot) continue;
-      for (const parentId of info.parentIds) {
-        if (blockNodeIds.has(parentId) || parentOwner.has(parentId) || !byId.has(parentId)) continue;
-        parentOwner.set(parentId, blockIndex);
-      }
-    }
-  }
-
-  const pageParts = new Map<string, PositionedNode>();
-  const edges: MindMapEdge[] = [];
-  const edgeKeys = new Set<string>();
-
-  const addPart = (
-    label: string,
-    part: LocalPart,
-    offsetX: number,
-    offsetY: number,
-    extras?: Partial<PositionedNode>,
-  ): PositionedNode => {
-    const node = byId.get(label)!;
-    const metric = metricOf(node);
-    const item: PositionedNode = {
-      node,
-      depth: metric.depth,
-      x: part.x + offsetX,
-      y: part.y + offsetY,
-      width: metric.width,
-      height: metric.height,
-      theme: metric.theme,
-      multiline: metric.multiline,
-      ...extras,
-    };
-    pageParts.set(label, item);
-    return item;
-  };
-
-  const horizontalPath = (from: PositionedNode, to: PositionedNode): string => {
-    const forward = from.x <= to.x;
-    const x1 = forward ? from.x + from.width / 2 : from.x - from.width / 2;
-    const x2 = forward ? to.x - to.width / 2 : to.x + to.width / 2;
-    const control = (x2 - x1) * 0.55;
-    return `M ${x1} ${from.y} C ${x1 + control} ${from.y}, ${x2 - control} ${to.y}, ${x2} ${to.y}`;
-  };
-
-  const addEdge = (
-    fromId: string,
-    toId: string,
-    options: { key: string; tone: MindMapEdge['tone']; dotted?: boolean },
-  ): void => {
-    if (edgeKeys.has(options.key)) return;
-    const from = pageParts.get(fromId);
-    const to = pageParts.get(toId);
-    if (!from || !to) return;
-    edgeKeys.add(options.key);
-    edges.push({
-      key: options.key,
-      from,
-      to,
-      path: horizontalPath(from, to),
-      theme: from.theme,
-      ...(options.dotted ? { dotted: true } : {}),
-      ...(options.tone ? { tone: options.tone } : {}),
-    });
-  };
-
-  let cursorY = 0;
-  const positionedBlocks: Array<{ ownerId: string; parentIds: string[] }> = [];
-  for (let blockIndex = 0; blockIndex < blocks.length; blockIndex += 1) {
-    const block = blocks[blockIndex];
-    const parentIds = [...parentOwner.entries()]
-      .filter(([, index]) => index === blockIndex)
-      .map(([id]) => id);
-    let minX = block.layout.minX;
-    let maxX = block.layout.maxX;
-    let minY = block.layout.minY;
-    let maxY = block.layout.maxY;
-    const parentParts: LocalPart[] = [];
-    if (parentIds.length > 0) {
-      let parentCursor = block.layout.minY - V_GAP;
-      for (const id of parentIds) {
-        const metric = metricOf(byId.get(id)!);
-        const part: LocalPart = {
-          id,
-          x: 0,
-          y: parentCursor - metric.height / 2,
-        };
-        parentParts.push(part);
-        minX = Math.min(minX, part.x - metric.width / 2);
-        maxX = Math.max(maxX, part.x + metric.width / 2);
-        minY = Math.min(minY, part.y - metric.height / 2);
-        maxY = Math.max(maxY, part.y + metric.height / 2);
-        parentCursor = part.y - metric.height / 2 - V_GAP;
-      }
-    }
-    const offsetY = cursorY - minY;
-    for (const part of block.layout.parts) {
-      addPart(part.id, part, 0, offsetY, { pageRole: 'tree-shared', tone: 'shared' });
-    }
-    for (const part of parentParts) {
-      addPart(part.id, part, 0, offsetY);
-    }
-    positionedBlocks.push({ ownerId: block.info.id, parentIds });
-    cursorY += maxY - minY + V_GAP * 3;
-  }
-
-  for (const block of positionedBlocks) {
-    const blockLayout = blocks.find((entry) => entry.info.id === block.ownerId)!.layout;
-    for (const part of blockLayout.parts) {
-      if (part.id === block.ownerId) continue;
-      const child = byId.get(part.id)!;
-      if (!child.parentId || !pageParts.has(child.parentId)) continue;
-      addEdge(child.parentId, child.id, {
-        key: `cross-internal-${child.parentId}-${child.id}`,
-        tone: 'shared',
-      });
-    }
-    for (const part of blockLayout.parts) {
-      const crossInfo = sharedInfos.get(part.id);
-      if (!crossInfo?.crossRoot) continue;
-      for (const parentId of crossInfo.parentIds) {
-        if (!pageParts.has(parentId)) continue;
-        addEdge(parentId, part.id, {
-          key: `cross-parent-${parentId}-${part.id}`,
-          tone: 'shared',
-          dotted: true,
-        });
-      }
-    }
-  }
-
-  const positioned = [...pageParts.values()];
-  const bounds = positioned.reduce(
-    (box, item) => ({
-      minX: Math.min(box.minX, item.x - item.width / 2),
-      minY: Math.min(box.minY, item.y - item.height / 2),
-      maxX: Math.max(box.maxX, item.x + item.width / 2),
-      maxY: Math.max(box.maxY, item.y + item.height / 2),
-    }),
-    { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity },
-  );
-  return {
-    nodes: positioned,
-    edges,
-    bounds:
-      positioned.length > 0
-        ? bounds
-        : { minX: -200, minY: -120, maxX: 200, maxY: 120 },
-    rootId: '',
-    focusId: '',
-    focusPath: [],
-    ancestorIds: [],
-    large: false,
-    entryIds: [],
-    branchSharedIds: [],
-    treeSharedIds: [],
-    crossSharedIds: crossInfos.map((info) => info.id),
-    crossPage: true,
   };
 }

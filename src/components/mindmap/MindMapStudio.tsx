@@ -61,7 +61,6 @@ import {
   MINDMAP_LARGE_TREE_THRESHOLD,
   MINDMAP_SHARED_HUE,
   classifyMindMapSharedNodes,
-  layoutMindMapCrossPage,
   layoutMindMapPage,
 } from '../../lib/mindmapPage';
 
@@ -588,11 +587,7 @@ function NodeCard({
           outlineOffset: 6,
         }
       : null),
-    ...(item.pageRole === 'path'
-      ? { opacity: 0.82 }
-      : item.pageRole === 'reverse-parent'
-        ? { opacity: 0.92, outline: `1.5px dashed hsl(${hue} 28% 48% / 0.42)`, outlineOffset: 4 }
-        : null),
+    ...(item.pageRole === 'path' ? { opacity: 0.82 } : null),
   };
 
   const insertPlainText = (pasted: string) => {
@@ -913,7 +908,6 @@ function MindMapEditor({
   const [nodes, setNodes] = useState<MindMapNode[]>(initialFile.nodes);
   const [activeRootId, setActiveRootId] = useState<string | null>(firstRootId);
   const [pagePath, setPagePath] = useState<string[]>([]);
-  const [crossPageOpen, setCrossPageOpen] = useState(false);
   const nodesRef = useRef(nodes);
   nodesRef.current = nodes;
   const undoRef = useRef<MindMapNode[] | null>(initialRootEdit ? initialFile.nodes : null);
@@ -1027,30 +1021,17 @@ function MindMapEditor({
     roots.find((node) => node.id === activeRootId) ?? roots[0] ?? null;
   const activeRootKey = activeRoot?.id ?? '';
 
-  const sharedInfos = useMemo(() => classifyMindMapSharedNodes(nodes), [nodes]);
-  const crossNodes = useMemo(
-    () => [...sharedInfos.values()].filter((info) => info.crossRoot),
-    [sharedInfos],
-  );
-  const hasCrossPage = crossNodes.length > 0;
-
   const layout = useMemo(
     () =>
-      crossPageOpen
-        ? layoutMindMapCrossPage(nodes, {
-            fontFamily: canvasFontFamily(appearance.font),
-            editingId,
-          })
-        : layoutMindMapPage(nodes, {
-            rootId: activeRootKey,
-            path: pagePath,
-            fontFamily: canvasFontFamily(appearance.font),
-            editingId,
-          }),
+      layoutMindMapPage(nodes, {
+        rootId: activeRootKey,
+        path: pagePath,
+        fontFamily: canvasFontFamily(appearance.font),
+        editingId,
+      }),
     [
       activeRootKey,
       appearance.font,
-      crossPageOpen,
       editingId,
       latexVersion,
       nodes,
@@ -1120,13 +1101,12 @@ function MindMapEditor({
 
   const selectRootPage = useCallback(
     (rootId: string) => {
-      if (rootId === activeRootKey && pagePath.length === 0 && !crossPageOpen) return;
-      setCrossPageOpen(false);
+      if (rootId === activeRootKey && pagePath.length === 0) return;
       setActiveRootId(rootId);
       setPagePath([]);
       resetPageSelection();
     },
-    [activeRootKey, crossPageOpen, pagePath.length, resetPageSelection],
+    [activeRootKey, pagePath.length, resetPageSelection],
   );
 
   const focusPrimaryChain = useCallback((id: string): string[] => {
@@ -1149,7 +1129,6 @@ function MindMapEditor({
       const root = node.parentId === null ? node : rootOf(nodesRef.current, id);
       if (!root) return false;
       if (root.id !== activeRootKey) {
-        setCrossPageOpen(false);
         setActiveRootId(root.id);
         setPagePath([]);
         return true;
@@ -1187,7 +1166,6 @@ function MindMapEditor({
       if (!node || node.parentId === null) return;
       const chain = focusPrimaryChain(id);
       if (chain[0] !== activeRootKey || chain.length < 2) return;
-      setCrossPageOpen(false);
       setPagePath([id]);
       resetPageSelection();
     },
@@ -1195,30 +1173,10 @@ function MindMapEditor({
   );
 
   const goBackPage = useCallback(() => {
-    if (crossPageOpen) {
-      setCrossPageOpen(false);
-      resetPageSelection();
-      return;
-    }
     if (pagePath.length === 0) return;
     setPagePath((current) => current.slice(0, -1));
     resetPageSelection();
-  }, [crossPageOpen, pagePath.length, resetPageSelection]);
-
-  const openCrossPage = useCallback(() => {
-    setCrossPageOpen(true);
-    setPagePath([]);
-    resetPageSelection();
-    setRootMenuOpen(false);
-  }, [resetPageSelection]);
-
-  useEffect(() => {
-    if (crossPageOpen && !hasCrossPage) {
-      setCrossPageOpen(false);
-      setPagePath([]);
-      resetPageSelection();
-    }
-  }, [crossPageOpen, hasCrossPage, resetPageSelection]);
+  }, [pagePath.length, resetPageSelection]);
 
   useEffect(() => {
     if (roots.length === 0) {
@@ -1785,11 +1743,9 @@ function MindMapEditor({
   // Each root is its own page now, and entered nodes open a focused
   // subpage. Fit the page whenever its page key changes; panning and editing
   // on the same page never reset the camera.
-  const pageKey = crossPageOpen
-    ? `${activeRootKey}|cross|${crossNodes.length}`
-    : activeRootKey
-      ? `${activeRootKey}|${layout.focusPath.join('>')}|${layout.large ? 'large' : 'all'}`
-      : '';
+  const pageKey = activeRootKey
+    ? `${activeRootKey}|${layout.focusPath.join('>')}|${layout.large ? 'large' : 'all'}`
+    : '';
   const pageViewportsRef = useRef(new Map<string, { x: number; y: number; z: number }>());
   const previousPageKeyRef = useRef('');
 
@@ -2127,7 +2083,6 @@ function MindMapEditor({
         theme: rootCount % MINDMAP_THEMES.length,
       };
       setNodes((current) => [...current, next]);
-      setCrossPageOpen(false);
       setActiveRootId(id);
       setPagePath([]);
       setSelectedId(id);
@@ -2246,7 +2201,6 @@ function MindMapEditor({
       });
       pushUndo();
       setNodes((list) => [...list, ...result.nodes]);
-      setCrossPageOpen(false);
       setActiveRootId(result.newRootId);
       setPagePath([]);
       setSelectedId(result.newRootId);
@@ -2564,7 +2518,7 @@ function MindMapEditor({
         event.preventDefault();
         if (event.shiftKey && selectedId) deleteSelected();
       } else if (event.key === 'Escape') {
-        if (!selectedId && (crossPageOpen || pagePath.length > 0)) {
+        if (!selectedId && pagePath.length > 0) {
           event.preventDefault();
           goBackPage();
           return;
@@ -2581,7 +2535,6 @@ function MindMapEditor({
     addRoot,
     addSibling,
     copySelectedNode,
-    crossPageOpen,
     deleteSelected,
     goBackPage,
     locked,
@@ -2640,8 +2593,8 @@ function MindMapEditor({
     0,
     rootSummary.findIndex((root) => root.id === activeRootSummary?.id),
   );
-  const allPageCount = rootSummary.length + (hasCrossPage ? 1 : 0);
-  const activePageIndex = crossPageOpen ? rootSummary.length : activeRootIndex;
+  const allPageCount = rootSummary.length;
+  const activePageIndex = activeRootIndex;
   const crumbNodes = new Map(nodes.map((node) => [node.id, node]));
   const activeRootHue = themeHue(activeRootSummary?.theme ?? 0);
 
@@ -2718,10 +2671,8 @@ function MindMapEditor({
         >
           {layout.edges.map((edge) => {
             const hue =
-              edge.tone === 'shared' || edge.tone === 'reverse'
-                ? MINDMAP_SHARED_HUE
-                : themeHue(edge.theme);
-            const strong = edge.tone === 'shared' || edge.tone === 'reverse';
+              edge.tone === 'shared' ? MINDMAP_SHARED_HUE : themeHue(edge.theme);
+            const strong = edge.tone === 'shared';
             const weak = edge.tone === 'path';
             return (
               <g key={edge.key}>
@@ -2810,14 +2761,14 @@ function MindMapEditor({
           <div className={cn(GLASS, 'relative flex min-h-10 w-full flex-wrap items-center gap-1.5 p-0.5 pr-2 !border-0 !bg-[rgb(var(--mm-glass-bg)/0.72)] !shadow-none lg:min-h-10')}>
             <button
               type="button"
-              onClick={crossPageOpen || pagePath.length > 0 ? goBackPage : handleBack}
+              onClick={pagePath.length > 0 ? goBackPage : handleBack}
             aria-label={
-              crossPageOpen || pagePath.length > 0
+              pagePath.length > 0
                 ? t('Back to root page', '返回根页面')
                 : t('Back to files', '返回文件列表')
             }
             title={
-              crossPageOpen || pagePath.length > 0
+              pagePath.length > 0
                 ? t('Back to root page', '返回根页面')
                 : t('Back to files', '返回文件列表')
             }
@@ -2947,20 +2898,7 @@ function MindMapEditor({
               className="relative mx-auto flex items-center gap-1 rounded-xl p-0.5 max-lg:w-full max-lg:justify-center lg:absolute lg:left-1/2 lg:top-5 lg:z-30 lg:-translate-x-1/2 lg:-translate-y-1/2"
             >
               <div className="flex min-w-0 items-center gap-1.5 px-1.5">
-                {crossPageOpen ? (
-                  <span className="flex min-w-0 items-center gap-1.5 px-1 py-0.5">
-                    <span
-                      className="size-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: `hsl(${MINDMAP_SHARED_HUE} 40% 52%)` }}
-                    />
-                    <span className="max-w-[140px] truncate text-[11px] font-semibold sm:max-w-[220px]">
-                      {t('Cross-tree shared', '跨树共子节点')}
-                    </span>
-                    <span className="shrink-0 font-mono text-[9px] text-[rgb(var(--mm-ink)/0.38)]">
-                      {crossNodes.length}
-                    </span>
-                  </span>
-                ) : layout.focusPath.length > 1 ? (
+                {layout.focusPath.length > 1 ? (
                   <button
                     type="button"
                     onClick={goBackPage}
@@ -2988,7 +2926,7 @@ function MindMapEditor({
                     </span>
                   </span>
                 )}
-                {!crossPageOpen && layout.focusPath.length > 1 ? (
+                {layout.focusPath.length > 1 ? (
                   <>
                     <span className="shrink-0 text-[10px] text-[rgb(var(--mm-ink)/0.28)]">/</span>
                     <span className="max-w-[100px] truncate text-[10px] font-semibold text-[rgb(var(--mm-ink)/0.78)] sm:max-w-[180px]">
@@ -3052,7 +2990,7 @@ function MindMapEditor({
                       }}
                       className={cn(
                         'flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)]',
-                        !crossPageOpen && root.id === activeRootSummary?.id
+                        root.id === activeRootSummary?.id
                           ? 'bg-[rgb(var(--mm-hover)/0.07)] text-[rgb(var(--mm-ink-strong))]'
                           : 'text-[rgb(var(--mm-ink)/0.68)]',
                       )}
@@ -3072,33 +3010,6 @@ function MindMapEditor({
                       ) : null}
                     </button>
                   ))}
-                  {hasCrossPage ? (
-                    <>
-                      <span className="my-1 block h-px bg-[rgb(var(--mm-hover)/0.08)]" />
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={openCrossPage}
-                        className={cn(
-                          'flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)]',
-                          crossPageOpen
-                            ? 'bg-[rgb(var(--mm-hover)/0.07)] text-[rgb(var(--mm-ink-strong))]'
-                            : 'text-[rgb(var(--mm-ink)/0.68)]',
-                        )}
-                      >
-                        <span
-                          className="size-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: `hsl(${MINDMAP_SHARED_HUE} 40% 52%)` }}
-                        />
-                        <span className="min-w-0 flex-1 truncate">
-                          {t('Cross-tree shared page', '跨树共子节点页')}
-                        </span>
-                        <span className="shrink-0 font-mono text-[8px] text-[rgb(var(--mm-ink)/0.35)]">
-                          {crossNodes.length}
-                        </span>
-                      </button>
-                    </>
-                  ) : null}
                   <span className="my-1 block h-px bg-[rgb(var(--mm-hover)/0.08)]" />
                   <button
                     type="button"
@@ -3361,21 +3272,22 @@ function MindMapEditor({
 
               </div>
 
-      {!crossPageOpen && viewMode === 'canvas' && layout.focusPath.length > 1 ? (
+      {viewMode === 'canvas' && layout.focusPath.length > 1 ? (
         <div
           data-mm-ui
-          className="pointer-events-auto absolute left-3 top-24 z-30 lg:left-5 lg:top-12"
+          className="pointer-events-auto absolute left-24 top-24 z-30 lg:left-12 lg:top-12"
         >
           <button
             type="button"
             onClick={goBackPage}
+            aria-label={t('Back to subpage', '返回子页面')}
+            title={t('Back to subpage', '返回子页面')}
             className={cn(
               GLASS,
-              'flex h-8 items-center gap-1.5 rounded-full px-3 text-[10px] font-medium text-[rgb(var(--mm-ink)/0.68)] transition-colors hover:text-[rgb(var(--mm-ink-strong))]',
+              'flex size-9 items-center justify-center rounded-full text-[rgb(var(--mm-ink)/0.68)] transition-colors hover:text-[rgb(var(--mm-ink-strong))]',
             )}
           >
-            <ArrowLeftIcon size={13} />
-            {t('Back to subpage', '返回子页面')}
+            <ArrowLeftIcon size={15} />
           </button>
         </div>
       ) : null}

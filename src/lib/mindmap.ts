@@ -184,7 +184,7 @@ export const NODE_MAX_HEIGHT = 600 * MINDMAP_DESIGN_SCALE;
 export const H_GAP = 72 * MINDMAP_DESIGN_SCALE;
 export const V_GAP = 14 * MINDMAP_DESIGN_SCALE;
 
-export type MindMapPageRole = 'path' | 'tree-shared' | 'reverse-parent';
+export type MindMapPageRole = 'path' | 'tree-shared';
 
 export interface PositionedNode {
   node: MindMapNode;
@@ -205,7 +205,7 @@ export interface PositionedNode {
   pageFocus?: boolean;
 }
 
-export type MindMapEdgeTone = 'shared' | 'path' | 'reverse';
+export type MindMapEdgeTone = 'shared' | 'path';
 
 export interface MindMapEdge {
   key: string;
