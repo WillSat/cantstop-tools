@@ -30,7 +30,11 @@ import { clamp, cn, uid } from '../../lib/utils';
 import { MM_GLASS as GLASS } from './mindmapStyles';
 import { MindMapOverview } from './MindMapOverview';
 import { InlineLatex } from './InlineLatex';
-import { downloadBlobFile, renderMindMapImage } from '../../lib/mindmapExport';
+import {
+  MINDMAP_IMAGE_PADDING,
+  downloadBlobFile,
+  renderMindMapImage,
+} from '../../lib/mindmapExport';
 import { subscribeLatexMetrics } from '../../lib/latexMetrics';
 import { MindMapThemeToggle } from './MindMapThemeToggle';
 import { MindMapOutline } from './MindMapOutline';
@@ -2434,30 +2438,50 @@ function MindMapEditor({
           ];
         });
 
-      for (const pageLayout of pageLayouts) {
+      const pageSizes = pageLayouts.map((pageLayout) => {
+        const worldWidth = Math.max(
+          1,
+          pageLayout.bounds.maxX -
+            pageLayout.bounds.minX +
+            MINDMAP_IMAGE_PADDING * 2,
+        );
+        const worldHeight = Math.max(
+          1,
+          pageLayout.bounds.maxY -
+            pageLayout.bounds.minY +
+            MINDMAP_IMAGE_PADDING * 2,
+        );
+        return { pageLayout, worldWidth, worldHeight };
+      });
+      // All pages share one scale and one width, and all page images are
+      // rendered on that same width so narrower pages get right-side background
+      // padding instead of being stretched.
+      const maxWorldWidth = Math.max(...pageSizes.map((page) => page.worldWidth));
+      const maxWorldHeight = Math.max(...pageSizes.map((page) => page.worldHeight));
+      const maxPoints = 14400;
+      const commonScale = Math.min(
+        1,
+        maxPoints / (maxWorldWidth * 0.75),
+        maxPoints / (maxWorldHeight * 0.75),
+      );
+      const pageWidth = maxWorldWidth * 0.75 * commonScale;
+
+      for (const { pageLayout } of pageSizes) {
         const image = await renderMindMapImage(
           pageLayout,
           appearanceRef.current,
           resolvedTheme === 'dark',
           'png',
+          { minWorldWidth: maxWorldWidth },
         );
         const embedded = await pdf.embedPng(await image.blob.arrayBuffer());
-        // One page per root/focused page, each with the image's own aspect
-        // ratio. PDF pages cap out at 200 inches, so extremely long maps are
-        // uniformly scaled to fit their page.
-        const maxPoints = 14400;
-        const pointScale = Math.min(
-          1,
-          maxPoints / Math.max(image.width * 0.75, image.height * 0.75),
-        );
-        const pageWidth = image.width * 0.75 * pointScale;
-        const pageHeight = image.height * 0.75 * pointScale;
-        const page = pdf.addPage([pageWidth, pageHeight]);
+        const drawHeight = pageWidth * (image.height / image.width);
+        const page = pdf.addPage([pageWidth, drawHeight]);
         page.drawImage(embedded, {
           x: 0,
           y: 0,
           width: pageWidth,
-          height: pageHeight,
+          height: drawHeight,
         });
       }
 

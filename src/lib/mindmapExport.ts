@@ -9,6 +9,8 @@ import { MINDMAP_SHARED_HUE } from './mindmapPage';
 import { getLanguage } from './i18n';
 import { getLatexMetrics } from './latexMetrics';
 
+export const MINDMAP_IMAGE_PADDING = 80;
+
 function themeHue(theme: number): number {
   return MINDMAP_THEMES[Math.max(0, Math.min(MINDMAP_THEMES.length - 1, theme))]?.hue ?? 201;
 }
@@ -215,11 +217,16 @@ export async function renderMindMapImage(
   appearance: MindMapAppearance,
   dark: boolean,
   format: 'webp' | 'png' = 'webp',
+  options: { minWorldWidth?: number } = {},
 ): Promise<{ blob: Blob; extension: 'webp' | 'png'; width: number; height: number }> {
-  const padding = 80;
+  const padding = MINDMAP_IMAGE_PADDING;
   const minX = layout.bounds.minX - padding;
   const minY = layout.bounds.minY - padding;
-  const worldWidth = Math.max(1, layout.bounds.maxX - layout.bounds.minX + padding * 2);
+  const worldWidth = Math.max(
+    1,
+    options.minWorldWidth ?? 0,
+    layout.bounds.maxX - layout.bounds.minX + padding * 2,
+  );
   const worldHeight = Math.max(1, layout.bounds.maxY - layout.bounds.minY + padding * 2);
   const baseScale = 8;
   const maxDimension = 16384;
