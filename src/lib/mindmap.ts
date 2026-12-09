@@ -17,7 +17,7 @@ export interface MindMapNode {
   y?: number;
   /** Root nodes only: index into MINDMAP_THEMES. */
   theme?: number;
-  /** Hides all descendants when true. */
+  /** Legacy collapse flag kept for imported files; paged layout ignores it. */
   collapsed?: boolean;
   /** Additional parents for a shared child; the primary parentId drives layout. */
   extraParentIds?: string[];
@@ -183,7 +183,8 @@ export const NODE_HEIGHT = 46 * MINDMAP_DESIGN_SCALE;
 export const NODE_MAX_HEIGHT = 600 * MINDMAP_DESIGN_SCALE;
 export const H_GAP = 72 * MINDMAP_DESIGN_SCALE;
 export const V_GAP = 14 * MINDMAP_DESIGN_SCALE;
-export const SUBTREE_GAP = 30 * MINDMAP_DESIGN_SCALE;
+
+export type MindMapPageRole = 'path' | 'tree-shared' | 'reverse-parent';
 
 export interface PositionedNode {
   node: MindMapNode;
@@ -194,7 +195,17 @@ export interface PositionedNode {
   height: number;
   theme: number;
   multiline: boolean;
+  /** Which part of the current subpage this node belongs to. */
+  pageRole?: MindMapPageRole;
+  /** Shared-node tone. Branch-shared nodes keep their normal theme. */
+  tone?: 'normal' | 'shared';
+  /** Large-tree frontier node: its button enters a subpage instead of expanding. */
+  entry?: boolean;
+  /** Focus node of the current subpage. */
+  pageFocus?: boolean;
 }
+
+export type MindMapEdgeTone = 'shared' | 'path' | 'reverse';
 
 export interface MindMapEdge {
   key: string;
@@ -202,6 +213,8 @@ export interface MindMapEdge {
   to: PositionedNode;
   path: string;
   theme: number;
+  dotted?: boolean;
+  tone?: MindMapEdgeTone;
 }
 
 export interface MindMapLayout {
@@ -490,7 +503,7 @@ export function measureNodeHeight(
   return measureNodeMetrics(node, depth, fontFamily, ignoreParagraphGap).height;
 }
 
-function measureNodeMetrics(
+export function measureNodeMetrics(
   node: MindMapNode,
   depth: number,
   fontFamily?: string,
@@ -557,197 +570,6 @@ function measureNodeMetrics(
   };
 }
 
-export function layoutMindMap(
-  nodes: MindMapNode[],
-  fontFamily?: string,
-  editingId?: string | null,
-): MindMapLayout {
-  const children = childMap(nodes);
-  const roots = nodes.filter((node) => node.parentId === null);
-
-  interface LocalNode {
-    node: MindMapNode;
-    depth: number;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    theme: number;
-    multiline: boolean;
-  }
-
-  const edgeLinks: Array<{ from: string; to: string; theme: number }> = [];
-
-  // Lay out a subtree around its own root at (0, 0). Siblings are packed
-  // against the actual rectangles already placed, not against coarse subtree
-  // bounding boxes. That keeps short branches close even when a neighbouring
-  // branch has tall or deep descendants.
-  const build = (node: MindMapNode, depth: number, theme: number): LocalNode[] => {
-    const width = measureNodeWidth(node, depth, fontFamily);
-    const metrics = measureNodeMetrics(node, depth, fontFamily, node.id === editingId);
-    const height = metrics.height;
-    const result: LocalNode[] = [
-      { node, depth, x: 0, y: 0, width, height, theme, multiline: metrics.multiline },
-    ];
-    if (node.collapsed) return result;
-
-    const placed: LocalNode[] = [];
-    for (const child of children.get(node.id) ?? []) {
-      const childWidth = measureNodeWidth(child, depth + 1, fontFamily);
-      const childX = width / 2 + H_GAP + childWidth / 2;
-      const childNodes = build(child, depth + 1, theme).map((entry) => ({
-        ...entry,
-        x: entry.x + childX,
-      }));
-
-      // Push this sibling down only as far as needed to clear the nodes of
-      // already-placed siblings that overlap it horizontally.
-      let shift = 0;
-      for (const childNode of childNodes) {
-        const childLeft = childNode.x - childNode.width / 2;
-        const childRight = childNode.x + childNode.width / 2;
-        for (const other of placed) {
-          const otherLeft = other.x - other.width / 2;
-          const otherRight = other.x + other.width / 2;
-          if (childLeft >= otherRight || childRight <= otherLeft) continue;
-          const required =
-            other.y + other.height / 2 + V_GAP - (childNode.y - childNode.height / 2);
-          if (required > shift) shift = required;
-        }
-      }
-      for (const childNode of childNodes) {
-        childNode.y += shift;
-        placed.push(childNode);
-      }
-      edgeLinks.push({ from: node.id, to: child.id, theme });
-    }
-
-    if (placed.length > 0) {
-      let top = Infinity;
-      let bottom = -Infinity;
-      for (const entry of placed) {
-        top = Math.min(top, entry.y - entry.height / 2);
-        bottom = Math.max(bottom, entry.y + entry.height / 2);
-      }
-      const center = (top + bottom) / 2;
-      for (const entry of placed) {
-        entry.y -= center;
-        result.push(entry);
-      }
-    }
-    return result;
-  };
-
-  const groups: Array<{
-    rootId: string;
-    positions: PositionedNode[];
-    bounds: { minX: number; minY: number; maxX: number; maxY: number };
-  }> = [];
-
-  const rootOrder = new Map(nodes.map((node, index) => [node.id, index]));
-  const orderedRoots = [...roots].sort(
-    (a, b) =>
-      (a.y ?? 0) - (b.y ?? 0) ||
-      (rootOrder.get(a.id) ?? 0) - (rootOrder.get(b.id) ?? 0),
-  );
-
-  const positioned: PositionedNode[] = [];
-  for (const root of orderedRoots) {
-    const theme = Math.max(0, Math.min(MINDMAP_THEMES.length - 1, root.theme ?? 0));
-    const localNodes = build(root, 0, theme);
-    const groupPositions: PositionedNode[] = localNodes.map((entry) => ({
-      node: entry.node,
-      depth: entry.depth,
-      x: entry.x,
-      y: entry.y,
-      width: entry.width,
-      height: entry.height,
-      theme: entry.theme,
-      multiline: entry.multiline,
-    }));
-    positioned.push(...groupPositions);
-    const groupBounds = groupPositions.reduce(
-      (box, item) => ({
-        minX: Math.min(box.minX, item.x - item.width / 2),
-        minY: Math.min(box.minY, item.y - item.height / 2),
-        maxX: Math.max(box.maxX, item.x + item.width / 2),
-        maxY: Math.max(box.maxY, item.y + item.height / 2),
-      }),
-      { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity },
-    );
-    groups.push({ rootId: root.id, positions: groupPositions, bounds: groupBounds });
-  }
-
-  // Root centres share one vertical axis. Stack the complete root subtrees
-  // top to bottom without allowing a root to be dragged elsewhere.
-  let cursorY = 0;
-  for (const group of groups) {
-    const shift = cursorY - group.bounds.minY;
-    for (const item of group.positions) item.y += shift;
-    group.bounds.minY += shift;
-    group.bounds.maxY += shift;
-    cursorY = group.bounds.maxY + SUBTREE_GAP;
-  }
-
-  const positionById = new Map(positioned.map((item) => [item.node.id, item]));
-  const edges: MindMapEdge[] = [];
-  for (const link of edgeLinks) {
-    const from = positionById.get(link.from);
-    const to = positionById.get(link.to);
-    if (!from || !to) continue;
-    const x1 = from.x + from.width / 2;
-    const x2 = to.x - to.width / 2;
-    const control = (x2 - x1) * 0.55;
-    edges.push({
-      key: `${link.from}-${link.to}`,
-      from,
-      to,
-      theme: link.theme,
-      path: `M ${x1} ${from.y} C ${x1 + control} ${from.y}, ${x2 - control} ${to.y}, ${x2} ${to.y}`,
-    });
-  }
-
-  for (const node of nodes) {
-    if (!node.extraParentIds?.length) continue;
-    const to = positionById.get(node.id);
-    if (!to) continue;
-    for (const parentId of node.extraParentIds) {
-      const from = positionById.get(parentId);
-      if (!from) continue;
-      const forward = from.x <= to.x;
-      const x1 = forward ? from.x + from.width / 2 : from.x - from.width / 2;
-      const x2 = forward ? to.x - to.width / 2 : to.x + to.width / 2;
-      const control = (x2 - x1) * 0.55;
-      edges.push({
-        key: `shared-${parentId}-${node.id}`,
-        from,
-        to,
-        theme: from.theme,
-        path: `M ${x1} ${from.y} C ${x1 + control} ${from.y}, ${x2 - control} ${to.y}, ${x2} ${to.y}`,
-      });
-    }
-  }
-
-  const bounds = positioned.reduce(
-    (box, item) => ({
-      minX: Math.min(box.minX, item.x - item.width / 2),
-      minY: Math.min(box.minY, item.y - item.height / 2),
-      maxX: Math.max(box.maxX, item.x + item.width / 2),
-      maxY: Math.max(box.maxY, item.y + item.height / 2),
-    }),
-    { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity },
-  );
-
-  return {
-    nodes: positioned,
-    edges,
-    bounds:
-      positioned.length > 0
-        ? bounds
-        : { minX: -200, minY: -120, maxX: 200, maxY: 120 },
-  };
-}
-
 export function descendantCounts(nodes: MindMapNode[]): Map<string, number> {
   const children = childMap(nodes);
   const counts = new Map<string, number>();
@@ -802,7 +624,7 @@ export function normalizeViewport(value: unknown): MindMapViewport | null {
   return {
     x: candidate.x,
     y: candidate.y,
-    z: Math.max(0.1, Math.min(2.2, candidate.z)),
+    z: Math.max(0.05, Math.min(2.2, candidate.z)),
   };
 }
 

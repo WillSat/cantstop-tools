@@ -10,10 +10,13 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { t } from '../../lib/i18n';
 import { useTheme, type ResolvedTheme, type ThemePreference } from '../../hooks/useTheme';
 import {
   ArrowLeftIcon,
+  ArrowRightIcon,
+  ChevronDownIcon,
   CopyIcon,
   DownloadIcon,
   LockIcon,
@@ -24,7 +27,7 @@ import {
 } from '../icons';
 import { useToast } from '../ui/Toast';
 import { clamp, cn, uid } from '../../lib/utils';
-import { MM_GLASS as GLASS, MM_GLASS_BUTTON as GLASS_BUTTON } from './mindmapStyles';
+import { MM_GLASS as GLASS } from './mindmapStyles';
 import { MindMapOverview } from './MindMapOverview';
 import { InlineLatex } from './InlineLatex';
 import { downloadBlobFile, renderMindMapImage } from '../../lib/mindmapExport';
@@ -43,7 +46,6 @@ import {
   descendantCounts,
   descendantsOf,
   exportMindMap,
-  layoutMindMap,
   listMindMapFiles,
   loadMindMapFile,
   rootOf,
@@ -55,6 +57,13 @@ import {
   type MindMapNode,
   type PositionedNode,
 } from '../../lib/mindmap';
+import {
+  MINDMAP_LARGE_TREE_THRESHOLD,
+  MINDMAP_SHARED_HUE,
+  classifyMindMapSharedNodes,
+  layoutMindMapCrossPage,
+  layoutMindMapPage,
+} from '../../lib/mindmapPage';
 
 type SaveState = 'saved' | 'saving' | 'error';
 
@@ -409,6 +418,16 @@ function childVisual(index: number, depth: number): CSSProperties {
   };
 }
 
+function sharedNodeVisual(depth: number): CSSProperties {
+  const step = Math.min(3, Math.max(0, depth - 1));
+  return {
+    background: `hsl(${MINDMAP_SHARED_HUE} 34% ${87 - step * 2}%)`,
+    border: `2px solid hsl(${MINDMAP_SHARED_HUE} 34% 38% / 0.28)`,
+    color: `hsl(${MINDMAP_SHARED_HUE} 34% 20%)`,
+    boxShadow: '0 20px 48px rgba(24, 27, 22, 0.1)',
+  };
+}
+
 function nodeTextStyle(depth: number, fontFamily: string): CSSProperties {
   return {
     fontFamily,
@@ -440,15 +459,11 @@ interface NodeCardProps {
   onEdit: (id: string) => void;
   onTextChange: (id: string, text: string) => void;
   onCommitEdit: () => void;
-  onPointerDown: (event: ReactPointerEvent<HTMLDivElement>, item: PositionedNode) => void;
-  onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => void;
-  onPointerUp: (event: ReactPointerEvent<HTMLDivElement>) => void;
-  descendantCount: number;
   fontFamily: string;
   locked: boolean;
   minimalZoom: boolean;
   onFocus: (id: string) => void;
-  onToggleCollapse: (id: string) => void;
+  onEnterPage: (id: string) => void;
   onUndo: () => void;
 }
 
@@ -460,24 +475,24 @@ function NodeCard({
   onEdit,
   onTextChange,
   onCommitEdit,
-  onPointerDown,
-  onPointerMove,
-  onPointerUp,
-  descendantCount,
   fontFamily,
   locked,
   minimalZoom,
   onFocus,
-  onToggleCollapse,
+  onEnterPage,
   onUndo,
 }: NodeCardProps) {
   const root = item.depth === 0;
+  const shared = item.tone === 'shared';
   const visual = root
     ? rootVisual(item.theme)
-    : childVisual(item.theme, item.depth);
+    : shared
+      ? sharedNodeVisual(item.depth)
+      : childVisual(item.theme, item.depth);
   const surfaceColor = String(visual.background ?? '');
   const multiline = item.multiline;
-  const hue = themeHue(item.theme);
+  const hue = shared ? MINDMAP_SHARED_HUE : themeHue(item.theme);
+  const canEnter = item.entry === true && !shared;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const scrollThumbRef = useRef<HTMLDivElement>(null);
@@ -561,12 +576,23 @@ function NodeCard({
     height: item.height,
     transform: 'translate(-50%, -50%)',
     ...visual,
+    ...(item.pageFocus
+      ? {
+          outline: `2px solid hsl(${hue} 38% 46% / 0.30)`,
+          outlineOffset: 5,
+        }
+      : null),
     ...(selected
       ? {
           outline: `4px solid hsl(${hue} 60% 52% / 0.85)`,
           outlineOffset: 6,
         }
       : null),
+    ...(item.pageRole === 'path'
+      ? { opacity: 0.82 }
+      : item.pageRole === 'reverse-parent'
+        ? { opacity: 0.92, outline: `1.5px dashed hsl(${hue} 28% 48% / 0.42)`, outlineOffset: 4 }
+        : null),
   };
 
   const insertPlainText = (pasted: string) => {
@@ -599,13 +625,7 @@ function NodeCard({
         'cursor-default',
       )}
       style={style}
-      onPointerDown={(event) => {
-        event.stopPropagation();
-        onPointerDown(event, item);
-      }}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
+      onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => {
         event.stopPropagation();
         if (locked || minimalZoom) {
@@ -625,52 +645,23 @@ function NodeCard({
         onFocus(item.node.id);
       }}
     >
-      {descendantCount > 0 ? (
+      {canEnter ? (
         <button
           type="button"
-          aria-expanded={!item.node.collapsed}
-          aria-label={
-            item.node.collapsed
-              ? t(`Expand ${descendantCount} descendants`, `展开 ${descendantCount} 个子孙节点`)
-              : t(`Collapse descendants`, '收起所有子节点')
-          }
-          title={
-            item.node.collapsed
-              ? t(`Expand ${descendantCount} nodes`, `展开 ${descendantCount} 个节点`)
-              : t('Collapse children', '收起子节点')
-          }
+          aria-label={t('Enter this branch', '进入此分支')}
+          title={t('Enter branch page', '进入分支页面')}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation();
-            onToggleCollapse(item.node.id);
+            onEnterPage(item.node.id);
           }}
-          className={cn(
-            'absolute top-1/2 z-20 flex -translate-y-1/2 items-center justify-center gap-px rounded-full border font-mono font-semibold leading-none transition-[filter] hover:brightness-95',
-            item.node.collapsed
-              ? '-right-10 h-10 min-w-10 px-2 text-[16px] shadow-[0_6px_20px_rgba(24,27,22,0.2)]'
-              : '-right-8 h-8 min-w-8 px-1 text-[14px] shadow-[0_4px_12px_rgba(24,27,22,0.14)]',
-            root ? 'border-white/25' : 'border-[rgb(var(--mm-glass-border)/0.10)]',
-          )}
+          className="-right-9 absolute top-1/2 z-20 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-[rgb(var(--mm-glass-border)/0.12)] shadow-[0_6px_20px_rgba(24,27,22,0.16)] transition-[filter] hover:brightness-95"
           style={{
             backgroundColor: surfaceColor,
-            color: root ? '#fffdf5' : `hsl(${hue} 30% 18%)`,
+            color: `hsl(${hue} 30% 18%)`,
           }}
         >
-          <svg
-            width={item.node.collapsed ? 16 : 14}
-            height={item.node.collapsed ? 16 : 14}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            className={item.node.collapsed ? undefined : 'rotate-180'}
-          >
-            <path d="m9 6 6 6-6 6" />
-          </svg>
-          {item.node.collapsed ? <span>{descendantCount}</span> : null}
+          <ArrowRightIcon size={15} />
         </button>
       ) : null}
 
@@ -842,15 +833,6 @@ function FitViewIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-function SmartFoldIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 5h16M4 19h16" />
-      <path d="m9 8 3 3 3-3M9 16l3-3 3 3" />
-    </svg>
-  );
-}
-
 function MoreIcon() {
   return (
     <svg width={16} height={16} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -858,40 +840,6 @@ function MoreIcon() {
       <circle cx="12" cy="12" r="1.6" />
       <circle cx="18" cy="12" r="1.6" />
     </svg>
-  );
-}
-
-function ToolButton({
-  icon,
-  label,
-  onClick,
-  disabled,
-  danger,
-  iconOnly = false,
-}: {
-  icon: ReactNode;
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  danger?: boolean;
-  iconOnly?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      title={label}
-      aria-label={label}
-      className={cn(
-        GLASS_BUTTON,
-        iconOnly && 'h-9! w-9! justify-center gap-0 px-0!',
-        danger && 'hover:bg-red-500/10 hover:text-red-700',
-      )}
-    >
-      {icon}
-      {!iconOnly ? <span className="hidden sm:inline">{label}</span> : null}
-    </button>
   );
 }
 
@@ -958,12 +906,14 @@ function MindMapEditor({
   // snapshot from before the latest autosave. Rehydrate from storage so typed
   // content is never replaced by that stale snapshot.
   const initialFileRef = useRef<MindMapFileRecord | null>(null);
-  const initialViewportAppliedRef = useRef(false);
   if (!initialFileRef.current) initialFileRef.current = loadMindMapFile(file.id) ?? file;
   const initialFile = initialFileRef.current;
   const firstRootId =
     initialFile.nodes.find((node) => node.parentId === null)?.id ?? null;
   const [nodes, setNodes] = useState<MindMapNode[]>(initialFile.nodes);
+  const [activeRootId, setActiveRootId] = useState<string | null>(firstRootId);
+  const [pagePath, setPagePath] = useState<string[]>([]);
+  const [crossPageOpen, setCrossPageOpen] = useState(false);
   const nodesRef = useRef(nodes);
   nodesRef.current = nodes;
   const undoRef = useRef<MindMapNode[] | null>(initialRootEdit ? initialFile.nodes : null);
@@ -984,10 +934,6 @@ function MindMapEditor({
   const [nodeMenuOpen, setNodeMenuOpen] = useState(false);
   const [minimalZoom, setMinimalZoom] = useState(false);
   const [locked, setLocked] = useState(initialFile.locked);
-  const [guides, setGuides] = useState<{ x: number | null; y: number | null }>({
-    x: null,
-    y: null,
-  });
   const [appearance, setAppearance] = useState<MindMapAppearance>(
     initialFile.appearance ?? DEFAULT_APPEARANCE,
   );
@@ -1073,14 +1019,50 @@ function MindMapEditor({
     [],
   );
 
+  const roots = useMemo(
+    () => nodes.filter((node) => node.parentId === null),
+    [nodes],
+  );
+  const activeRoot =
+    roots.find((node) => node.id === activeRootId) ?? roots[0] ?? null;
+  const activeRootKey = activeRoot?.id ?? '';
+
+  const sharedInfos = useMemo(() => classifyMindMapSharedNodes(nodes), [nodes]);
+  const crossNodes = useMemo(
+    () => [...sharedInfos.values()].filter((info) => info.crossRoot),
+    [sharedInfos],
+  );
+  const hasCrossPage = crossNodes.length > 0;
+
   const layout = useMemo(
-    () => layoutMindMap(nodes, canvasFontFamily(appearance.font), editingId),
-    [appearance.font, editingId, latexVersion, nodes],
+    () =>
+      crossPageOpen
+        ? layoutMindMapCrossPage(nodes, {
+            fontFamily: canvasFontFamily(appearance.font),
+            editingId,
+          })
+        : layoutMindMapPage(nodes, {
+            rootId: activeRootKey,
+            path: pagePath,
+            fontFamily: canvasFontFamily(appearance.font),
+            editingId,
+          }),
+    [
+      activeRootKey,
+      appearance.font,
+      crossPageOpen,
+      editingId,
+      latexVersion,
+      nodes,
+      pagePath,
+    ],
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [rootMenuOpen, setRootMenuOpen] = useState(false);
+  const rootMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const [rootMenuPosition, setRootMenuPosition] = useState<{ left: number; top: number } | null>(null);
   const [exporting, setExporting] = useState(false);
-  const [themeOpen, setThemeOpen] = useState(false);
   const [renamingTitle, setRenamingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(initialFile.name);
 
@@ -1111,24 +1093,161 @@ function MindMapEditor({
     x: number;
     y: number;
   } | null>(null);
-  const dragRef = useRef<{
-    pointerId: number;
-    id: string;
-    clientX: number;
-    clientY: number;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    moved: boolean;
-    raf: number;
-    pending: { x: number; y: number } | null;
-  } | null>(null);
-  const suppressClickRef = useRef(false);
 
   const selected = nodes.find((node) => node.id === selectedId) ?? null;
-  const selectedRoot = selected ? rootOf(nodes, selected.id) : null;
   const childCounts = useMemo(() => descendantCounts(nodes), [nodes]);
+
+  const rootSummary = useMemo(
+    () =>
+      roots.map((root) => ({
+        id: root.id,
+        text: root.text.trim() || t('Untitled root', '未命名根节点'),
+        theme: root.theme ?? 0,
+        descendants: childCounts.get(root.id) ?? 0,
+        large: (childCounts.get(root.id) ?? 0) >= MINDMAP_LARGE_TREE_THRESHOLD,
+      })),
+    [childCounts, roots],
+  );
+  const activeRootSummary =
+    rootSummary.find((root) => root.id === activeRootKey) ?? rootSummary[0] ?? null;
+
+  const resetPageSelection = useCallback(() => {
+    setSelectedId(null);
+    setEditingId(null);
+    setGroupIds([]);
+    setNodeMenuOpen(false);
+  }, []);
+
+  const selectRootPage = useCallback(
+    (rootId: string) => {
+      if (rootId === activeRootKey && pagePath.length === 0 && !crossPageOpen) return;
+      setCrossPageOpen(false);
+      setActiveRootId(rootId);
+      setPagePath([]);
+      resetPageSelection();
+    },
+    [activeRootKey, crossPageOpen, pagePath.length, resetPageSelection],
+  );
+
+  const focusPrimaryChain = useCallback((id: string): string[] => {
+    const byId = new Map(nodesRef.current.map((node) => [node.id, node]));
+    const chain: string[] = [];
+    const seen = new Set<string>();
+    let current = byId.get(id);
+    while (current && !seen.has(current.id)) {
+      chain.push(current.id);
+      seen.add(current.id);
+      current = current.parentId ? byId.get(current.parentId) : undefined;
+    }
+    return chain.reverse();
+  }, []);
+
+  const ensureNodeOnPage = useCallback(
+    (id: string): boolean => {
+      const node = nodesRef.current.find((entry) => entry.id === id);
+      if (!node) return false;
+      const root = node.parentId === null ? node : rootOf(nodesRef.current, id);
+      if (!root) return false;
+      if (root.id !== activeRootKey) {
+        setCrossPageOpen(false);
+        setActiveRootId(root.id);
+        setPagePath([]);
+        return true;
+      }
+      if (layout.nodes.some((item) => item.node.id === id)) return true;
+      // Shared descendants are always expanded inside their shared block. Focus
+      // the nearest ordinary ancestor so that block is guaranteed on the page.
+      let anchor = node;
+      while (anchor.extraParentIds?.length && anchor.parentId) {
+        const parent = nodesRef.current.find((entry) => entry.id === anchor.parentId);
+        if (!parent) break;
+        anchor = parent;
+      }
+      // For an ordinary hidden node, focus its parent: the parent page always
+      // opens all direct children, so the selected node is visible in context.
+      if (anchor === node && node.parentId && node.parentId !== activeRootKey) {
+        const parent = nodesRef.current.find((entry) => entry.id === node.parentId);
+        if (parent) anchor = parent;
+      }
+      if (anchor.parentId === null) {
+        setPagePath([]);
+        return true;
+      }
+      setPagePath([anchor.id]);
+      return true;
+    },
+    [activeRootKey, focusPrimaryChain, layout.nodes],
+  );
+
+  const enterNodePage = useCallback(
+    (id: string) => {
+      // The UX allows exactly one focused subpage below a root page.
+      if (pagePath.length > 0) return;
+      const node = nodesRef.current.find((entry) => entry.id === id);
+      if (!node || node.parentId === null) return;
+      const chain = focusPrimaryChain(id);
+      if (chain[0] !== activeRootKey || chain.length < 2) return;
+      setCrossPageOpen(false);
+      setPagePath([id]);
+      resetPageSelection();
+    },
+    [activeRootKey, focusPrimaryChain, pagePath.length, resetPageSelection],
+  );
+
+  const goBackPage = useCallback(() => {
+    if (crossPageOpen) {
+      setCrossPageOpen(false);
+      resetPageSelection();
+      return;
+    }
+    if (pagePath.length === 0) return;
+    setPagePath((current) => current.slice(0, -1));
+    resetPageSelection();
+  }, [crossPageOpen, pagePath.length, resetPageSelection]);
+
+  const openCrossPage = useCallback(() => {
+    setCrossPageOpen(true);
+    setPagePath([]);
+    resetPageSelection();
+    setRootMenuOpen(false);
+  }, [resetPageSelection]);
+
+  useEffect(() => {
+    if (crossPageOpen && !hasCrossPage) {
+      setCrossPageOpen(false);
+      setPagePath([]);
+      resetPageSelection();
+    }
+  }, [crossPageOpen, hasCrossPage, resetPageSelection]);
+
+  useEffect(() => {
+    if (roots.length === 0) {
+      if (activeRootId) setActiveRootId(null);
+      if (pagePath.length > 0) setPagePath([]);
+      return;
+    }
+    if (!roots.some((root) => root.id === activeRootId)) {
+      setActiveRootId(roots[0].id);
+      setPagePath([]);
+      return;
+    }
+    if (!layout.large && pagePath.length > 0) {
+      setPagePath([]);
+      return;
+    }
+    const expectedFocus = pagePath[pagePath.length - 1];
+    if (expectedFocus && layout.focusId !== expectedFocus) {
+      setPagePath([]);
+    }
+  }, [
+    activeRootId,
+    layout.focusId,
+    layout.focusPath,
+    layout.large,
+    pagePath,
+    roots,
+  ]);
+
   const siblingNodes = selected
     ? nodes.filter((node) => node.parentId === selected.parentId)
     : [];
@@ -1180,6 +1299,43 @@ function MindMapEditor({
       current.some((node) => node.id === id),
     );
     if (parents.length < 2) return;
+    const byId = new Map(current.map((node) => [node.id, node]));
+    if (parents.some((id) => byId.get(id)?.parentId === null)) {
+      toast.push(
+        t(
+          'Root nodes cannot be the direct parent of a shared node.',
+          '根节点不能作为共子节点的直接父节点。',
+        ),
+        'error',
+      );
+      return;
+    }
+    const currentShared = classifyMindMapSharedNodes(current);
+    const hasTertiaryAncestor = (id: string): boolean => {
+      const seen = new Set<string>();
+      const stack = [id];
+      while (stack.length > 0) {
+        const currentId = stack.pop()!;
+        if (seen.has(currentId)) continue;
+        seen.add(currentId);
+        if (currentShared.get(currentId)?.tertiaryOf) return true;
+        const node = byId.get(currentId);
+        if (!node) continue;
+        if (node.parentId) stack.push(node.parentId);
+        for (const parentId of node.extraParentIds ?? []) stack.push(parentId);
+      }
+      return false;
+    };
+    if (parents.some((id) => hasTertiaryAncestor(id))) {
+      toast.push(
+        t(
+          'A tertiary shared ancestor prevents creating another shared node.',
+          '祖先包含三级共子节点，不能新建共子节点。',
+        ),
+        'error',
+      );
+      return;
+    }
     const primary = current.find((node) => node.id === parents[parents.length - 1]);
     if (!primary) return;
     const root = primary.parentId === null ? primary : rootOf(current, primary.id);
@@ -1202,7 +1358,7 @@ function MindMapEditor({
     setGroupIds([]);
     setSelectedId(newId);
     setEditingId(newId);
-  }, [groupSelection, locked, pushUndo]);
+  }, [groupSelection, locked, pushUndo, toast]);
 
   const deleteGroup = useCallback(() => {
     if (locked || groupSelection.length < 2) return;
@@ -1228,23 +1384,51 @@ function MindMapEditor({
     setSelectedId((current) =>
       current && previous.some((node) => node.id === current) ? current : null,
     );
-    setGuides({ x: null, y: null });
   }, [locked]);
 
   useEffect(() => {
-    if (!selectedRoot) setThemeOpen(false);
-  }, [selectedRoot]);
-
-  useEffect(() => {
-    if (!themeOpen) return;
+    if (!rootMenuOpen) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!(event.target as HTMLElement | null)?.closest('[data-mm-theme]')) {
-        setThemeOpen(false);
+      if (!(event.target as HTMLElement | null)?.closest('[data-mm-root-menu]')) {
+        setRootMenuOpen(false);
       }
     };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setRootMenuOpen(false);
+    };
     document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [themeOpen]);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [rootMenuOpen]);
+
+  const updateRootMenuPosition = useCallback(() => {
+    const trigger = rootMenuButtonRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const width = Math.min(window.innerWidth * 0.78, 288);
+    setRootMenuPosition({
+      left: Math.max(12, Math.min(window.innerWidth - width - 12, rect.left + rect.width / 2 - width / 2)),
+      top: rect.bottom + 8,
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (rootMenuOpen) {
+      updateRootMenuPosition();
+    } else {
+      setRootMenuPosition(null);
+    }
+  }, [rootMenuOpen, updateRootMenuPosition]);
+
+  useEffect(() => {
+    if (!rootMenuOpen) return;
+    const onResize = () => updateRootMenuPosition();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [rootMenuOpen, updateRootMenuPosition]);
 
   useEffect(() => {
     if (!settingsOpen) return;
@@ -1291,7 +1475,7 @@ function MindMapEditor({
     const menuWidth = menu.offsetWidth || 148;
     const menuHeight = menu.offsetHeight || 200;
     const padding = 12;
-    const gap = 8;
+    const gap = node?.entry ? 52 : 8;
 
     let left: number;
     let right: number;
@@ -1428,7 +1612,6 @@ function MindMapEditor({
     setGroupIds([]);
     setSelectedId(null);
     setNodeMenuOpen(false);
-    setThemeOpen(false);
     setSettingsOpen(false);
     setExportOpen(false);
   }, [minimalZoom, viewMode]);
@@ -1445,10 +1628,8 @@ function MindMapEditor({
     setEditingId(null);
     setGroupIds([]);
     setNodeMenuOpen(false);
-    setThemeOpen(false);
     setSettingsOpen(false);
     setExportOpen(false);
-    setGuides({ x: null, y: null });
     cancelViewportAnimation();
   }, [cancelViewportAnimation]);
 
@@ -1544,7 +1725,7 @@ function MindMapEditor({
       if (!shell) return;
       const rect = shell.getBoundingClientRect();
       const current = viewportRef.current;
-      const nextZoom = clamp(current.z * factor, 0.1, 2.2);
+      const nextZoom = clamp(current.z * factor, 0.05, 2.2);
       const localX = clientX - rect.left;
       const localY = clientY - rect.top;
       const worldX = (localX - current.x) / current.z;
@@ -1558,14 +1739,14 @@ function MindMapEditor({
     [applyViewport, cancelViewportAnimation],
   );
 
-  const fitToNodes = useCallback(
-    (list: MindMapNode[], minimumZoom = 0.1) => {
+  const fitLayout = useCallback(
+    (
+      nextLayout: { bounds: { minX: number; minY: number; maxX: number; maxY: number }; nodes: unknown[] },
+      minimumZoom = 0.05,
+      animate = true,
+    ) => {
       const shell = shellRef.current;
       if (!shell) return;
-      const nextLayout = layoutMindMap(
-        list,
-        canvasFontFamily(appearanceRef.current.font),
-      );
       if (nextLayout.nodes.length === 0) return;
       const width = shell.clientWidth;
       const height = shell.clientHeight;
@@ -1583,26 +1764,47 @@ function MindMapEditor({
       );
       const centerX = (nextLayout.bounds.minX + nextLayout.bounds.maxX) / 2;
       const centerY = (nextLayout.bounds.minY + nextLayout.bounds.maxY) / 2;
-      animateViewport({
-        z: zoom,
-        x: width / 2 - centerX * zoom,
-        y: height / 2 - centerY * zoom,
-      });
+      if (animate) {
+        animateViewport({
+          z: zoom,
+          x: width / 2 - centerX * zoom,
+          y: height / 2 - centerY * zoom,
+        });
+      } else {
+        cancelViewportAnimation();
+        applyViewport({
+          z: zoom,
+          x: width / 2 - centerX * zoom,
+          y: height / 2 - centerY * zoom,
+        });
+      }
     },
-    [animateViewport],
+    [animateViewport, applyViewport, cancelViewportAnimation],
   );
 
+  // Each root is its own page now, and entered nodes open a focused
+  // subpage. Fit the page whenever its page key changes; panning and editing
+  // on the same page never reset the camera.
+  const pageKey = crossPageOpen
+    ? `${activeRootKey}|cross|${crossNodes.length}`
+    : activeRootKey
+      ? `${activeRootKey}|${layout.focusPath.join('>')}|${layout.large ? 'large' : 'all'}`
+      : '';
+  const pageViewportsRef = useRef(new Map<string, { x: number; y: number; z: number }>());
+  const previousPageKeyRef = useRef('');
+
   useLayoutEffect(() => {
-    if (initialViewportAppliedRef.current) return;
-    initialViewportAppliedRef.current = true;
-    const saved = initialFileRef.current?.viewport;
+    const previous = previousPageKeyRef.current;
+    if (previous === pageKey) return;
+    if (previous) pageViewportsRef.current.set(previous, viewportRef.current);
+    previousPageKeyRef.current = pageKey;
+    const saved = pageViewportsRef.current.get(pageKey);
     if (saved) {
       applyViewport(saved);
-      return;
+    } else {
+      fitLayout(layout, 0.05, false);
     }
-    fitToNodes(nodesRef.current, 0.1);
-  }, [applyViewport, fitToNodes]);
-
+  }, [applyViewport, fitLayout, layout, pageKey]);
 
   useEffect(() => {
     const previousBody = document.body.style.overflow;
@@ -1640,7 +1842,7 @@ function MindMapEditor({
       const fromY = fromClientY - rect.top;
       const worldX = (fromX - viewport.x) / viewport.z;
       const worldY = (fromY - viewport.y) / viewport.z;
-      const nextZ = clamp(viewport.z * factor, 0.1, 2.2);
+      const nextZ = clamp(viewport.z * factor, 0.05, 2.2);
       cancelViewportAnimation();
       applyViewport({
         z: nextZ,
@@ -1925,6 +2127,9 @@ function MindMapEditor({
         theme: rootCount % MINDMAP_THEMES.length,
       };
       setNodes((current) => [...current, next]);
+      setCrossPageOpen(false);
+      setActiveRootId(id);
+      setPagePath([]);
       setSelectedId(id);
       setEditingId(id);
     },
@@ -1947,16 +2152,40 @@ function MindMapEditor({
         rootId: root.id,
         text: t('New thought', '新想法'),
       };
+      const existingNormalChildren = nodesRef.current.filter(
+        (node) =>
+          node.parentId === parent.id && !(node.extraParentIds?.length ?? 0),
+      ).length;
       setNodes((current) => [
         ...current.map((node) =>
           node.id === parent.id ? { ...node, collapsed: false } : node,
         ),
         next,
       ]);
+      if (
+        layout.large &&
+        pagePath.length === 0 &&
+        parent.parentId !== null &&
+        parent.id !== layout.focusId &&
+        existingNormalChildren + 1 >= 2
+      ) {
+        // Adding the second child turns this node into an entry frontier on a
+        // large tree page. Follow the new child into its focused page so it is
+        // visible immediately after creation.
+        setPagePath([parent.id]);
+      }
       setSelectedId(id);
       setEditingId(id);
     },
-    [locked, pushUndo, selectedId],
+    [
+      focusPrimaryChain,
+      layout.focusId,
+      layout.large,
+      locked,
+      pagePath.length,
+      pushUndo,
+      selectedId,
+    ],
   );
 
   const addSibling = useCallback(() => {
@@ -2017,6 +2246,9 @@ function MindMapEditor({
       });
       pushUndo();
       setNodes((list) => [...list, ...result.nodes]);
+      setCrossPageOpen(false);
+      setActiveRootId(result.newRootId);
+      setPagePath([]);
       setSelectedId(result.newRootId);
       setEditingId(null);
       toast.push(t('Root duplicated.', '已复制根节点（生成副本）。'), 'success');
@@ -2111,78 +2343,14 @@ function MindMapEditor({
 
   const startEditing = useCallback((id: string | null = selectedId) => {
     if (locked || !id) return;
+    ensureNodeOnPage(id);
     ensureNodeVisibleForEditing(id);
     pushUndo();
     setGroupIds([]);
     setSelectedId(id);
     setEditingId(id);
     setNodeMenuOpen(false);
-  }, [ensureNodeVisibleForEditing, locked, pushUndo, selectedId]);
-
-  const toggleCollapse = useCallback(
-    (id: string) => {
-      const target = nodesRef.current.find((node) => node.id === id);
-      if (!target) return;
-      pushUndo();
-      const expanding = target.collapsed === true;
-      const affected = descendantsOf(nodesRef.current, id);
-      setNodes((current) =>
-        current.map((node) => {
-          if (!affected.has(node.id)) return node;
-          if (expanding) return { ...node, collapsed: false };
-          return node.id === id ? { ...node, collapsed: true } : node;
-        }),
-      );
-      if (!expanding && selectedId && selectedId !== id && affected.has(selectedId)) {
-        setSelectedId(null);
-        setEditingId(null);
-      }
-    },
-    [pushUndo, selectedId],
-  );
-
-  const smartCollapse = useCallback(() => {
-    const current = nodesRef.current;
-    const byId = new Map(current.map((node) => [node.id, node]));
-    const directChildren = new Map<string, number>();
-    for (const node of current) {
-      if (!node.parentId) continue;
-      directChildren.set(node.parentId, (directChildren.get(node.parentId) ?? 0) + 1);
-    }
-
-    // A shared child can span several branches. Its parents and every ancestor
-    // of those parents must stay expanded or the shared edges disappear.
-    const protectedIds = new Set<string>();
-    for (const node of current) {
-      if (!node.extraParentIds?.length) continue;
-      for (const parentId of [node.parentId, ...node.extraParentIds]) {
-        let currentId: string | null = parentId;
-        while (currentId && !protectedIds.has(currentId)) {
-          protectedIds.add(currentId);
-          currentId = byId.get(currentId)?.parentId ?? null;
-        }
-      }
-    }
-
-    let changed = false;
-    const next = current.map((node) => {
-      if (node.parentId === null || protectedIds.has(node.id)) {
-        if (node.collapsed) changed = true;
-        return node.collapsed ? { ...node, collapsed: false } : node;
-      }
-      const count = directChildren.get(node.id) ?? 0;
-      if (count >= 3 && !node.collapsed) {
-        changed = true;
-        return { ...node, collapsed: true };
-      }
-      return node;
-    });
-    if (!changed) return;
-    pushUndo();
-    setNodes(next);
-    setSelectedId(null);
-    setEditingId(null);
-  }, [pushUndo]);
+  }, [ensureNodeOnPage, ensureNodeVisibleForEditing, locked, pushUndo, selectedId]);
 
   const commitTitleRename = useCallback(() => {
     if (locked || !renamingTitle) return;
@@ -2220,7 +2388,6 @@ function MindMapEditor({
       setGroupIds([]);
       setSelectedId(null);
       setEditingId(null);
-      setThemeOpen(false);
       setSettingsOpen(false);
       setRenamingTitle(false);
     }
@@ -2397,6 +2564,11 @@ function MindMapEditor({
         event.preventDefault();
         if (event.shiftKey && selectedId) deleteSelected();
       } else if (event.key === 'Escape') {
+        if (!selectedId && (crossPageOpen || pagePath.length > 0)) {
+          event.preventDefault();
+          goBackPage();
+          return;
+        }
         setGroupIds([]);
         setEditingId(null);
         setSelectedId(null);
@@ -2409,9 +2581,12 @@ function MindMapEditor({
     addRoot,
     addSibling,
     copySelectedNode,
+    crossPageOpen,
     deleteSelected,
+    goBackPage,
     locked,
     moveSelectedSibling,
+    pagePath.length,
     pasteNode,
     selectedId,
     startEditing,
@@ -2429,12 +2604,10 @@ function MindMapEditor({
     if (target.closest('[data-mm-ui]') || target.closest('[data-mm-node]')) return;
     if (event.button !== 0) return;
     cancelViewportAnimation();
-    setGuides({ x: null, y: null });
     setGroupIds([]);
     setSelectedId(null);
     setEditingId(null);
     setNodeMenuOpen(false);
-    setThemeOpen(false);
     event.currentTarget.setPointerCapture(event.pointerId);
     panRef.current = {
       pointerId: event.pointerId,
@@ -2462,136 +2635,15 @@ function MindMapEditor({
     event.currentTarget.style.cursor = 'grab';
   };
 
-  const snapRootPosition = useCallback(
-    (x: number, y: number, width: number, height: number, rootId: string) => {
-      const threshold = 7 / viewportRef.current.z;
-      const others = layout.nodes.filter(
-        (entry) => entry.node.parentId === null && entry.node.id !== rootId,
-      );
-      if (others.length === 0) return { x, y, guideX: null as number | null, guideY: null as number | null };
-      const draggedXs = [x - width / 2, x, x + width / 2];
-      const draggedYs = [y - height / 2, y, y + height / 2];
-      const targetXs = others.flatMap((entry) => [
-        entry.x - entry.width / 2,
-        entry.x,
-        entry.x + entry.width / 2,
-      ]);
-      const targetYs = others.flatMap((entry) => [
-        entry.y - entry.height / 2,
-        entry.y,
-        entry.y + entry.height / 2,
-      ]);
-
-      let bestX: { delta: number; target: number } | null = null;
-      for (const edge of draggedXs) {
-        for (const target of targetXs) {
-          const delta = target - edge;
-          if (Math.abs(delta) > threshold) continue;
-          if (!bestX || Math.abs(delta) < Math.abs(bestX.delta)) bestX = { delta, target };
-        }
-      }
-      let bestY: { delta: number; target: number } | null = null;
-      for (const edge of draggedYs) {
-        for (const target of targetYs) {
-          const delta = target - edge;
-          if (Math.abs(delta) > threshold) continue;
-          if (!bestY || Math.abs(delta) < Math.abs(bestY.delta)) bestY = { delta, target };
-        }
-      }
-
-      return {
-        x: x + (bestX?.delta ?? 0),
-        y: y + (bestY?.delta ?? 0),
-        guideX: bestX?.target ?? null,
-        guideY: bestY?.target ?? null,
-      };
-    },
-    [layout.nodes],
-  );
-
-  const onNodePointerDown = (event: ReactPointerEvent<HTMLDivElement>, item: PositionedNode) => {
-    if (event.button !== 0 || locked) return;
-    if (event.metaKey || event.ctrlKey) return;
-    setGroupIds([]);
-    setGuides({ x: null, y: null });
-    setSelectedId(null);
-    if (item.depth === 0 || editingId === item.node.id) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    suppressClickRef.current = false;
-    dragRef.current = {
-      pointerId: event.pointerId,
-      id: item.node.id,
-      clientX: event.clientX,
-      clientY: event.clientY,
-      x: item.node.x ?? 0,
-      y: item.node.y ?? 0,
-      width: item.width,
-      height: item.height,
-      moved: false,
-      raf: 0,
-      pending: null,
-    };
-  };
-
-  const onNodePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    const dx = (event.clientX - drag.clientX) / viewportRef.current.z;
-    const dy = (event.clientY - drag.clientY) / viewportRef.current.z;
-    if (!drag.moved && Math.hypot(dx, dy) > 3) {
-      drag.moved = true;
-      pushUndo();
-    }
-    if (!drag.moved) return;
-    const snapped = snapRootPosition(
-      drag.x + dx,
-      drag.y + dy,
-      drag.width,
-      drag.height,
-      drag.id,
-    );
-    const next = { x: snapped.x, y: snapped.y };
-    setGuides({ x: snapped.guideX, y: snapped.guideY });
-    drag.pending = next;
-    if (drag.raf) return;
-    drag.raf = window.requestAnimationFrame(() => {
-      const current = dragRef.current;
-      if (!current?.pending) return;
-      const point = current.pending;
-      setNodes((list) =>
-        list.map((node) =>
-          node.id === current.id ? { ...node, x: point.x, y: point.y } : node,
-        ),
-      );
-      current.raf = 0;
-      current.pending = null;
-    });
-  };
-
-  const onNodePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    if (drag.raf) {
-      window.cancelAnimationFrame(drag.raf);
-      drag.raf = 0;
-    }
-    if (drag.pending) {
-      const point = drag.pending;
-      setNodes((list) =>
-        list.map((node) => (node.id === drag.id ? { ...node, x: point.x, y: point.y } : node)),
-      );
-    }
-    suppressClickRef.current = drag.moved;
-    if (drag.moved) {
-      window.setTimeout(() => {
-        suppressClickRef.current = false;
-      }, 0);
-    }
-    dragRef.current = null;
-    setGuides({ x: null, y: null });
-  };
-
   const saveLabel = saveState === 'error' ? t('Storage unavailable', '本地存储不可用') : '';
+  const activeRootIndex = Math.max(
+    0,
+    rootSummary.findIndex((root) => root.id === activeRootSummary?.id),
+  );
+  const allPageCount = rootSummary.length + (hasCrossPage ? 1 : 0);
+  const activePageIndex = crossPageOpen ? rootSummary.length : activeRootIndex;
+  const crumbNodes = new Map(nodes.map((node) => [node.id, node]));
+  const activeRootHue = themeHue(activeRootSummary?.theme ?? 0);
 
   return (
     <div
@@ -2611,7 +2663,7 @@ function MindMapEditor({
       onClick={(event) => {
         const target = event.target as HTMLElement;
         if (target.closest('[data-mm-ui]') || target.closest('[data-mm-node]')) return;
-        if (event.detail === 3) fitToNodes(nodesRef.current);
+        if (event.detail === 3) fitLayout(layout, 0.05);
       }}
       onContextMenu={(event) => {
         if (viewMode !== 'canvas') return;
@@ -2657,6 +2709,7 @@ function MindMapEditor({
         >
         <CanvasPattern pattern={appearance.pattern} dark={resolvedTheme === 'dark'} />
 
+        <div key={pageKey} className="mm-page-layer absolute left-0 top-0">
         <svg
           className="pointer-events-none absolute left-0 top-0 overflow-visible"
           width="1"
@@ -2664,22 +2717,37 @@ function MindMapEditor({
           aria-hidden="true"
         >
           {layout.edges.map((edge) => {
-            const hue = themeHue(edge.theme);
+            const hue =
+              edge.tone === 'shared' || edge.tone === 'reverse'
+                ? MINDMAP_SHARED_HUE
+                : themeHue(edge.theme);
+            const strong = edge.tone === 'shared' || edge.tone === 'reverse';
+            const weak = edge.tone === 'path';
             return (
               <g key={edge.key}>
                 <path
                   d={edge.path}
                   fill="none"
-                  stroke={`hsl(${hue} 55% 60% / 0.28)`}
-                  strokeWidth={6.4}
+                  stroke={
+                    weak
+                      ? 'hsl(210 10% 52% / 0.22)'
+                      : `hsl(${hue} 55% 60% / ${strong ? 0.24 : 0.28})`
+                  }
+                  strokeWidth={weak ? 4.2 : strong ? 5.6 : 6.4}
                   strokeLinecap="round"
+                  strokeDasharray={edge.dotted ? '7 9' : undefined}
                 />
                 <path
                   d={edge.path}
                   fill="none"
-                  stroke={`hsl(${hue} 62% 72% / 0.54)`}
-                  strokeWidth={2.3}
+                  stroke={
+                    weak
+                      ? 'hsl(210 10% 46% / 0.48)'
+                      : `hsl(${hue} 62% ${strong ? 54 : 72}% / ${strong ? 0.62 : 0.54})`
+                  }
+                  strokeWidth={weak ? 1.8 : 2.3}
                   strokeLinecap="round"
+                  strokeDasharray={edge.dotted ? '7 9' : undefined}
                 />
               </g>
             );
@@ -2693,10 +2761,6 @@ function MindMapEditor({
             selected={selectedId === item.node.id || groupIds.includes(item.node.id)}
             editing={viewMode === 'canvas' && editingId === item.node.id}
             onSelect={(id, additive) => {
-              if (suppressClickRef.current) {
-                suppressClickRef.current = false;
-                return;
-              }
               if (locked) {
                 const positioned = layout.nodes.find((entry) => entry.node.id === id);
                 const shell = shellRef.current;
@@ -2717,7 +2781,7 @@ function MindMapEditor({
               setNodeMenuOpen(true);
             }}
             onEdit={(id) => {
-              if (locked || suppressClickRef.current) return;
+              if (locked) return;
               ensureNodeVisibleForEditing(id);
               setGroupIds([]);
               setSelectedId(id);
@@ -2725,66 +2789,38 @@ function MindMapEditor({
             }}
             onTextChange={updateNodeText}
             onCommitEdit={finishEditing}
-            onPointerDown={onNodePointerDown}
-            onPointerMove={onNodePointerMove}
-            onPointerUp={onNodePointerUp}
-            descendantCount={childCounts.get(item.node.id) ?? 0}
             fontFamily={canvasFontFamily(appearance.font)}
             locked={locked}
             minimalZoom={minimalZoom}
             onFocus={focusNode}
-            onToggleCollapse={toggleCollapse}
+            onEnterPage={enterNodePage}
             onUndo={undo}
           />
         ))}
+        </div>
 
-        {guides.x !== null || guides.y !== null ? (
-          <svg
-            className="pointer-events-none absolute left-0 top-0 z-20 overflow-visible"
-            width="1"
-            height="1"
-            aria-hidden="true"
-          >
-            {guides.x !== null ? (
-              <line
-                x1={guides.x}
-                x2={guides.x}
-                y1={layout.bounds.minY - 120}
-                y2={layout.bounds.maxY + 120}
-                stroke="hsl(215 78% 56% / 0.72)"
-                strokeWidth={1}
-                strokeDasharray="4 5"
-                vectorEffect="non-scaling-stroke"
-              />
-            ) : null}
-            {guides.y !== null ? (
-              <line
-                x1={layout.bounds.minX - 120}
-                x2={layout.bounds.maxX + 120}
-                y1={guides.y}
-                y2={guides.y}
-                stroke="hsl(215 78% 56% / 0.72)"
-                strokeWidth={1}
-                strokeDasharray="4 5"
-                vectorEffect="non-scaling-stroke"
-              />
-            ) : null}
-          </svg>
-        ) : null}
         </div>
       </div>
 
       <div
         data-mm-ui
-        className="mm-safe-top pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-3 sm:p-5"
+        className="pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-col items-start gap-0"
       >
-        <div className="pointer-events-auto relative">
-          <div className={cn(GLASS, 'flex items-center gap-2 rounded-2xl p-1.5 pr-3')}>
+        <div className="pointer-events-auto relative w-full">
+          <div className={cn(GLASS, 'relative flex min-h-10 w-full flex-wrap items-center gap-1.5 p-0.5 pr-2 !border-0 !bg-[rgb(var(--mm-glass-bg)/0.72)] !shadow-none lg:min-h-10')}>
             <button
               type="button"
-              onClick={handleBack}
-            aria-label={t('Back to files', '返回文件列表')}
-            title={t('Back to files', '返回文件列表')}
+              onClick={crossPageOpen || pagePath.length > 0 ? goBackPage : handleBack}
+            aria-label={
+              crossPageOpen || pagePath.length > 0
+                ? t('Back to root page', '返回根页面')
+                : t('Back to files', '返回文件列表')
+            }
+            title={
+              crossPageOpen || pagePath.length > 0
+                ? t('Back to root page', '返回根页面')
+                : t('Back to files', '返回文件列表')
+            }
             className="flex size-9 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.65)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
           >
             <ArrowLeftIcon size={16} />
@@ -2836,7 +2872,6 @@ function MindMapEditor({
             onClick={() => {
               setExportOpen((current) => !current);
               setSettingsOpen(false);
-              setThemeOpen(false);
             }}
             aria-expanded={exportOpen}
             aria-haspopup="menu"
@@ -2866,7 +2901,6 @@ function MindMapEditor({
             data-mm-settings
             onClick={() => {
               setSettingsOpen((current) => !current);
-              setThemeOpen(false);
               setExportOpen(false);
             }}
             aria-expanded={settingsOpen}
@@ -2908,6 +2942,197 @@ function MindMapEditor({
             >
               {viewMode === 'canvas' ? <OutlineViewIcon size={16} /> : <CanvasViewIcon size={16} />}
             </button>
+            <div
+              data-mm-root-menu
+              className="relative mx-auto flex items-center gap-1 rounded-xl p-0.5 max-lg:w-full max-lg:justify-center lg:absolute lg:left-1/2 lg:top-5 lg:z-30 lg:-translate-x-1/2 lg:-translate-y-1/2"
+            >
+              <div className="flex min-w-0 items-center gap-1.5 px-1.5">
+                {crossPageOpen ? (
+                  <span className="flex min-w-0 items-center gap-1.5 px-1 py-0.5">
+                    <span
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: `hsl(${MINDMAP_SHARED_HUE} 40% 52%)` }}
+                    />
+                    <span className="max-w-[140px] truncate text-[11px] font-semibold sm:max-w-[220px]">
+                      {t('Cross-tree shared', '跨树共子节点')}
+                    </span>
+                    <span className="shrink-0 font-mono text-[9px] text-[rgb(var(--mm-ink)/0.38)]">
+                      {crossNodes.length}
+                    </span>
+                  </span>
+                ) : layout.focusPath.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={goBackPage}
+                    data-mm-breadcrumb-root
+                    title={t('Back to root page', '返回根页面')}
+                    aria-label={t('Back to root page', '返回根页面')}
+                    className="flex min-w-0 items-center gap-1.5 rounded-lg px-1 py-0.5 transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)]"
+                  >
+                    <span
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: `hsl(${activeRootHue} 46% 46%)` }}
+                    />
+                    <span className="max-w-[100px] truncate text-[11px] font-semibold sm:max-w-[200px]">
+                      {activeRootSummary?.text ?? t('Root page', '根节点页面')}
+                    </span>
+                  </button>
+                ) : (
+                  <span className="flex min-w-0 items-center gap-1.5 px-1 py-0.5">
+                    <span
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: `hsl(${activeRootHue} 46% 46%)` }}
+                    />
+                    <span className="max-w-[100px] truncate text-[11px] font-semibold sm:max-w-[200px]">
+                      {activeRootSummary?.text ?? t('Root page', '根节点页面')}
+                    </span>
+                  </span>
+                )}
+                {!crossPageOpen && layout.focusPath.length > 1 ? (
+                  <>
+                    <span className="shrink-0 text-[10px] text-[rgb(var(--mm-ink)/0.28)]">/</span>
+                    <span className="max-w-[100px] truncate text-[10px] font-semibold text-[rgb(var(--mm-ink)/0.78)] sm:max-w-[180px]">
+                      {(crumbNodes.get(layout.focusId)?.text.trim() || t('Untitled', '未命名')).split(/\n/)[0] ||
+                        t('Untitled', '未命名')}
+                    </span>
+                  </>
+                ) : null}
+              </div>
+
+              <span className="h-4 w-px shrink-0 bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
+
+              <button
+                ref={rootMenuButtonRef}
+                type="button"
+                onClick={() => {
+                  setRootMenuOpen((current) => !current);
+                  setSettingsOpen(false);
+                  setExportOpen(false);
+                }}
+                aria-expanded={rootMenuOpen}
+                aria-haspopup="menu"
+                aria-label={t('Pages', '页面')}
+                title={t('Pages', '页面')}
+                data-mm-root-title
+                className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 text-[rgb(var(--mm-ink)/0.55)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
+              >
+                <span className="font-mono text-[9px] text-[rgb(var(--mm-ink)/0.40)]">
+                  {activePageIndex + 1}/{allPageCount}
+                </span>
+                <ChevronDownIcon
+                  size={12}
+                  className={cn('transition-transform', rootMenuOpen && 'rotate-180')}
+                />
+              </button>
+
+              {rootMenuOpen && rootMenuPosition
+                ? createPortal(
+                    <div
+                      data-mm-root-menu
+                      data-mm-ui
+                                        role="menu"
+                  aria-label={t('Pages', '页面')}
+                  className={cn(
+                    GLASS,
+                    'pointer-events-auto fixed z-[80] max-h-[min(62vh,460px)] w-[min(78vw,288px)] overflow-y-auto rounded-2xl p-1.5 text-[10px]',
+                  )}
+                  style={{ left: rootMenuPosition.left, top: rootMenuPosition.top }}
+                >
+                  <p className="px-2.5 pb-1 pt-1 text-[8px] uppercase tracking-[0.12em] text-[rgb(var(--mm-ink)/0.38)]">
+                    {t('Pages', '页面')}
+                  </p>
+                  {rootSummary.map((root) => (
+                    <button
+                      key={root.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        selectRootPage(root.id);
+                        setRootMenuOpen(false);
+                      }}
+                      className={cn(
+                        'flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)]',
+                        !crossPageOpen && root.id === activeRootSummary?.id
+                          ? 'bg-[rgb(var(--mm-hover)/0.07)] text-[rgb(var(--mm-ink-strong))]'
+                          : 'text-[rgb(var(--mm-ink)/0.68)]',
+                      )}
+                    >
+                      <span
+                        className="size-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: `hsl(${themeHue(root.theme)} 46% 46%)` }}
+                      />
+                      <span className="min-w-0 flex-1 truncate">{root.text}</span>
+                      <span className="shrink-0 font-mono text-[8px] text-[rgb(var(--mm-ink)/0.35)]">
+                        {root.descendants + 1}
+                      </span>
+                      {root.large ? (
+                        <span className="shrink-0 rounded-full bg-[rgb(var(--mm-hover)/0.08)] px-1.5 py-0.5 text-[7px] uppercase tracking-[0.08em] text-[rgb(var(--mm-ink)/0.42)]">
+                          {t('paged', '分页')}
+                        </span>
+                      ) : null}
+                    </button>
+                  ))}
+                  {hasCrossPage ? (
+                    <>
+                      <span className="my-1 block h-px bg-[rgb(var(--mm-hover)/0.08)]" />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={openCrossPage}
+                        className={cn(
+                          'flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)]',
+                          crossPageOpen
+                            ? 'bg-[rgb(var(--mm-hover)/0.07)] text-[rgb(var(--mm-ink-strong))]'
+                            : 'text-[rgb(var(--mm-ink)/0.68)]',
+                        )}
+                      >
+                        <span
+                          className="size-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: `hsl(${MINDMAP_SHARED_HUE} 40% 52%)` }}
+                        />
+                        <span className="min-w-0 flex-1 truncate">
+                          {t('Cross-tree shared page', '跨树共子节点页')}
+                        </span>
+                        <span className="shrink-0 font-mono text-[8px] text-[rgb(var(--mm-ink)/0.35)]">
+                          {crossNodes.length}
+                        </span>
+                      </button>
+                    </>
+                  ) : null}
+                  <span className="my-1 block h-px bg-[rgb(var(--mm-hover)/0.08)]" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={locked}
+                    onClick={() => {
+                      setRootMenuOpen(false);
+                      addRoot();
+                    }}
+                    className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[rgb(var(--mm-ink)/0.66)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-30"
+                  >
+                    <PlusIcon size={13} />
+                    {t('New root page', '新建根节点页面')}
+                  </button>
+                    </div>,
+                    shellRef.current ?? document.body,
+                  )
+                : null}
+            </div>
+
+            <button
+              type="button"
+              disabled={locked}
+              onClick={() => {
+                setRootMenuOpen(false);
+                addRoot();
+              }}
+              aria-label={t('Add root page', '添加根节点页面')}
+              title={t('Add root page', '添加根节点页面')}
+              className="absolute right-2 top-5 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.55)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-30"
+            >
+              <PlusIcon size={14} />
+            </button>
+
           </div>
 
           {exportOpen ? (
@@ -3133,17 +3358,38 @@ function MindMapEditor({
             </div>
           ) : null}
         </div>
-      </div>
+
+              </div>
+
+      {!crossPageOpen && viewMode === 'canvas' && layout.focusPath.length > 1 ? (
+        <div
+          data-mm-ui
+          className="pointer-events-auto absolute left-3 top-24 z-30 lg:left-5 lg:top-12"
+        >
+          <button
+            type="button"
+            onClick={goBackPage}
+            className={cn(
+              GLASS,
+              'flex h-8 items-center gap-1.5 rounded-full px-3 text-[10px] font-medium text-[rgb(var(--mm-ink)/0.68)] transition-colors hover:text-[rgb(var(--mm-ink-strong))]',
+            )}
+          >
+            <ArrowLeftIcon size={13} />
+            {t('Back to subpage', '返回子页面')}
+          </button>
+        </div>
+      ) : null}
 
       {viewMode === 'outline' ? (
         <MindMapOutline
-          nodes={nodes}
+          nodes={nodes.filter((node) => node.rootId === activeRootKey)}
           locked={locked}
           selectedId={selectedId}
           editingId={editingId}
           fontFamily={canvasFontFamily(appearance.font)}
           onSelect={(id) => {
             setNodeMenuOpen(false);
+            ensureNodeOnPage(id);
             if (locked) {
               setGroupIds([]);
               setSelectedId(id);
@@ -3154,7 +3400,6 @@ function MindMapEditor({
           onStartEdit={(id) => startEditing(id)}
           onTextChange={updateNodeText}
           onFinishEdit={finishEditing}
-          onToggleCollapse={toggleCollapse}
           onAddRoot={() => addRoot()}
           onAddChild={(id) => addChild(id)}
         />
@@ -3241,84 +3486,55 @@ function MindMapEditor({
             danger
           />
           </div>
+
+          {selected?.parentId === null && !isGroupSelection ? (
+            <>
+              <span
+                className="h-px w-full shrink-0 bg-[rgb(var(--mm-hover)/0.12)]"
+                aria-hidden="true"
+              />
+              <div className="px-1.5 pb-1.5 pt-1">
+                <p className="mb-1 text-[7px] font-medium uppercase tracking-[0.12em] text-[rgb(var(--mm-ink)/0.38)]">
+                  {t('Theme', '主题')}
+                </p>
+                <div
+                  role="radiogroup"
+                  aria-label={t('Root color theme', '根节点颜色主题')}
+                  className="grid grid-cols-6 gap-1"
+                >
+                  {MINDMAP_THEMES.map((theme, index) => (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={(selected.theme ?? 0) === index}
+                      aria-label={t(`Use ${theme.name[0]} theme`, `使用${theme.name[1]}主题`)}
+                      title={themeLabel(index)}
+                      disabled={locked}
+                      onClick={() => setRootTheme(selected.id, index)}
+                      className={cn(
+                        'aspect-square rounded-full border transition-transform hover:scale-110 disabled:pointer-events-none disabled:opacity-35',
+                        (selected.theme ?? 0) === index
+                          ? 'border-[rgb(var(--mm-ink)/0.6)] ring-2 ring-black/10'
+                          : 'border-[rgb(var(--mm-glass-border)/0.15)]',
+                      )}
+                      style={{ backgroundColor: `hsl(${theme.hue} 56% 48%)` }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : null}
         </div>
       ) : null}
 
       <div
         data-mm-ui
         className={cn(
-          'mm-safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-start gap-2 p-3 sm:flex-row sm:items-end sm:justify-between sm:p-5',
+          'mm-safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-30 flex items-end justify-end p-3 sm:p-5',
           viewMode === 'outline' && 'hidden',
         )}
       >
-        <div className={cn(GLASS, 'pointer-events-auto relative flex w-fit max-w-full items-center gap-1 rounded-2xl p-1.5')}>
-          <ToolButton
-            icon={<PlusIcon size={14} />}
-            label={t('Root', '根节点')}
-            onClick={() => addRoot()}
-            disabled={locked}
-          />
-          <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
-          <button
-            type="button"
-            data-mm-theme
-            onClick={() => setThemeOpen((current) => !current)}
-            disabled={!selectedRoot || locked}
-            aria-expanded={themeOpen}
-            aria-haspopup="dialog"
-            aria-label={t('Root color theme', '根节点颜色主题')}
-            title={t('Root color theme', '根节点颜色主题')}
-            className={cn(GLASS_BUTTON, 'relative')}
-          >
-            <span
-              className="size-3 rounded-full border border-[rgb(var(--mm-glass-border)/0.20)]"
-              style={{
-                backgroundColor: selectedRoot
-                  ? `hsl(${themeHue(selectedRoot.theme ?? 0)} 56% 48%)`
-                  : 'transparent',
-              }}
-              aria-hidden="true"
-            />
-            <span className="hidden sm:inline">{t('Theme', '主题')}</span>
-          </button>
-
-          {themeOpen && selectedRoot ? (
-            <div
-              data-mm-theme
-              role="dialog"
-              aria-label={t('Root color theme', '根节点颜色主题')}
-              className={cn(
-                GLASS,
-                'absolute bottom-full left-0 mb-2 flex w-max max-w-[calc(100vw-24px)] items-center gap-1.5 overflow-x-auto rounded-2xl px-3 py-2.5',
-              )}
-            >
-              <span className="mr-1 whitespace-nowrap text-[9px] text-[rgb(var(--mm-ink)/0.50)]">
-                {t('Theme', '主题')}
-              </span>
-              {MINDMAP_THEMES.map((theme, index) => (
-                <button
-                  key={theme.id}
-                  type="button"
-                  onClick={() => {
-                    setRootTheme(selectedRoot.id, index);
-                    setThemeOpen(false);
-                  }}
-                  aria-label={t(`Use ${theme.name[0]} theme`, `使用${theme.name[1]}主题`)}
-                  aria-pressed={selectedRoot.theme === index}
-                  title={themeLabel(index)}
-                  className={cn(
-                    'size-5 rounded-full border transition-transform hover:scale-110',
-                    selectedRoot.theme === index
-                      ? 'border-[rgb(var(--mm-ink)/0.6)]/80 ring-2 ring-black/10'
-                      : 'border-[rgb(var(--mm-glass-border)/0.15)]',
-                  )}
-                  style={{ backgroundColor: `hsl(${theme.hue} 56% 48%)` }}
-                />
-              ))}
-            </div>
-          ) : null}
-        </div>
-
         <div className={cn(GLASS, 'pointer-events-auto flex w-fit shrink-0 items-center gap-0.5 self-end rounded-2xl p-1.5 sm:self-auto')}>
           <button
             type="button"
@@ -3357,25 +3573,12 @@ function MindMapEditor({
           <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
           <button
             type="button"
-            onClick={() => fitToNodes(nodesRef.current)}
+            onClick={() => fitLayout(layout, 0.05)}
             aria-label={t('Fit to content', '适应内容')}
             title={t('Fit to content', '适应内容')}
             className="flex size-7 items-center justify-center rounded-lg text-[rgb(var(--mm-ink)/0.55)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
           >
             <FitViewIcon size={16} />
-          </button>
-          <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
-          <button
-            type="button"
-            onClick={smartCollapse}
-            aria-label={t('Smart collapse (3+ children)', '智能折叠（3 个以上子节点）')}
-            title={t(
-              'Collapse non-root nodes with 3 or more direct children',
-              '折叠除根节点外、直接子节点不少于 3 个的节点',
-            )}
-            className="flex size-7 items-center justify-center rounded-lg text-[rgb(var(--mm-ink)/0.55)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
-          >
-            <SmartFoldIcon size={16} />
           </button>
         </div>
       </div>

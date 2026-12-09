@@ -5,14 +5,12 @@ import {
   type MindMapAppearance,
   type MindMapLayout,
 } from './mindmap';
+import { MINDMAP_SHARED_HUE } from './mindmapPage';
 import { getLanguage } from './i18n';
+import { getLatexMetrics } from './latexMetrics';
 
 function themeHue(theme: number): number {
   return MINDMAP_THEMES[Math.max(0, Math.min(MINDMAP_THEMES.length - 1, theme))]?.hue ?? 201;
-}
-
-function stripFormulaMarkers(text: string): string {
-  return text.replace(/\$([^$]*)\$/g, '$1');
 }
 
 function roundedRect(
@@ -33,42 +31,183 @@ function roundedRect(
   context.closePath();
 }
 
-function wrapText(
+interface FormulaGraphic {
+  image: HTMLImageElement;
+  url: string;
+  width: number;
+  height: number;
+}
+
+interface RichToken {
+  kind: 'text' | 'formula';
+  text?: string;
+  graphic?: FormulaGraphic;
+  width: number;
+  height: number;
+}
+
+interface RichLine {
+  tokens: RichToken[];
+  width: number;
+  height: number;
+}
+
+function formulaCacheKey(source: string, fontSize: number, ink: string): string {
+  return `${fontSize}|${ink}|${source}`;
+}
+
+function parseEx(value: string | undefined): number {
+  const parsed = Number.parseFloat(value ?? '');
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+async function loadFormulaGraphic(
+  source: string,
+  fontSize: number,
+  ink: string,
+  scale: number,
+  renderSvg: (source: string) => string,
+): Promise<FormulaGraphic | null> {
+  try {
+    let svg = renderSvg(source);
+    const widthEx = parseEx(svg.match(/width="([\d.]+)ex"/)?.[1]);
+    const heightEx = parseEx(svg.match(/height="([\d.]+)ex"/)?.[1]);
+    const metrics = getLatexMetrics(source, fontSize);
+    const width = metrics ? metrics.width + 4 : Math.max(fontSize * 0.8, widthEx * fontSize * 0.5 + 4);
+    const height = metrics
+      ? metrics.height
+      : Math.max(fontSize, heightEx * fontSize * 0.5);
+    const pixelWidth = Math.max(1, Math.ceil(width * scale));
+    const pixelHeight = Math.max(1, Math.ceil(height * scale));
+    svg = svg
+      .replace(/currentColor/g, ink)
+      .replace(/width="[^"]*"/, `width="${pixelWidth}"`)
+      .replace(/height="[^"]*"/, `height="${pixelHeight}"`);
+    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const image = new Image();
+    image.decoding = 'async';
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error('Formula render failed'));
+      image.src = url;
+    });
+    return { image, url, width, height };
+  } catch {
+    return null;
+  }
+}
+
+function buildRichTokens(
   context: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-): string[] {
-  const clean = stripFormulaMarkers(text);
-  if (clean.length === 0) return [''];
-  const tokens =
-    clean.match(
-      /[\u2e80-\u9fff\uac00-\ud7af\uff00-\uffef]|[^\s\u2e80-\u9fff\uac00-\ud7af\uff00-\uffef]+|\s+/g,
-    ) ?? [];
-  const lines: string[] = [];
-  let current = '';
-  for (const token of tokens) {
-    if (context.measureText(token).width > maxWidth) {
-      for (const character of token) {
-        const next = current + character;
-        if (context.measureText(next).width > maxWidth && current) {
-          lines.push(current);
-          current = character;
-        } else {
-          current = next;
-        }
+  line: string,
+  fontSize: number,
+  ink: string,
+  graphics: Map<string, FormulaGraphic>,
+): RichToken[] {
+  const tokens: RichToken[] = [];
+  for (const part of line.split(/(\$[^$\n]+\$)/g)) {
+    if (part.length > 2 && part.startsWith('$') && part.endsWith('$')) {
+      const source = part.slice(1, -1);
+      const graphic = graphics.get(formulaCacheKey(source, fontSize, ink));
+      if (graphic) {
+        tokens.push({
+          kind: 'formula',
+          graphic,
+          width: graphic.width,
+          height: graphic.height,
+        });
+      } else {
+        const text = source;
+        tokens.push({
+          kind: 'text',
+          text,
+          width: context.measureText(text).width,
+          height: fontSize * 1.3,
+        });
       }
       continue;
     }
-    const next = current + token;
-    if (context.measureText(next).width > maxWidth && current) {
-      lines.push(current.trimEnd());
-      current = token.trimStart();
-    } else {
-      current = next;
+    const textTokens =
+      part.match(
+        /[\u2e80-\u9fff\uac00-\ud7af\uff00-\uffef]|[^\s\u2e80-\u9fff\uac00-\ud7af\uff00-\uffef]+|\s+/g,
+      ) ?? [];
+    for (const text of textTokens) {
+      tokens.push({
+        kind: 'text',
+        text,
+        width: context.measureText(text).width,
+        height: fontSize * 1.3,
+      });
     }
   }
-  if (current.trim()) lines.push(current.trimEnd());
-  return lines.length > 0 ? lines : [''];
+  return tokens;
+}
+
+function wrapRichTokens(
+  context: CanvasRenderingContext2D,
+  tokens: RichToken[],
+  maxWidth: number,
+  lineHeight: number,
+): RichLine[] {
+  const lines: RichToken[][] = [];
+  let current: RichToken[] = [];
+  let currentWidth = 0;
+
+  const flush = () => {
+    while (
+      current.length > 0 &&
+      current[current.length - 1].kind === 'text' &&
+      /^\s+$/.test(current[current.length - 1].text ?? '')
+    ) {
+      currentWidth -= current[current.length - 1].width;
+      current.pop();
+    }
+    if (current.length > 0) lines.push(current);
+    current = [];
+    currentWidth = 0;
+  };
+
+  const append = (token: RichToken) => {
+    if (
+      token.kind === 'text' &&
+      /^\s+$/.test(token.text ?? '') &&
+      current.length === 0
+    ) {
+      return;
+    }
+    if (current.length > 0 && currentWidth + token.width > maxWidth) {
+      flush();
+      if (token.kind === 'text' && /^\s+$/.test(token.text ?? '')) return;
+    }
+    if (token.kind === 'text' && token.width > maxWidth && current.length === 0) {
+      for (const character of token.text ?? '') {
+        const charToken: RichToken = {
+          kind: 'text',
+          text: character,
+          width: context.measureText(character).width,
+          height: token.height,
+        };
+        append(charToken);
+      }
+      return;
+    }
+    current.push(token);
+    currentWidth += token.width;
+  };
+
+  for (const token of tokens) append(token);
+  flush();
+
+  if (lines.length === 0) lines.push([]);
+  return lines.map((lineTokens) => {
+    const width = lineTokens.reduce((sum, token) => sum + token.width, 0);
+    const height = lineTokens.reduce(
+      (max, token) => Math.max(max, token.height),
+      lineHeight,
+    );
+    return { tokens: lineTokens, width, height };
+  });
 }
 
 export async function renderMindMapImage(
@@ -105,6 +244,48 @@ export async function renderMindMapImage(
   const background = canvasBackgroundColor(appearance.background, dark);
   const fontFamily = canvasFontFamily(appearance.font);
   const ink = dark ? '236,233,224' : '30,34,28';
+
+  const formulaSpecs = new Map<
+    string,
+    { source: string; fontSize: number; ink: string }
+  >();
+  for (const item of layout.nodes) {
+    const root = item.depth === 0;
+    const hue = item.tone === 'shared' ? MINDMAP_SHARED_HUE : themeHue(item.theme);
+    const fontSize = root ? 32 : 25;
+    const inkColor = root ? '#fffdf5' : `hsl(${hue} 30% 18%)`;
+    for (const match of item.node.text.matchAll(/\$([^$\n]+)\$/g)) {
+      const source = match[1];
+      const key = formulaCacheKey(source, fontSize, inkColor);
+      if (!formulaSpecs.has(key)) {
+        formulaSpecs.set(key, { source, fontSize, ink: inkColor });
+      }
+    }
+  }
+  const formulaGraphics = new Map<string, FormulaGraphic>();
+  const formulaUrls: string[] = [];
+  if (formulaSpecs.size > 0) {
+    try {
+      const latex = await import('./latex');
+      await Promise.all(
+        [...formulaSpecs.entries()].map(async ([key, spec]) => {
+          const graphic = await loadFormulaGraphic(
+            spec.source,
+            spec.fontSize,
+            spec.ink,
+            scale,
+            latex.renderLatexToInlineSvg,
+          );
+          if (graphic) {
+            formulaGraphics.set(key, graphic);
+            formulaUrls.push(graphic.url);
+          }
+        }),
+      );
+    } catch {
+      /* fall back to plain source text if MathJax is unavailable */
+    }
+  }
 
   context.fillStyle = background;
   context.fillRect(minX, minY, worldWidth, worldHeight);
@@ -157,24 +338,37 @@ export async function renderMindMapImage(
 
   // Soft outer edges plus a crisp core, matching the on-screen branches.
   for (const edge of layout.edges) {
-    const hue = themeHue(edge.theme);
+    const sharedTone = edge.tone === 'shared' || edge.tone === 'reverse';
+    const pathTone = edge.tone === 'path';
+    const hue = sharedTone ? MINDMAP_SHARED_HUE : themeHue(edge.theme);
     const path = new Path2D(edge.path);
     context.save();
-    context.strokeStyle = `hsl(${hue} 55% 60% / 0.28)`;
-    context.lineWidth = 6.4;
     context.lineCap = 'round';
+    context.setLineDash(edge.dotted ? [7, 9] : []);
+    if (pathTone) {
+      context.strokeStyle = 'hsl(210 10% 52% / 0.22)';
+      context.lineWidth = 4.2;
+      context.stroke(path);
+      context.strokeStyle = 'hsl(210 10% 46% / 0.48)';
+      context.lineWidth = 1.8;
+    } else {
+      context.strokeStyle = `hsl(${hue} 55% 60% / ${sharedTone ? 0.24 : 0.28})`;
+      context.lineWidth = sharedTone ? 5.6 : 6.4;
+      context.stroke(path);
+      context.strokeStyle = `hsl(${hue} 62% ${sharedTone ? 54 : 72}% / ${sharedTone ? 0.62 : 0.54})`;
+      context.lineWidth = 2.3;
+    }
     context.stroke(path);
-    context.strokeStyle = `hsl(${hue} 62% 72% / 0.54)`;
-    context.lineWidth = 2.3;
-    context.stroke(path);
+    context.setLineDash([]);
     context.restore();
   }
 
   for (const item of layout.nodes) {
     const root = item.depth === 0;
-    const hue = themeHue(item.theme);
+    const shared = item.tone === 'shared';
+    const hue = shared ? MINDMAP_SHARED_HUE : themeHue(item.theme);
     const step = Math.min(3, Math.max(0, item.depth - 1));
-    const lightness = 85 + step * 3;
+    const lightness = shared ? 87 - step * 2 : 85 + step * 3;
     const surface = root ? `hsl(${hue} 44% 42%)` : `hsl(${hue} 34% ${lightness}%)`;
     const inkColor = root ? '#fffdf5' : `hsl(${hue} 30% 18%)`;
     const multiline =
@@ -188,7 +382,7 @@ export async function renderMindMapImage(
     context.fillStyle = surface;
     context.fill();
     if (!root) {
-      context.strokeStyle = `hsl(${hue} 30% 32% / 0.24)`;
+      context.strokeStyle = `hsl(${hue} 30% 32% / ${item.tone === 'shared' ? 0.28 : 0.24})`;
       context.lineWidth = 2;
       context.stroke();
     }
@@ -221,19 +415,28 @@ export async function renderMindMapImage(
 
     context.font = `${weight} ${fontSize}px ${fontFamily}`;
     const paragraphs = item.node.text.split('\n');
-    const paragraphLines = paragraphs.map((line) => wrapText(context, line, contentWidth));
-    const totalLines = paragraphLines.reduce((sum, lines) => sum + lines.length, 0);
+    const richParagraphs = paragraphs.map((line) =>
+      wrapRichTokens(
+        context,
+        buildRichTokens(context, line, fontSize, inkColor, formulaGraphics),
+        contentWidth,
+        lineHeight,
+      ),
+    );
     const paragraphGap = paragraphs.length > 1 ? (paragraphs.length - 1) * 14 : 0;
-    const textHeight = totalLines * lineHeight + paragraphGap;
+    const paragraphHeights = richParagraphs.map((lines) =>
+      lines.reduce((sum, line) => sum + line.height, 0),
+    );
+    const textHeight =
+      paragraphHeights.reduce((sum, height) => sum + height, 0) + paragraphGap;
     const areaTop = textTop;
     const areaBottom = top + item.height - bottomPadding;
-    let y = areaTop + Math.max(0, (areaBottom - areaTop - textHeight) / 2) + lineHeight / 2;
+    let y = areaTop + Math.max(0, (areaBottom - areaTop - textHeight) / 2);
 
     context.font = `${weight} ${fontSize}px ${fontFamily}`;
     context.fillStyle = inkColor;
-    context.textAlign = multiline ? 'left' : 'center';
-    const textX = multiline ? left + horizontal : left + item.width / 2;
-    paragraphs.forEach((_, paragraphIndex) => {
+    context.textAlign = 'left';
+    richParagraphs.forEach((lines, paragraphIndex) => {
       if (paragraphIndex > 0) {
         context.save();
         context.strokeStyle = root
@@ -241,19 +444,38 @@ export async function renderMindMapImage(
           : `hsl(${hue} 30% 34% / 0.16)`;
         context.lineWidth = 2;
         context.beginPath();
-        context.moveTo(left + horizontal, y - lineHeight / 2 + 6);
-        context.lineTo(left + item.width - horizontal, y - lineHeight / 2 + 6);
+        context.moveTo(left + horizontal, y + 6);
+        context.lineTo(left + item.width - horizontal, y + 6);
         context.stroke();
         context.restore();
         y += 14;
       }
-      for (const line of paragraphLines[paragraphIndex]) {
-        context.fillText(line, textX, y);
-        y += lineHeight;
+      for (const line of lines) {
+        const centerY = y + line.height / 2;
+        let x = multiline
+          ? left + horizontal
+          : left + item.width / 2 - line.width / 2;
+        for (const token of line.tokens) {
+          if (token.kind === 'formula' && token.graphic) {
+            context.drawImage(
+              token.graphic.image,
+              x,
+              centerY - token.graphic.height / 2,
+              token.graphic.width,
+              token.graphic.height,
+            );
+          } else if (token.text) {
+            context.fillText(token.text, x, centerY);
+          }
+          x += token.width;
+        }
+        y += line.height;
       }
     });
     context.restore();
   }
+
+  for (const url of formulaUrls) URL.revokeObjectURL(url);
 
   const encode = (type: string, quality?: number) =>
     new Promise<Blob | null>((resolve) => {

@@ -16,7 +16,6 @@ interface MindMapOutlineProps {
   onStartEdit: (id: string) => void;
   onTextChange: (id: string, text: string) => void;
   onFinishEdit: () => void;
-  onToggleCollapse: (id: string) => void;
   onAddRoot: () => void;
   onAddChild: (id: string) => void;
 }
@@ -164,7 +163,6 @@ interface OutlineRowProps extends Omit<MindMapOutlineProps, 'nodes' | 'onAddRoot
   node: MindMapNode;
   depth: number;
   root: boolean;
-  childCount: number;
   childMap: Map<string | null, MindMapNode[]>;
 }
 
@@ -172,7 +170,6 @@ function OutlineRow({
   node,
   depth,
   root,
-  childCount,
   childMap,
   locked,
   selectedId,
@@ -182,11 +179,9 @@ function OutlineRow({
   onStartEdit,
   onTextChange,
   onFinishEdit,
-  onToggleCollapse,
   onAddChild,
 }: OutlineRowProps) {
   const children = childMap.get(node.id) ?? [];
-  const expanded = !node.collapsed;
   const selected = selectedId === node.id;
   const editing = editingId === node.id;
   const shared = (node.extraParentIds?.length ?? 0) > 0;
@@ -208,7 +203,6 @@ function OutlineRow({
         role="treeitem"
         aria-level={depth + 1}
         aria-selected={selected}
-        aria-expanded={childCount > 0 ? expanded : undefined}
         tabIndex={0}
         onMouseDown={(event) => {
           // Keep the browser from stealing focus back to the row after the
@@ -233,12 +227,6 @@ function OutlineRow({
           if (event.key === 'Enter') {
             event.preventDefault();
             requestEdit();
-          } else if (event.key === 'ArrowRight' && childCount > 0 && node.collapsed) {
-            event.preventDefault();
-            onToggleCollapse(node.id);
-          } else if (event.key === 'ArrowLeft' && childCount > 0 && !node.collapsed) {
-            event.preventDefault();
-            onToggleCollapse(node.id);
           }
         }}
         className={cn(
@@ -248,37 +236,7 @@ function OutlineRow({
             : 'hover:bg-[rgb(var(--mm-hover)/0.045)]',
         )}
       >
-        {childCount > 0 ? (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onToggleCollapse(node.id);
-            }}
-            aria-label={
-              expanded ? t('Collapse children', '收起子节点') : t('Expand children', '展开子节点')
-            }
-            title={expanded ? t('Collapse', '收起') : t('Expand', '展开')}
-            className="flex size-5 shrink-0 items-center justify-center rounded-md text-[rgb(var(--mm-ink)/0.42)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.07)] hover:text-[rgb(var(--mm-ink-strong))]"
-          >
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={cn('transition-transform', expanded && 'rotate-90')}
-              aria-hidden="true"
-            >
-              <path d="m9 6 6 6-6 6" />
-            </svg>
-          </button>
-        ) : (
-          <span className="size-5 shrink-0" aria-hidden="true" />
-        )}
+        <span className="size-5 shrink-0" aria-hidden="true" />
 
         {root ? (
           <span
@@ -325,11 +283,6 @@ function OutlineRow({
                 {t('Shared', '共')}
               </span>
             ) : null}
-            {childCount > 0 && node.collapsed ? (
-              <span className="rounded-md bg-[rgb(var(--mm-hover)/0.06)] px-1.5 py-0.5 font-mono text-[8px] text-[rgb(var(--mm-ink)/0.46)]">
-                {childCount}
-              </span>
-            ) : null}
             {!locked ? (
               <button
                 type="button"
@@ -348,7 +301,7 @@ function OutlineRow({
         ) : null}
       </div>
 
-      {expanded && children.length > 0 ? (
+      {children.length > 0 ? (
         <div className="relative ml-[22px] border-l border-[rgb(var(--mm-hover)/0.10)] pl-1.5">
           {children.map((child) => (
             <OutlineRow
@@ -356,7 +309,6 @@ function OutlineRow({
               node={child}
               depth={depth + 1}
               root={false}
-              childCount={(childMap.get(child.id) ?? []).length}
               childMap={childMap}
               locked={locked}
               selectedId={selectedId}
@@ -366,7 +318,6 @@ function OutlineRow({
               onStartEdit={onStartEdit}
               onTextChange={onTextChange}
               onFinishEdit={onFinishEdit}
-              onToggleCollapse={onToggleCollapse}
               onAddChild={onAddChild}
             />
           ))}
@@ -386,7 +337,6 @@ export function MindMapOutline({
   onStartEdit,
   onTextChange,
   onFinishEdit,
-  onToggleCollapse,
   onAddRoot,
   onAddChild,
 }: MindMapOutlineProps) {
@@ -413,8 +363,10 @@ export function MindMapOutline({
               {t('Outline view', '大纲视图')}
             </p>
             <p className="mt-1 text-[10px] text-[rgb(var(--mm-ink)/0.46)]">
-              {roots.length} {t('roots', '个根节点')} · {nodes.length}{' '}
-              {t('nodes', '个节点')}
+              {roots.length === 1
+                ? t('Root page', '根节点页面')
+                : `${roots.length} ${t('roots', '个根节点')}`}{' '}
+              · {nodes.length} {t('nodes', '个节点')}
             </p>
           </div>
           {!locked ? (
@@ -468,7 +420,6 @@ export function MindMapOutline({
                   node={root}
                   depth={0}
                   root
-                  childCount={(childMap.get(root.id) ?? []).length}
                   childMap={childMap}
                   locked={locked}
                   selectedId={selectedId}
@@ -478,7 +429,6 @@ export function MindMapOutline({
                   onStartEdit={onStartEdit}
                   onTextChange={onTextChange}
                   onFinishEdit={onFinishEdit}
-                  onToggleCollapse={onToggleCollapse}
                   onAddChild={onAddChild}
                 />
               </div>
