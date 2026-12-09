@@ -2410,32 +2410,57 @@ function MindMapEditor({
     if (exporting) return;
     setExporting(true);
     try {
-      const image = await renderMindMapImage(
-        layout,
-        appearanceRef.current,
-        resolvedTheme === 'dark',
-        'png',
-      );
       const { PDFDocument } = await import('pdf-lib');
       const pdf = await PDFDocument.create();
-      const embedded = await pdf.embedPng(await image.blob.arrayBuffer());
-      // One page with the image's own aspect ratio, not an A4 sheet. PDF pages
-      // cap out at 200 inches, so very long maps are uniformly scaled to fit
-      // that single page.
-      const maxPoints = 14400;
-      const pointScale = Math.min(
-        1,
-        maxPoints / Math.max(image.width * 0.75, image.height * 0.75),
-      );
-      const pageWidth = image.width * 0.75 * pointScale;
-      const pageHeight = image.height * 0.75 * pointScale;
-      const page = pdf.addPage([pageWidth, pageHeight]);
-      page.drawImage(embedded, {
-        x: 0,
-        y: 0,
-        width: pageWidth,
-        height: pageHeight,
-      });
+      const currentNodes = nodesRef.current;
+      const fontFamily = canvasFontFamily(appearanceRef.current.font);
+      const pageLayouts = currentNodes
+        .filter((node) => node.parentId === null)
+        .flatMap((root) => {
+          const rootPage = layoutMindMapPage(currentNodes, {
+            rootId: root.id,
+            fontFamily,
+          });
+          const entryIds = [...new Set(rootPage.entryIds)];
+          return [
+            rootPage,
+            ...entryIds.map((entryId) =>
+              layoutMindMapPage(currentNodes, {
+                rootId: root.id,
+                path: [entryId],
+                fontFamily,
+              }),
+            ),
+          ];
+        });
+
+      for (const pageLayout of pageLayouts) {
+        const image = await renderMindMapImage(
+          pageLayout,
+          appearanceRef.current,
+          resolvedTheme === 'dark',
+          'png',
+        );
+        const embedded = await pdf.embedPng(await image.blob.arrayBuffer());
+        // One page per root/focused page, each with the image's own aspect
+        // ratio. PDF pages cap out at 200 inches, so extremely long maps are
+        // uniformly scaled to fit their page.
+        const maxPoints = 14400;
+        const pointScale = Math.min(
+          1,
+          maxPoints / Math.max(image.width * 0.75, image.height * 0.75),
+        );
+        const pageWidth = image.width * 0.75 * pointScale;
+        const pageHeight = image.height * 0.75 * pointScale;
+        const page = pdf.addPage([pageWidth, pageHeight]);
+        page.drawImage(embedded, {
+          x: 0,
+          y: 0,
+          width: pageWidth,
+          height: pageHeight,
+        });
+      }
+
       const bytes = await pdf.save();
       const buffer = bytes.buffer.slice(
         bytes.byteOffset,
@@ -2446,14 +2471,17 @@ function MindMapEditor({
         exportName(),
         'pdf',
       );
-      toast.push(t('Long-page PDF exported.', '长图 PDF 已导出。'), 'success');
+      toast.push(
+        t('PDF exported with all root pages.', '已导出全部根节点页面 PDF。'),
+        'success',
+      );
       setExportOpen(false);
     } catch {
       toast.push(t('PDF export failed.', 'PDF 导出失败。'), 'error');
     } finally {
       setExporting(false);
     }
-  }, [exporting, layout, resolvedTheme, toast]);
+  }, [exporting, resolvedTheme, toast]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -3059,7 +3087,7 @@ function MindMapEditor({
               {[
                 [t('Download JSON', '下载为 JSON'), exportJson],
                 [t('Export image', '导出为图片'), exportWebp],
-                [t('Export long PDF', '导出长图 PDF'), exportPdf],
+                [t('Export PDF', '导出 PDF'), exportPdf],
               ].map(([label, action]) => (
                 <button
                   key={String(label)}
