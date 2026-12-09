@@ -3270,27 +3270,24 @@ function MindMapEditor({
           ) : null}
         </div>
 
-              </div>
+        {viewMode === 'canvas' && layout.focusPath.length > 1 ? (
+          <div data-mm-ui className="pointer-events-auto ml-2 mt-2">
+            <button
+              type="button"
+              onClick={goBackPage}
+              aria-label={t('Back to subpage', '返回子页面')}
+              title={t('Back to subpage', '返回子页面')}
+              className={cn(
+                GLASS,
+                'flex size-12 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.68)] transition-colors hover:text-[rgb(var(--mm-ink-strong))]',
+              )}
+            >
+              <ArrowLeftIcon size={18} />
+            </button>
+          </div>
+        ) : null}
 
-      {viewMode === 'canvas' && layout.focusPath.length > 1 ? (
-        <div
-          data-mm-ui
-          className="pointer-events-auto absolute left-24 top-24 z-30 lg:left-12 lg:top-12"
-        >
-          <button
-            type="button"
-            onClick={goBackPage}
-            aria-label={t('Back to subpage', '返回子页面')}
-            title={t('Back to subpage', '返回子页面')}
-            className={cn(
-              GLASS,
-              'flex size-9 items-center justify-center rounded-full text-[rgb(var(--mm-ink)/0.68)] transition-colors hover:text-[rgb(var(--mm-ink-strong))]',
-            )}
-          >
-            <ArrowLeftIcon size={15} />
-          </button>
-        </div>
-      ) : null}
+      </div>
 
       {viewMode === 'outline' ? (
         <MindMapOutline
