@@ -38,31 +38,25 @@ function Hero() {
  *   no extra 器. Established object names (节拍器, 舒尔特方格) stay as-is.
  * - The card title, page heading and meta title must use the same name.
  */
-const toolGroups: Array<{ category: Copy; tools: Array<{ index: string; to: string; title: Copy; description: Copy; tags: Copy[]; featured?: boolean; spotlight?: boolean }> }> = [
+const toolGroups: Array<{ category: Copy; tools: Array<{ index: string; to: string; title: Copy; description: Copy; tags: Copy[]; featured?: boolean }> }> = [
   {
-    category: ['Featured', '重点工具'],
+    category: ['Documents & Images', '文档与图片'],
     tools: [
       {
         index: '00',
         to: '/mindmap',
         title: ['Mind Map', '思维导图'],
         description: [
-          'A full-screen infinite canvas for branching ideas, with multiple local maps, movable roots, themed branches, autosave and JSON import/export.',
-          '全屏无限画布梳理想法：多个本地文件、可自由移动的根节点、主题分支、自动保存与 JSON 导入导出。',
+          'A page-per-root mind map: small trees expand in full, large trees open focused branch pages, with tiered shared-node columns, autosave and JSON import/export.',
+          '每个根节点独立成页的思维导图：小树整页展开，大树进入聚焦分支页面，同树共子节点按级分列，自动保存并支持 JSON 导入导出。',
         ],
         tags: [
           ['Multiple files', '多文件'],
-          ['Infinite canvas', '无限画布'],
+          ['Paged layout', '分页布局'],
           ['Local save', '本地保存'],
         ],
         featured: true,
-        spotlight: true,
       },
-    ],
-  },
-  {
-    category: ['Documents & Images', '文档与图片'],
-    tools: [
       {
         index: '01',
         to: '/image',
@@ -637,11 +631,7 @@ function ToolsSection() {
                   <Link
                     key={tool.to}
                     to={tool.to}
-                    className={cn(
-                      'group relative flex min-h-[98px] flex-col rounded-2xl border border-line bg-surface p-4 transition-colors duration-300 hover:border-line-strong',
-                      tool.spotlight &&
-                        'border-ink/15 bg-[linear-gradient(135deg,color-mix(in_srgb,var(--surface)_92%,var(--accent)_8%),var(--surface))] p-5 sm:col-span-2 sm:min-h-[126px] sm:p-6 xl:col-span-3',
-                    )}
+                    className="group relative flex min-h-[98px] flex-col rounded-2xl border border-line bg-surface p-4 transition-colors duration-300 hover:border-line-strong"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-baseline gap-2.5">
@@ -658,11 +648,9 @@ function ToolsSection() {
                         <h4
                           className={cn(
                             'text-[15px] leading-snug tracking-[-0.025em] text-ink',
-                            tool.spotlight
-                              ? 'text-[18px] font-bold underline decoration-ink/35 decoration-[1.5px] underline-offset-[6px]'
-                              : tool.featured
-                                ? 'font-semibold underline decoration-ink/40 underline-offset-4'
-                                : 'font-medium',
+                            tool.featured
+                              ? 'font-semibold underline decoration-ink/40 underline-offset-4'
+                              : 'font-medium',
                           )}
                         >
                           {t(tool.title[0], tool.title[1])}
@@ -677,18 +665,6 @@ function ToolsSection() {
                     <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
                       {t(tool.description[0], tool.description[1])}
                     </p>
-                    {tool.spotlight ? (
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {tool.tags.map((tag) => (
-                          <span
-                            key={tag[0]}
-                            className="rounded-full border border-line bg-surface/60 px-2 py-0.5 text-[9px] text-muted"
-                          >
-                            {t(tag[0], tag[1])}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
                   </Link>
                 ))}
               </div>
