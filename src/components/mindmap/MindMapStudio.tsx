@@ -715,13 +715,32 @@ function NodeCard({
             event.stopPropagation();
             onEnterPage(item.node.id);
           }}
-          className="-right-9 absolute top-1/2 z-20 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-[rgb(var(--mm-glass-border)/0.12)] shadow-[0_6px_20px_rgba(24,27,22,0.16)] transition-[filter] hover:brightness-95"
+          className={cn(
+            '-right-9 absolute top-1/2 z-20 flex size-9 -translate-y-1/2 items-center justify-center rounded-full transition-[filter]',
+            dark ? 'hover:brightness-125' : 'hover:brightness-95',
+          )}
           style={{
-            backgroundColor: surfaceColor,
-            color: `hsl(${hue} 30% 18%)`,
+            backgroundColor: highlighted
+              ? 'rgb(var(--mm-highlight-bg))'
+              : dark
+                ? `hsl(${hue} 30% 31%)`
+                : surfaceColor,
+            border: highlighted
+              ? '1.5px solid rgb(var(--mm-highlight-border) / 0.55)'
+              : dark
+                ? `1.5px solid hsl(${hue} 48% 68% / 0.42)`
+                : '1.5px solid rgb(var(--mm-glass-border) / 0.12)',
+            color: highlighted
+              ? 'rgb(var(--mm-highlight-ink))'
+              : dark
+                ? `hsl(${hue} 45% 94%)`
+                : `hsl(${hue} 30% 18%)`,
+            boxShadow: dark
+              ? `0 8px 20px hsl(${hue} 30% 4% / 0.45)`
+              : '0 6px 20px rgba(24, 27, 22, 0.16)',
           }}
         >
-          <ArrowRightIcon size={15} />
+          <ArrowRightIcon size={16} strokeWidth={2} />
         </button>
       ) : null}
 
