@@ -444,20 +444,35 @@ function rootVisual(index: number): CSSProperties {
   };
 }
 
-function childVisual(index: number, depth: number): CSSProperties {
+function childVisual(index: number, depth: number, dark: boolean): CSSProperties {
   const hue = themeHue(index);
   const step = Math.min(3, Math.max(0, depth - 1));
-  const lightness = 85 + step * 3;
+  if (dark) {
+    return {
+      background: `hsl(${hue} 30% ${20 + step * 2}%)`,
+      border: `2px solid hsl(${hue} 40% 60% / 0.30)`,
+      color: `hsl(${hue} 35% 88%)`,
+      boxShadow: '0 20px 48px rgba(0, 0, 0, 0.32)',
+    };
+  }
   return {
-    background: `hsl(${hue} 34% ${lightness}%)`,
+    background: `hsl(${hue} 34% ${85 + step * 3}%)`,
     border: `2px solid hsl(${hue} 30% 32% / 0.24)`,
     color: `hsl(${hue} 30% 18%)`,
     boxShadow: '0 20px 48px rgba(24, 27, 22, 0.1)',
   };
 }
 
-function sharedNodeVisual(depth: number): CSSProperties {
+function sharedNodeVisual(depth: number, dark: boolean): CSSProperties {
   const step = Math.min(3, Math.max(0, depth - 1));
+  if (dark) {
+    return {
+      background: `hsl(${MINDMAP_SHARED_HUE} 24% ${24 - step * 2}%)`,
+      border: `2px solid hsl(${MINDMAP_SHARED_HUE} 45% 65% / 0.38)`,
+      color: `hsl(${MINDMAP_SHARED_HUE} 50% 88%)`,
+      boxShadow: '0 20px 48px rgba(0, 0, 0, 0.32)',
+    };
+  }
   return {
     background: `hsl(${MINDMAP_SHARED_HUE} 34% ${87 - step * 2}%)`,
     border: `2px solid hsl(${MINDMAP_SHARED_HUE} 34% 38% / 0.28)`,
@@ -498,6 +513,7 @@ interface NodeCardProps {
   onTextChange: (id: string, text: string) => void;
   onCommitEdit: () => void;
   fontFamily: string;
+  dark: boolean;
   locked: boolean;
   minimalZoom: boolean;
   onFocus: (id: string) => void;
@@ -514,6 +530,7 @@ function NodeCard({
   onTextChange,
   onCommitEdit,
   fontFamily,
+  dark,
   locked,
   minimalZoom,
   onFocus,
@@ -526,8 +543,8 @@ function NodeCard({
   const baseVisual = root
     ? rootVisual(item.theme)
     : shared
-      ? sharedNodeVisual(item.depth)
-      : childVisual(item.theme, item.depth);
+      ? sharedNodeVisual(item.depth, dark)
+      : childVisual(item.theme, item.depth, dark);
   const visual: CSSProperties = highlighted
     ? {
         ...baseVisual,
@@ -801,7 +818,9 @@ function NodeCard({
                       style={{
                         backgroundColor: root
                           ? 'hsl(0 0% 100% / 0.22)'
-                          : `hsl(${hue} 30% 34% / 0.16)`,
+                          : dark
+                            ? `hsl(${hue} 45% 82% / 0.16)`
+                            : `hsl(${hue} 30% 34% / 0.16)`,
                       }}
                       aria-hidden="true"
                     />
@@ -2909,6 +2928,7 @@ function MindMapEditor({
             onTextChange={updateNodeText}
             onCommitEdit={finishEditing}
             fontFamily={canvasFontFamily(appearance.font)}
+            dark={resolvedTheme === 'dark'}
             locked={locked}
             minimalZoom={minimalZoom}
             onFocus={focusNode}

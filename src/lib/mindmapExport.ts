@@ -277,11 +277,12 @@ export async function renderMindMapImage(
   >();
   for (const item of layout.nodes) {
     const root = item.depth === 0;
+    const shared = item.tone === 'shared';
     const highlighted = !root && item.node.highlighted === true;
     const highlight = highlightNodeColors(dark);
     const hue = highlighted
       ? 43
-      : item.tone === 'shared'
+      : shared
         ? MINDMAP_SHARED_HUE
         : themeHue(item.theme);
     const fontSize = root ? 32 : 25;
@@ -289,7 +290,11 @@ export async function renderMindMapImage(
       ? '#fffdf5'
       : highlighted
         ? highlight.ink
-        : `hsl(${hue} 30% 18%)`;
+        : dark
+          ? shared
+            ? `hsl(${hue} 50% 88%)`
+            : `hsl(${hue} 35% 88%)`
+          : `hsl(${hue} 30% 18%)`;
     for (const match of item.node.text.matchAll(/\$([^$\n]+)\$/g)) {
       const source = match[1];
       const key = formulaCacheKey(source, fontSize, inkColor);
@@ -410,17 +415,26 @@ export async function renderMindMapImage(
         ? MINDMAP_SHARED_HUE
         : themeHue(item.theme);
     const step = Math.min(3, Math.max(0, item.depth - 1));
-    const lightness = shared ? 87 - step * 2 : 85 + step * 3;
     const surface = highlighted
       ? highlight.surface
       : root
         ? `hsl(${hue} 44% 42%)`
-        : `hsl(${hue} 34% ${lightness}%)`;
+        : dark
+          ? shared
+            ? `hsl(${hue} 24% ${24 - step * 2}%)`
+            : `hsl(${hue} 30% ${20 + step * 2}%)`
+          : shared
+            ? `hsl(${hue} 34% ${87 - step * 2}%)`
+            : `hsl(${hue} 34% ${85 + step * 3}%)`;
     const inkColor = root
       ? '#fffdf5'
       : highlighted
         ? highlight.ink
-        : `hsl(${hue} 30% 18%)`;
+        : dark
+          ? shared
+            ? `hsl(${hue} 50% 88%)`
+            : `hsl(${hue} 35% 88%)`
+          : `hsl(${hue} 30% 18%)`;
     const multiline = item.multiline;
     const compact = item.compact === true;
     const left = item.x - item.width / 2;
@@ -434,7 +448,11 @@ export async function renderMindMapImage(
     if (!root) {
       context.strokeStyle = highlighted
         ? highlight.border
-        : `hsl(${hue} 30% 32% / ${item.tone === 'shared' ? 0.28 : 0.24})`;
+        : dark
+          ? shared
+            ? `hsl(${hue} 45% 65% / 0.38)`
+            : `hsl(${hue} 40% 60% / 0.30)`
+          : `hsl(${hue} 30% 32% / ${shared ? 0.28 : 0.24})`;
       context.lineWidth = 2;
       context.stroke();
     }
