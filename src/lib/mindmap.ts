@@ -173,6 +173,8 @@ export const MINDMAP_THEMES: MindMapTheme[] = [
 // The map is authored at 2x CSS pixels so text and formulas keep their native
 // resolution when the canvas sits at 100%. Keep this in sync with NodeCard.
 export const MINDMAP_DESIGN_SCALE = 2;
+/** Extra sub-pixel headroom so a supposedly one-line card cannot wrap. */
+const NODE_TEXT_WIDTH_SAFETY = 2;
 export const ROOT_MIN_WIDTH = 136 * MINDMAP_DESIGN_SCALE;
 export const ROOT_MAX_WIDTH = 300 * MINDMAP_DESIGN_SCALE;
 export const ROOT_HEIGHT = 66 * MINDMAP_DESIGN_SCALE;
@@ -307,6 +309,7 @@ function measureLineContentWidth(
       display: 'inline-block',
       whiteSpace: 'pre',
       lineHeight: '1',
+      textRendering: 'geometricPrecision',
       fontFamily,
       fontSize: `${fontSize}px`,
       fontWeight: String(fontWeight),
@@ -413,6 +416,7 @@ function measureTextBlockHeight(
     whiteSpace: 'pre-wrap',
     overflowWrap: 'break-word',
     wordBreak: 'normal',
+    textRendering: 'geometricPrecision',
   });
   probe.textContent = text || '\u200b';
   textMeasureHost.appendChild(probe);
@@ -441,6 +445,43 @@ function ensureTextMeasureHost(): HTMLDivElement | null {
     document.body.appendChild(textMeasureHost);
   }
   return textMeasureHost;
+}
+
+function measurePlainTextLineCount(
+  text: string,
+  available: number,
+  fontSize: number,
+  fontWeight: number,
+  lineHeight: number,
+  fontFamily: string,
+): number {
+  const host = ensureTextMeasureHost();
+  if (!host) return 1;
+  const key = `lines|${available}|${fontSize}|${fontWeight}|${lineHeight}|${fontFamily}|${text}`;
+  const cached = textHeightCache.get(key);
+  if (cached !== undefined) return cached;
+  const probe = document.createElement('div');
+  Object.assign(probe.style, {
+    width: `${available}px`,
+    boxSizing: 'border-box',
+    margin: '0',
+    padding: '0',
+    fontFamily,
+    fontSize: `${fontSize}px`,
+    fontWeight: String(fontWeight),
+    lineHeight: `${lineHeight}px`,
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'break-word',
+    wordBreak: 'normal',
+    textRendering: 'geometricPrecision',
+  });
+  probe.textContent = text || '\u200b';
+  host.appendChild(probe);
+  const height = probe.getBoundingClientRect().height;
+  host.removeChild(probe);
+  const lines = Math.max(1, Math.round((height + 0.5) / lineHeight));
+  textHeightCache.set(key, lines);
+  return lines;
 }
 
 function measureRichTextBlockHeight(
@@ -476,6 +517,7 @@ function measureRichTextBlockHeight(
     whiteSpace: 'pre-wrap',
     overflowWrap: 'break-word',
     wordBreak: 'normal',
+    textRendering: 'geometricPrecision',
   });
   const parts = text.split(/(\$[^$\n]+\$)/g);
   for (const part of parts) {
@@ -536,14 +578,28 @@ export function measureNodeMetrics(
   const lineHeight = (isRoot ? 20 : 16.25) * MINDMAP_DESIGN_SCALE;
   const singleAvailable = Math.max(48, width - (isRoot ? 64 : 68));
   const multilineAvailable = Math.max(48, width - (isRoot ? 32 : 36));
-  const widestLine = lines.reduce(
-    (widest, line) =>
-      Math.max(widest, measureLineContentWidth(line, fontSize, fontWeight, family)),
-    0,
-  );
+  // Ask the browser itself whether each paragraph wraps at the exact content
+  // widths used by the card. This avoids font-metric rounding differences
+  // between the hidden probe and the rendered node.
+  const lineFits = (line: string, available: number): boolean => {
+    if (!line.includes('$')) {
+      return measurePlainTextLineCount(
+        line,
+        available,
+        fontSize,
+        fontWeight,
+        lineHeight,
+        family,
+      ) === 1;
+    }
+    return measureLineContentWidth(line, fontSize, fontWeight, family) <= available - 1;
+  };
   const hasHardBreak = lines.length > 1;
-  const fitsSingleLine = widestLine <= singleAvailable + 0.5;
-  const fitsMultilineLine = widestLine <= multilineAvailable + 0.5;
+  const fitsSingleLine =
+    !hasHardBreak &&
+    lineFits(lines[0] ?? '', singleAvailable - NODE_TEXT_WIDTH_SAFETY);
+  const fitsMultilineLine =
+    !hasHardBreak && lineFits(lines[0] ?? '', multilineAvailable);
   // Explicit newlines and text that cannot fit one line at the wider content
   // width are multiline. Text that only needs the wider padding stays a
   // centred single-line card in compact form.
