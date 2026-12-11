@@ -1,5 +1,4 @@
 import {
-  MINDMAP_THEMES,
   canvasBackgroundColor,
   canvasFontFamily,
   splitNodeTextLines,
@@ -11,10 +10,6 @@ import { getLanguage } from './i18n';
 import { getLatexMetrics } from './latexMetrics';
 
 export const MINDMAP_IMAGE_PADDING = 80;
-
-function themeHue(theme: number): number {
-  return MINDMAP_THEMES[Math.max(0, Math.min(MINDMAP_THEMES.length - 1, theme))]?.hue ?? 201;
-}
 
 function highlightNodeColors(dark: boolean): {
   surface: string;
@@ -284,7 +279,7 @@ export async function renderMindMapImage(
       ? 43
       : shared
         ? MINDMAP_SHARED_HUE
-        : themeHue(item.theme);
+        : item.hue;
     const fontSize = root ? 32 : 25;
     const inkColor = root
       ? '#fffdf5'
@@ -381,7 +376,7 @@ export async function renderMindMapImage(
   for (const edge of layout.edges) {
     const sharedTone = edge.tone === 'shared';
     const pathTone = edge.tone === 'path';
-    const hue = sharedTone ? MINDMAP_SHARED_HUE : themeHue(edge.theme);
+    const hue = sharedTone ? MINDMAP_SHARED_HUE : edge.hue;
     const path = new Path2D(edge.path);
     context.save();
     context.lineCap = 'round';
@@ -413,7 +408,7 @@ export async function renderMindMapImage(
       ? 43
       : shared
         ? MINDMAP_SHARED_HUE
-        : themeHue(item.theme);
+        : item.hue;
     const step = Math.min(3, Math.max(0, item.depth - 1));
     const surface = highlighted
       ? highlight.surface

@@ -435,8 +435,7 @@ function CanvasPattern({ pattern, dark }: { pattern: CanvasPatternId; dark: bool
   );
 }
 
-function rootVisual(index: number): CSSProperties {
-  const hue = themeHue(index);
+function rootVisual(hue: number): CSSProperties {
   return {
     background: `hsl(${hue} 44% 42%)`,
     color: '#fffdf5',
@@ -444,8 +443,7 @@ function rootVisual(index: number): CSSProperties {
   };
 }
 
-function childVisual(index: number, depth: number, dark: boolean): CSSProperties {
-  const hue = themeHue(index);
+function childVisual(hue: number, depth: number, dark: boolean): CSSProperties {
   const step = Math.min(3, Math.max(0, depth - 1));
   if (dark) {
     return {
@@ -541,10 +539,10 @@ function NodeCard({
   const shared = item.tone === 'shared';
   const highlighted = !root && item.node.highlighted === true;
   const baseVisual = root
-    ? rootVisual(item.theme)
+    ? rootVisual(item.hue)
     : shared
       ? sharedNodeVisual(item.depth, dark)
-      : childVisual(item.theme, item.depth, dark);
+      : childVisual(item.hue, item.depth, dark);
   const visual: CSSProperties = highlighted
     ? {
         ...baseVisual,
@@ -556,7 +554,7 @@ function NodeCard({
   const surfaceColor = String(visual.background ?? '');
   const multiline = item.multiline;
   const displayLines = splitNodeTextLines(item.node.text);
-  const hue = highlighted ? 43 : shared ? MINDMAP_SHARED_HUE : themeHue(item.theme);
+  const hue = highlighted ? 43 : shared ? MINDMAP_SHARED_HUE : item.hue;
   const canEnter = item.entry === true && !shared;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -2841,7 +2839,8 @@ function MindMapEditor({
               selectedChildId !== null &&
               (edge.from.node.id === selectedChildId ||
                 edge.to.node.id === selectedChildId);
-            const edgeHue = connected ? themeHue(edge.theme) : edge.tone === 'shared' ? MINDMAP_SHARED_HUE : themeHue(edge.theme);
+            const edgeHue =
+              edge.tone === 'shared' ? MINDMAP_SHARED_HUE : edge.hue;
             const hue = edgeHue;
             const strong = edge.tone === 'shared';
             const weak = edge.tone === 'path';

@@ -64,6 +64,7 @@ interface Metric {
   compact: boolean;
   depth: number;
   theme: number;
+  hue: number;
 }
 
 interface LocalPart {
@@ -108,6 +109,17 @@ function childMap(nodes: MindMapNode[]): Map<string | null, MindMapNode[]> {
 
 function themeIndex(value: number | undefined): number {
   return Math.max(0, Math.min(MINDMAP_THEMES.length - 1, value ?? 0));
+}
+
+function themeBaseHue(value: number | undefined): number {
+  return MINDMAP_THEMES[themeIndex(value)]?.hue ?? 201;
+}
+
+/** Alternate the two nearby hues used by sibling first-level branches. */
+const FIRST_LEVEL_HUE_OFFSET = 7;
+
+function normalizeHue(hue: number): number {
+  return ((hue % 360) + 360) % 360;
 }
 
 /**
@@ -374,7 +386,24 @@ export function layoutMindMapPage(
   entryIds.delete(focus.id);
 
   const themeByRoot = new Map<string, number>();
+  const hueById = new Map<string, number>();
   for (const node of roots) themeByRoot.set(node.id, themeIndex(node.theme));
+  const assignBranchHue = (node: MindMapNode, hue: number): void => {
+    if (hueById.has(node.id)) return;
+    hueById.set(node.id, hue);
+    for (const child of children.get(node.id) ?? []) {
+      assignBranchHue(child, hue);
+    }
+  };
+  for (const root of roots) {
+    const baseHue = themeBaseHue(root.theme);
+    hueById.set(root.id, baseHue);
+    const firstLevelNodes = children.get(root.id) ?? [];
+    firstLevelNodes.forEach((child, index) => {
+      const offset = index % 2 === 0 ? -FIRST_LEVEL_HUE_OFFSET : FIRST_LEVEL_HUE_OFFSET;
+      assignBranchHue(child, normalizeHue(baseHue + offset));
+    });
+  }
   const metricCache = new Map<string, Metric>();
   const metricOf = (node: MindMapNode): Metric => {
     const cached = metricCache.get(node.id);
@@ -393,6 +422,7 @@ export function layoutMindMapPage(
       compact: size.compact,
       depth,
       theme: themeByRoot.get(node.rootId) ?? 0,
+      hue: hueById.get(node.id) ?? themeBaseHue(node.theme ?? themeByRoot.get(node.rootId)),
     };
     metricCache.set(node.id, metric);
     return metric;
@@ -487,6 +517,7 @@ export function layoutMindMapPage(
       width: metric.width,
       height: metric.height,
       theme: metric.theme,
+      hue: metric.hue,
       multiline: metric.multiline,
       ...(metric.compact ? { compact: true } : {}),
       ...(role ? { pageRole: role } : {}),
@@ -540,7 +571,7 @@ export function layoutMindMapPage(
       dotted?: boolean;
       tone?: MindMapEdge['tone'];
       path?: string;
-      theme?: number;
+      hue?: number;
     },
   ): void => {
     const from = pageParts.get(fromId);
@@ -552,7 +583,7 @@ export function layoutMindMapPage(
       from,
       to,
       path: options.path ?? horizontalPath(from, to),
-      theme: options.theme ?? from.theme,
+      hue: options.hue ?? to.hue,
       ...(options.dotted ? { dotted: true } : {}),
       ...(options.tone ? { tone: options.tone } : {}),
     });

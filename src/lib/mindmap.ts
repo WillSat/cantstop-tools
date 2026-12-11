@@ -198,6 +198,8 @@ export interface PositionedNode {
   width: number;
   height: number;
   theme: number;
+  /** Resolved theme hue for this node's first-level branch. */
+  hue: number;
   multiline: boolean;
   /** Single line that needs the tighter multiline horizontal padding. */
   compact?: boolean;
@@ -218,7 +220,7 @@ export interface MindMapEdge {
   from: PositionedNode;
   to: PositionedNode;
   path: string;
-  theme: number;
+  hue: number;
   dotted?: boolean;
   tone?: MindMapEdgeTone;
 }
