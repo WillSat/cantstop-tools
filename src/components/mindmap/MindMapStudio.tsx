@@ -2946,7 +2946,10 @@ function MindMapEditor({
         className="pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-col items-start gap-0"
       >
         <div className="pointer-events-auto relative w-full">
-          <div className={cn(GLASS, 'relative flex min-h-10 w-full flex-wrap items-center gap-1.5 p-0.5 pr-2 !border-0 !bg-[rgb(var(--mm-glass-bg)/0.72)] !shadow-none lg:min-h-10')}>
+          <div
+            className={cn(GLASS, 'relative flex min-h-10 w-full flex-wrap items-center gap-1.5 p-0.5 pr-2 !border-0 !shadow-none lg:min-h-10')}
+            style={{ backgroundColor: browserTopColor }}
+          >
             <button
               type="button"
               onClick={pagePath.length > 0 ? goBackPage : handleBack}
