@@ -685,6 +685,9 @@
   --mm-canvas-pattern: 30 34 28;
   --mm-canvas-pattern-alpha: 0.2;
   --mm-page-bg: #e7e6e1;
+  --mm-highlight-bg: 251 231 168;
+  --mm-highlight-ink: 86 60 12;
+  --mm-highlight-border: 196 143 37;
 }
 
 .dark .mindmap-root {
@@ -699,6 +702,9 @@
   --mm-canvas-pattern: 236 233 224;
   --mm-canvas-pattern-alpha: 0.16;
   --mm-page-bg: #1a1a1a;
+  --mm-highlight-bg: 93 73 27;
+  --mm-highlight-ink: 255 236 176;
+  --mm-highlight-border: 241 188 62;
 }
 
 /* Frosted surface. Keep the prefixed property for Safari, and use a smaller

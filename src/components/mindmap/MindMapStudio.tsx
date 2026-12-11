@@ -73,6 +73,38 @@ type SaveState = 'saved' | 'saving' | 'error';
 
 type ZoomMode = 'transform' | 'css-zoom';
 type ViewMode = 'canvas' | 'outline';
+const TOP_BAR_GLASS_ALPHA = 0.72;
+
+function hexToRgb(hex: string): [number, number, number] | null {
+  let value = hex.trim().replace(/^#/, '');
+  if (value.length === 3) {
+    value = value
+      .split('')
+      .map((character) => character + character)
+      .join('');
+  }
+  if (!/^[0-9a-f]{6}$/i.test(value)) return null;
+  return [
+    Number.parseInt(value.slice(0, 2), 16),
+    Number.parseInt(value.slice(2, 4), 16),
+    Number.parseInt(value.slice(4, 6), 16),
+  ];
+}
+
+function browserTopBarColor(canvasColor: string, dark: boolean): string {
+  const canvas = hexToRgb(canvasColor);
+  if (!canvas) return canvasColor;
+  const glass = dark ? [24, 26, 23] : [255, 255, 255];
+  const channels = glass.map((channel, index) =>
+    Math.round(
+      channel * TOP_BAR_GLASS_ALPHA + canvas[index] * (1 - TOP_BAR_GLASS_ALPHA),
+    ),
+  );
+  return `#${channels
+    .map((channel) => channel.toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
 const ZOOM_MODE_KEY = 'cantstop-mindmap-zoom-mode-v2';
 const VIEW_MODE_KEY = 'cantstop-mindmap-view-mode';
 const IS_MAC_PLATFORM =
@@ -141,6 +173,7 @@ function parseNodeClipboard(value: unknown): NodeClipboardPayload | null {
       rootId: typeof record.rootId === 'string' ? record.rootId : record.id,
       text: record.text.slice(0, 2000),
       collapsed: record.collapsed === true,
+      ...(record.highlighted === true ? { highlighted: true } : {}),
       ...(extraParentIds && extraParentIds.length > 0
         ? { extraParentIds: Array.from(new Set(extraParentIds)) }
         : {}),
@@ -220,6 +253,7 @@ function materializeClipboardPayload(
       rootId,
       text: node.text,
       ...(node.collapsed ? { collapsed: true } : {}),
+      ...(node.highlighted ? { highlighted: true } : {}),
       ...(extraParentIds && extraParentIds.length > 0
         ? { extraParentIds: Array.from(new Set(extraParentIds)) }
         : {}),
@@ -488,15 +522,24 @@ function NodeCard({
 }: NodeCardProps) {
   const root = item.depth === 0;
   const shared = item.tone === 'shared';
-  const visual = root
+  const highlighted = !root && item.node.highlighted === true;
+  const baseVisual = root
     ? rootVisual(item.theme)
     : shared
       ? sharedNodeVisual(item.depth)
       : childVisual(item.theme, item.depth);
+  const visual: CSSProperties = highlighted
+    ? {
+        ...baseVisual,
+        background: 'rgb(var(--mm-highlight-bg))',
+        border: '2px solid rgb(var(--mm-highlight-border) / 0.78)',
+        color: 'rgb(var(--mm-highlight-ink))',
+      }
+    : baseVisual;
   const surfaceColor = String(visual.background ?? '');
   const multiline = item.multiline;
   const displayLines = splitNodeTextLines(item.node.text);
-  const hue = shared ? MINDMAP_SHARED_HUE : themeHue(item.theme);
+  const hue = highlighted ? 43 : shared ? MINDMAP_SHARED_HUE : themeHue(item.theme);
   const canEnter = item.entry === true && !shared;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -812,6 +855,15 @@ function SiblingIcon({ size = 17 }: { size?: number }) {
 }
 
 
+function HighlightIcon({ size = 17 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3.5 14.4 9.6 20.5 12l-6.1 2.4L12 20.5l-2.4-6.1L3.5 12l6.1-2.4L12 3.5Z" />
+      <path d="M19 4.5v3M17.5 6h3" opacity="0.55" />
+    </svg>
+  );
+}
+
 function MoveUpIcon({ size = 17 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -943,24 +995,34 @@ function MindMapEditor({
     initialFile.appearance ?? DEFAULT_APPEARANCE,
   );
 
-  // Safari's compact/glass toolbar samples theme-color; keep it aligned with
-  // the canvas while this editor is mounted.
+  const browserTopColor = useMemo(
+    () =>
+      browserTopBarColor(
+        canvasBackgroundColor(appearance.background, resolvedTheme === 'dark'),
+        resolvedTheme === 'dark',
+      ),
+    [appearance.background, resolvedTheme],
+  );
+
+  // Safari's compact/glass toolbar samples theme-color; match the actual top
+  // bar glass instead of the canvas behind it.
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) return;
-    const color = canvasBackgroundColor(appearance.background, resolvedTheme === 'dark');
-    const timer = window.setTimeout(() => meta.setAttribute('content', color), 0);
+    const timer = window.setTimeout(
+      () => meta.setAttribute('content', browserTopColor),
+      0,
+    );
     return () => {
       window.clearTimeout(timer);
       meta.setAttribute('content', resolvedTheme === 'dark' ? '#0e0f0d' : '#f5f2ea');
     };
-  }, [appearance.background, resolvedTheme]);
+  }, [browserTopColor, resolvedTheme]);
 
   useLayoutEffect(() => {
     // Safari 26 paints its compact glass toolbar from the document background
-    // behind the fixed canvas. Keep html/body in sync so the top strip bleeds
-    // the canvas colour instead of the site paper colour.
-    const color = canvasBackgroundColor(appearance.background, resolvedTheme === 'dark');
+    // behind the fixed canvas. Keep html/body in sync with the top bar glass.
+    const color = browserTopColor;
     const root = document.documentElement;
     const body = document.body;
     const previousRoot = root.style.backgroundColor;
@@ -971,7 +1033,7 @@ function MindMapEditor({
       root.style.backgroundColor = previousRoot;
       body.style.backgroundColor = previousBody;
     };
-  }, [appearance.background, resolvedTheme]);
+  }, [browserTopColor]);
 
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -2189,6 +2251,23 @@ function MindMapEditor({
     [locked, pushUndo, selectedId],
   );
 
+  const toggleSelectedHighlight = useCallback(() => {
+    if (locked || !selectedId) return;
+    const current = nodesRef.current;
+    const node = current.find((entry) => entry.id === selectedId);
+    if (!node || node.parentId === null) return;
+    pushUndo();
+    setNodes((list) =>
+      list.map((entry) => {
+        if (entry.id !== selectedId) return entry;
+        const next = { ...entry };
+        if (next.highlighted) delete next.highlighted;
+        else next.highlighted = true;
+        return next;
+      }),
+    );
+  }, [locked, pushUndo, selectedId]);
+
   const copySelectedNode = useCallback(async () => {
     if (locked || !selectedId) return;
     const current = nodesRef.current;
@@ -2562,6 +2641,11 @@ function MindMapEditor({
           moveSelectedSibling(1);
           return;
         }
+        if (event.code === 'KeyH' || event.key.toLowerCase() === 'h') {
+          event.preventDefault();
+          toggleSelectedHighlight();
+          return;
+        }
       }
       if (event.key === 'Tab') {
         event.preventDefault();
@@ -2603,6 +2687,7 @@ function MindMapEditor({
     selectedId,
     startEditing,
     minimalZoom,
+    toggleSelectedHighlight,
     undo,
     viewMode,
   ]);
@@ -2656,6 +2741,10 @@ function MindMapEditor({
   const activePageIndex = activeRootIndex;
   const crumbNodes = new Map(nodes.map((node) => [node.id, node]));
   const activeRootHue = themeHue(activeRootSummary?.theme ?? 0);
+  const selectedChildId =
+    selected && selected.parentId !== null && groupIds.length === 0
+      ? selected.id
+      : null;
 
   return (
     <div
@@ -2729,19 +2818,37 @@ function MindMapEditor({
           aria-hidden="true"
         >
           {layout.edges.map((edge) => {
-            const hue =
-              edge.tone === 'shared' ? MINDMAP_SHARED_HUE : themeHue(edge.theme);
+            const connected =
+              selectedChildId !== null &&
+              (edge.from.node.id === selectedChildId ||
+                edge.to.node.id === selectedChildId);
+            const edgeHue = connected ? themeHue(edge.theme) : edge.tone === 'shared' ? MINDMAP_SHARED_HUE : themeHue(edge.theme);
+            const hue = edgeHue;
             const strong = edge.tone === 'shared';
             const weak = edge.tone === 'path';
+            const dark = resolvedTheme === 'dark';
+            const selectedGlow = dark
+              ? `hsl(${hue} 88% 66% / 0.52)`
+              : `hsl(${hue} 78% 52% / 0.30)`;
+            const selectedCore = dark
+              ? `hsl(${hue} 90% 80% / 0.98)`
+              : `hsl(${hue} 76% 44% / 0.98)`;
             return (
-              <g key={edge.key}>
+              <g
+                key={edge.key}
+                data-mm-edge
+                data-mm-edge-from={edge.from.node.id}
+                data-mm-edge-to={edge.to.node.id}
+              >
                 <path
                   d={edge.path}
                   fill="none"
                   stroke={
-                    weak
-                      ? 'hsl(210 10% 52% / 0.22)'
-                      : `hsl(${hue} 55% 60% / ${strong ? 0.24 : 0.28})`
+                    connected
+                      ? selectedGlow
+                      : weak
+                        ? 'hsl(210 10% 52% / 0.22)'
+                        : `hsl(${hue} 55% 60% / ${strong ? 0.24 : 0.28})`
                   }
                   strokeWidth={weak ? 4.2 : strong ? 5.6 : 6.4}
                   strokeLinecap="round"
@@ -2751,11 +2858,13 @@ function MindMapEditor({
                   d={edge.path}
                   fill="none"
                   stroke={
-                    weak
-                      ? 'hsl(210 10% 46% / 0.48)'
-                      : `hsl(${hue} 62% ${strong ? 54 : 72}% / ${strong ? 0.62 : 0.54})`
+                    connected
+                      ? selectedCore
+                      : weak
+                        ? 'hsl(210 10% 46% / 0.48)'
+                        : `hsl(${hue} 62% ${strong ? 54 : 72}% / ${strong ? 0.62 : 0.54})`
                   }
-                  strokeWidth={weak ? 1.8 : 2.3}
+                  strokeWidth={weak ? (connected ? 2.1 : 1.8) : connected ? 2.6 : 2.3}
                   strokeLinecap="round"
                   strokeDasharray={edge.dotted ? '7 9' : undefined}
                 />
@@ -3442,6 +3551,18 @@ function MindMapEditor({
             onClick={pasteNode}
             disabled={!selected}
           />
+          {selected?.parentId !== null ? (
+            <NodeMenuButton
+              icon={<HighlightIcon />}
+              label={
+                selected?.highlighted
+                  ? t('Remove highlight', '取消突出')
+                  : t('Highlight', '突出')
+              }
+              shortcut="Alt+H"
+              onClick={toggleSelectedHighlight}
+            />
+          ) : null}
           <span
             className="h-px w-full shrink-0 bg-[rgb(var(--mm-hover)/0.12)]"
             aria-hidden="true"

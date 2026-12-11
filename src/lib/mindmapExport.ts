@@ -16,6 +16,24 @@ function themeHue(theme: number): number {
   return MINDMAP_THEMES[Math.max(0, Math.min(MINDMAP_THEMES.length - 1, theme))]?.hue ?? 201;
 }
 
+function highlightNodeColors(dark: boolean): {
+  surface: string;
+  ink: string;
+  border: string;
+} {
+  return dark
+    ? {
+        surface: 'hsl(43 48% 24%)',
+        ink: 'hsl(45 90% 84%)',
+        border: 'hsl(43 75% 58% / 0.82)',
+      }
+    : {
+        surface: 'hsl(45 72% 82%)',
+        ink: 'hsl(40 65% 20%)',
+        border: 'hsl(42 65% 45% / 0.78)',
+      };
+}
+
 function roundedRect(
   context: CanvasRenderingContext2D,
   x: number,
@@ -259,9 +277,19 @@ export async function renderMindMapImage(
   >();
   for (const item of layout.nodes) {
     const root = item.depth === 0;
-    const hue = item.tone === 'shared' ? MINDMAP_SHARED_HUE : themeHue(item.theme);
+    const highlighted = !root && item.node.highlighted === true;
+    const highlight = highlightNodeColors(dark);
+    const hue = highlighted
+      ? 43
+      : item.tone === 'shared'
+        ? MINDMAP_SHARED_HUE
+        : themeHue(item.theme);
     const fontSize = root ? 32 : 25;
-    const inkColor = root ? '#fffdf5' : `hsl(${hue} 30% 18%)`;
+    const inkColor = root
+      ? '#fffdf5'
+      : highlighted
+        ? highlight.ink
+        : `hsl(${hue} 30% 18%)`;
     for (const match of item.node.text.matchAll(/\$([^$\n]+)\$/g)) {
       const source = match[1];
       const key = formulaCacheKey(source, fontSize, inkColor);
@@ -374,11 +402,25 @@ export async function renderMindMapImage(
   for (const item of layout.nodes) {
     const root = item.depth === 0;
     const shared = item.tone === 'shared';
-    const hue = shared ? MINDMAP_SHARED_HUE : themeHue(item.theme);
+    const highlighted = !root && item.node.highlighted === true;
+    const highlight = highlightNodeColors(dark);
+    const hue = highlighted
+      ? 43
+      : shared
+        ? MINDMAP_SHARED_HUE
+        : themeHue(item.theme);
     const step = Math.min(3, Math.max(0, item.depth - 1));
     const lightness = shared ? 87 - step * 2 : 85 + step * 3;
-    const surface = root ? `hsl(${hue} 44% 42%)` : `hsl(${hue} 34% ${lightness}%)`;
-    const inkColor = root ? '#fffdf5' : `hsl(${hue} 30% 18%)`;
+    const surface = highlighted
+      ? highlight.surface
+      : root
+        ? `hsl(${hue} 44% 42%)`
+        : `hsl(${hue} 34% ${lightness}%)`;
+    const inkColor = root
+      ? '#fffdf5'
+      : highlighted
+        ? highlight.ink
+        : `hsl(${hue} 30% 18%)`;
     const multiline = item.multiline;
     const compact = item.compact === true;
     const left = item.x - item.width / 2;
@@ -390,7 +432,9 @@ export async function renderMindMapImage(
     context.fillStyle = surface;
     context.fill();
     if (!root) {
-      context.strokeStyle = `hsl(${hue} 30% 32% / ${item.tone === 'shared' ? 0.28 : 0.24})`;
+      context.strokeStyle = highlighted
+        ? highlight.border
+        : `hsl(${hue} 30% 32% / ${item.tone === 'shared' ? 0.28 : 0.24})`;
       context.lineWidth = 2;
       context.stroke();
     }

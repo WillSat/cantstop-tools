@@ -21,6 +21,8 @@ export interface MindMapNode {
   collapsed?: boolean;
   /** Additional parents for a shared child; the primary parentId drives layout. */
   extraParentIds?: string[];
+  /** Non-root nodes only: use the dedicated gold highlight palette. */
+  highlighted?: boolean;
 }
 
 export interface MindMapViewport {
@@ -736,6 +738,7 @@ export function normalizeDocument(value: unknown): MindMapDocument | null {
       y: typeof node.y === 'number' ? node.y : undefined,
       theme: typeof node.theme === 'number' ? node.theme : undefined,
       collapsed: node.collapsed === true ? true : undefined,
+      highlighted: node.highlighted === true ? true : undefined,
       extraParentIds: Array.isArray(node.extraParentIds)
         ? [...new Set(node.extraParentIds.filter((id): id is string => typeof id === 'string' && Boolean(id)))]
         : undefined,
