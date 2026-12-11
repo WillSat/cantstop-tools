@@ -2,6 +2,7 @@ import {
   MINDMAP_THEMES,
   canvasBackgroundColor,
   canvasFontFamily,
+  splitNodeTextLines,
   type MindMapAppearance,
   type MindMapLayout,
 } from './mindmap';
@@ -378,8 +379,8 @@ export async function renderMindMapImage(
     const lightness = shared ? 87 - step * 2 : 85 + step * 3;
     const surface = root ? `hsl(${hue} 44% 42%)` : `hsl(${hue} 34% ${lightness}%)`;
     const inkColor = root ? '#fffdf5' : `hsl(${hue} 30% 18%)`;
-    const multiline =
-      item.node.text.includes('\n') || item.height > (root ? 132 : 92) + 1;
+    const multiline = item.multiline;
+    const compact = item.compact === true;
     const left = item.x - item.width / 2;
     const top = item.y - item.height / 2;
     const radius = 32;
@@ -395,7 +396,7 @@ export async function renderMindMapImage(
     }
     context.clip();
 
-    const horizontal = multiline ? 16 : 32;
+    const horizontal = multiline || compact ? 16 : 32;
     const topPadding = multiline ? 16 : root ? 16 : 16;
     const bottomPadding = multiline ? 16 : root ? 20 : 16;
     const contentWidth = Math.max(40, item.width - horizontal * 2 - (root ? 0 : 4));
@@ -421,7 +422,7 @@ export async function renderMindMapImage(
     }
 
     context.font = `${weight} ${fontSize}px ${fontFamily}`;
-    const paragraphs = item.node.text.split('\n');
+    const paragraphs = splitNodeTextLines(item.node.text);
     const richParagraphs = paragraphs.map((line) =>
       wrapRichTokens(
         context,

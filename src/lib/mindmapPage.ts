@@ -61,6 +61,7 @@ interface Metric {
   width: number;
   height: number;
   multiline: boolean;
+  compact: boolean;
   depth: number;
   theme: number;
 }
@@ -389,6 +390,7 @@ export function layoutMindMapPage(
       width: measureNodeWidth(node, depth, options.fontFamily),
       height: size.height,
       multiline: size.multiline,
+      compact: size.compact,
       depth,
       theme: themeByRoot.get(node.rootId) ?? 0,
     };
@@ -486,6 +488,7 @@ export function layoutMindMapPage(
       height: metric.height,
       theme: metric.theme,
       multiline: metric.multiline,
+      ...(metric.compact ? { compact: true } : {}),
       ...(role ? { pageRole: role } : {}),
       ...(tone && tone !== 'normal' ? { tone } : {}),
       ...extras,

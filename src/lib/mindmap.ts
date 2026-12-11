@@ -195,6 +195,8 @@ export interface PositionedNode {
   height: number;
   theme: number;
   multiline: boolean;
+  /** Single line that needs the tighter multiline horizontal padding. */
+  compact?: boolean;
   /** Which part of the current subpage this node belongs to. */
   pageRole?: MindMapPageRole;
   /** Shared-node tone. Branch-shared nodes keep their normal theme. */
@@ -250,9 +252,20 @@ function textUnits(text: string): number {
   return units;
 }
 
+/**
+ * Visible node paragraphs. Trailing blank lines are editing artifacts rather
+ * than content, so they must not turn a one-line node into a multiline card.
+ */
+export function splitNodeTextLines(text: string): string[] {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  let end = lines.length;
+  while (end > 1 && lines[end - 1].trim() === '') end -= 1;
+  return lines.slice(0, end);
+}
+
 export function estimateNodeTextWidth(text: string, depth: number): number {
   const font = depth === 0 ? 16 : 12.5;
-  return text.split('\n').reduce(
+  return splitNodeTextLines(text).reduce(
     (widest, line) =>
       Math.max(
         widest,
@@ -333,7 +346,7 @@ export function measureNodeWidth(
   fontFamily?: string,
 ): number {
   const isRoot = depth === 0;
-  const lines = node.text.split('\n');
+  const lines = splitNodeTextLines(node.text);
   const font = (isRoot ? 16 : 12.5) * MINDMAP_DESIGN_SCALE;
   const fontWeight = isRoot ? 600 : 500;
   const family = fontFamily ?? MINDMAP_FONTS[0].family;
@@ -508,37 +521,48 @@ export function measureNodeMetrics(
   depth: number,
   fontFamily?: string,
   ignoreParagraphGap = false,
-): { height: number; multiline: boolean } {
+): { height: number; multiline: boolean; compact: boolean } {
   const isRoot = depth === 0;
   const family = fontFamily ?? MINDMAP_FONTS[0].family;
   const width = measureNodeWidth(node, depth, family);
-  const lines = node.text.trim() ? node.text.split('\n') : [''];
+  const lines = splitNodeTextLines(node.text);
+  // The textarea while editing shows raw line breaks, including a trailing
+  // empty line, so its measured height must use those raw lines.
+  const editingLines = ignoreParagraphGap
+    ? node.text.replace(/\r\n?/g, '\n').split('\n')
+    : lines;
   const fontSize = (isRoot ? 16 : 12.5) * MINDMAP_DESIGN_SCALE;
   const fontWeight = isRoot ? 600 : 500;
   const lineHeight = (isRoot ? 20 : 16.25) * MINDMAP_DESIGN_SCALE;
-  const normalAvailable = Math.max(
-    48,
-    width - (isRoot ? 64 : 68),
+  const singleAvailable = Math.max(48, width - (isRoot ? 64 : 68));
+  const multilineAvailable = Math.max(48, width - (isRoot ? 32 : 36));
+  const widestLine = lines.reduce(
+    (widest, line) =>
+      Math.max(widest, measureLineContentWidth(line, fontSize, fontWeight, family)),
+    0,
   );
-  const normalHeights = lines.map((line) =>
-    measureRichTextBlockHeight(
-      line,
-      normalAvailable,
-      fontSize,
-      fontWeight,
-      lineHeight,
-      family,
-    ),
-  );
-  const multiline =
-    lines.length > 1 || normalHeights.some((height) => height > lineHeight * 1.75);
-  const available = Math.max(
-    48,
-    width - (multiline ? (isRoot ? 32 : 36) : 0),
-  );
-  const heights = multiline
-    ? lines.map((line) =>
-        measureRichTextBlockHeight(
+  const hasHardBreak = lines.length > 1;
+  const fitsSingleLine = widestLine <= singleAvailable + 0.5;
+  const fitsMultilineLine = widestLine <= multilineAvailable + 0.5;
+  // Explicit newlines and text that cannot fit one line at the wider content
+  // width are multiline. Text that only needs the wider padding stays a
+  // centred single-line card in compact form.
+  const multiline = hasHardBreak || !fitsMultilineLine;
+  const compact = !multiline && !fitsSingleLine;
+  const available = multiline ? multilineAvailable : compact ? multilineAvailable : singleAvailable;
+  // While editing, the textarea shows the raw source (including LaTeX `$...$`),
+  // so its height must follow plain text wrapping rather than rendered formulas.
+  const heights = editingLines.map((line) =>
+    ignoreParagraphGap
+      ? measureTextBlockHeight(
+          line,
+          available,
+          fontSize,
+          fontWeight,
+          lineHeight,
+          family,
+        )
+      : measureRichTextBlockHeight(
           line,
           available,
           fontSize,
@@ -546,13 +570,12 @@ export function measureNodeMetrics(
           lineHeight,
           family,
         ),
-      )
-    : normalHeights;
+  );
   const paragraphGap = ignoreParagraphGap
     ? 0
     : Math.max(0, lines.length - 1) * 7 * MINDMAP_DESIGN_SCALE;
   const chrome = multiline
-    ? (isRoot ? 60 : 36)
+    ? (isRoot ? 62 : 36)
     : isRoot
       ? 84
       : 52;
@@ -563,6 +586,7 @@ export function measureNodeMetrics(
     (multiline ? 0 : 3 * MINDMAP_DESIGN_SCALE);
   return {
     multiline,
+    compact,
     height: Math.max(
       isRoot ? ROOT_HEIGHT : NODE_HEIGHT,
       Math.min(isRoot ? ROOT_MAX_HEIGHT : NODE_MAX_HEIGHT, Math.ceil(total)),

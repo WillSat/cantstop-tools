@@ -54,6 +54,7 @@ import {
   loadMindMapFile,
   rootOf,
   saveMindMapFile,
+  splitNodeTextLines,
   type MindMapFileRecord,
   type CanvasPatternId,
   type MindMapAppearance,
@@ -494,6 +495,7 @@ function NodeCard({
       : childVisual(item.theme, item.depth);
   const surfaceColor = String(visual.background ?? '');
   const multiline = item.multiline;
+  const displayLines = splitNodeTextLines(item.node.text);
   const hue = shared ? MINDMAP_SHARED_HUE : themeHue(item.theme);
   const canEnter = item.entry === true && !shared;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -618,6 +620,7 @@ function NodeCard({
   return (
     <div
       data-mm-node
+      data-mm-node-id={item.node.id}
       data-mm-root={root ? 'true' : undefined}
       className={cn(
         'absolute select-none rounded-[32px]',
@@ -681,10 +684,14 @@ function NodeCard({
           root
             ? multiline
               ? 'p-4'
-              : 'px-8 pb-5 pt-4'
+              : item.compact
+                ? 'px-4 pb-5 pt-4'
+                : 'px-8 pb-5 pt-4'
             : multiline
               ? 'p-4'
-              : 'px-8 py-4',
+              : item.compact
+                ? 'px-4 py-4'
+                : 'px-8 py-4',
         )}
       >
         {root ? (
@@ -735,7 +742,7 @@ function NodeCard({
               rows={1}
               maxLength={2000}
               aria-label={t('Node text', '节点文字')}
-              className="h-full min-h-[2.4em] w-full select-text resize-none overflow-y-auto bg-transparent p-0 caret-current outline-none placeholder:text-current/40 [scrollbar-width:thin]"
+              className="block h-full min-h-0 w-full min-w-0 select-text resize-none overflow-y-auto bg-transparent p-0 caret-current outline-none placeholder:text-current/40 [scrollbar-width:thin]"
               style={nodeTextStyle(item.depth, fontFamily)}
             />
           ) : item.node.text.trim() ? (
@@ -743,7 +750,7 @@ function NodeCard({
               className={cn('w-full', multiline ? 'text-left' : 'text-center')}
               style={nodeTextStyle(item.depth, fontFamily)}
             >
-              {item.node.text.split('\n').map((line, index) => (
+              {displayLines.map((line, index) => (
                 <Fragment key={index}>
                   {index > 0 ? (
                     <div
