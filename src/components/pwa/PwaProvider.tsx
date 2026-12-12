@@ -14,10 +14,18 @@ interface InstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+export interface PwaCacheGroup {
+  name: string;
+  entries: number;
+  bytes: number;
+}
+
 export interface PwaCacheInfo {
   usage: number;
   quota: number;
   cacheCount: number;
+  cacheBytes: number;
+  groups: PwaCacheGroup[];
 }
 
 interface PwaContextValue {
@@ -38,6 +46,28 @@ interface PwaContextValue {
 
 const CACHE_PREFIX = 'cantstop-';
 const PwaContext = createContext<PwaContextValue | null>(null);
+
+/** Cache Storage has no size metadata, so sum the decoded response bodies. */
+async function measureCache(name: string): Promise<PwaCacheGroup> {
+  const group: PwaCacheGroup = { name, entries: 0, bytes: 0 };
+  try {
+    const cache = await caches.open(name);
+    const requests = await cache.keys();
+    group.entries = requests.length;
+    for (const request of requests) {
+      const response = await cache.match(request);
+      if (!response) continue;
+      try {
+        group.bytes += (await response.clone().blob()).size;
+      } catch {
+        // Ignore responses whose body cannot be read.
+      }
+    }
+  } catch {
+    // The cache can disappear while a new service worker activates.
+  }
+  return group;
+}
 
 export function PwaProvider({ children }: { children: ReactNode }) {
   const [online, setOnline] = useState(() =>
@@ -226,11 +256,16 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     }
     try {
       const keys = (await caches.keys()).filter((key) => key.startsWith(CACHE_PREFIX));
-      const estimate = navigator.storage?.estimate ? await navigator.storage.estimate() : null;
+      const [estimate, groups] = await Promise.all([
+        navigator.storage?.estimate ? navigator.storage.estimate() : Promise.resolve(null),
+        Promise.all(keys.map(measureCache)),
+      ]);
       setCacheInfo({
         usage: estimate?.usage ?? 0,
         quota: estimate?.quota ?? 0,
         cacheCount: keys.length,
+        cacheBytes: groups.reduce((total, group) => total + group.bytes, 0),
+        groups,
       });
     } catch {
       setCacheInfo(null);

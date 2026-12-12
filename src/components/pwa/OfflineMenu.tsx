@@ -19,6 +19,35 @@ function formatBytes(bytes: number): string {
   return `${value.toFixed(value >= 10 || unit === 0 ? 0 : 1)} ${units[unit]}`;
 }
 
+function cacheGroupLabel(name: string): string {
+  if (name.startsWith('cantstop-shell-')) return t('App shell', '应用外壳');
+  if (name === 'cantstop-runtime-v1') return t('Tool resources', '工具资源');
+  return name.replace(/^cantstop-/, '');
+}
+
+function StorageBreakdownRow({
+  label,
+  value,
+  title,
+}: {
+  label: string;
+  value: string;
+  title?: string;
+}) {
+  return (
+    <div
+      title={title}
+      className="mt-1 flex items-center justify-between gap-3 pl-3 text-[10px] text-faint"
+    >
+      <span className="flex min-w-0 items-center gap-1.5">
+        <span className="size-1 shrink-0 rounded-full bg-current opacity-40" aria-hidden="true" />
+        <span className="truncate">{label}</span>
+      </span>
+      <span className="shrink-0 font-mono tabular-nums">{value}</span>
+    </div>
+  );
+}
+
 export function OfflineMenu() {
   const pwa = usePwa();
   const toast = useToast();
@@ -28,6 +57,9 @@ export function OfflineMenu() {
   const closeRef = useRef<HTMLButtonElement>(null);
   const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+  const cacheInfo = pwa.cacheInfo;
+  const usage = cacheInfo ? cacheInfo.usage || cacheInfo.cacheBytes : 0;
+  const otherBytes = cacheInfo ? Math.max(0, usage - cacheInfo.cacheBytes) : 0;
 
   useEffect(() => {
     if (!open) return;
@@ -112,20 +144,34 @@ export function OfflineMenu() {
               <div className="flex items-center justify-between gap-3 text-[11px]">
                 <span className="text-muted">{t('Site storage used', '站点存储占用')}</span>
                 <span className="font-mono tabular-nums text-ink">
-                  {pwa.cacheInfo ? formatBytes(pwa.cacheInfo.usage) : '—'}
+                  {cacheInfo ? formatBytes(usage) : '—'}
                 </span>
               </div>
-              {pwa.cacheInfo?.quota ? (
+              {cacheInfo?.groups.map((group) => (
+                <StorageBreakdownRow
+                  key={group.name}
+                  label={cacheGroupLabel(group.name)}
+                  value={formatBytes(group.bytes)}
+                  title={`${group.name} · ${t(`${group.entries} entries`, `${group.entries} 项`)}`}
+                />
+              ))}
+              {otherBytes > 0 ? (
+                <StorageBreakdownRow
+                  label={t('Other site data', '其他站点数据')}
+                  value={formatBytes(otherBytes)}
+                />
+              ) : null}
+              {cacheInfo?.quota ? (
                 <div className="mt-1.5 flex items-center justify-between gap-3 text-[10px] text-faint">
                   <span>{t('Browser quota', '浏览器配额')}</span>
                   <span className="font-mono tabular-nums">
-                    {formatBytes(pwa.cacheInfo.quota)}
+                    {formatBytes(cacheInfo.quota)}
                   </span>
                 </div>
               ) : null}
               <div className="mt-1.5 flex items-center justify-between gap-3 text-[10px] text-faint">
                 <span>{t('Offline groups', '离线缓存组')}</span>
-                <span className="font-mono tabular-nums">{pwa.cacheInfo?.cacheCount ?? 0}</span>
+                <span className="font-mono tabular-nums">{cacheInfo?.cacheCount ?? 0}</span>
               </div>
             </div>
 
