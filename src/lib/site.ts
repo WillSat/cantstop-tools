@@ -7,6 +7,7 @@ export type SiteLanguage = 'en' | 'zh';
 export const INDEXABLE_PATHS = [
   '/',
   '/image',
+  '/super-resolution',
   '/encoder',
   '/timestamp',
   '/spectrogram',

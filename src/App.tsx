@@ -56,6 +56,11 @@ const SchulteTablePage = lazy(() =>
 const ImageStudioPage = lazy(() =>
   import('./pages/ImageStudioPage').then((module) => ({ default: module.ImageStudioPage })),
 );
+const SuperResolutionPage = lazy(() =>
+  import('./pages/SuperResolutionPage').then((module) => ({
+    default: module.SuperResolutionPage,
+  })),
+);
 const PdfPage = lazy(() =>
   import('./pages/PdfPage').then((module) => ({ default: module.PdfPage })),
 );
@@ -89,6 +94,7 @@ function AppRoutes() {
         <Route element={<SiteLayout />}>
           <Route index element={<HomePage />} />
           <Route path="image" element={<ImageStudioPage />} />
+          <Route path="super-resolution" element={<SuperResolutionPage />} />
           <Route path="image-converter" element={<Navigate to="/image?tab=convert" replace />} />
           <Route path="image-cropper" element={<Navigate to="/image?tab=crop" replace />} />
           <Route path="encoder" element={<EncoderPage />} />

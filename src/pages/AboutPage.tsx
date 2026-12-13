@@ -153,8 +153,8 @@ export function AboutPage() {
 
             <p className="border-t border-line pt-4 text-[9.5px] leading-relaxed text-faint">
               {t(
-                'This list covers direct dependencies and typefaces. Transitive dependencies remain under their own licenses. Keep this list in sync with the Acknowledgements section in README.md.',
-                '此列表列出直接依赖与字体；间接依赖遵循各自许可证。新增依赖时，请同步更新 README.md 的鸣谢列表。',
+                'This list covers direct dependencies, model weights and typefaces. Transitive dependencies remain under their own licenses. Keep this list in sync with the Acknowledgements section in README.md.',
+                '此列表列出直接依赖、模型权重与字体；间接依赖遵循各自许可证。新增依赖时，请同步更新 README.md 的鸣谢列表。',
               )}
             </p>
           </div>

@@ -13,6 +13,7 @@ The production build registers a service worker. The app shell and any tool you 
 ## Tools
 
 - **Image Studio** — crop by ratio, pixels or perspective, build edge-aligned collages with proportional image scaling and a transparent background, split a square selection into 2 × 2 or 3 × 3 grids, then batch convert between HEIC, AVIF, JPEG XL, PNG, WebP and JPG with lossy or lossless output. Edits flow into one final export step, with lossless PNG as the default.
+- **AI Super Resolution** — upscale photos 2× and anime 4× locally with Real-ESRGAN, with Real-ESRGAN. ONNX models download on first use, are cached in the browser, and never leave the device; inference runs on WebGPU.
 - **PDF Toolkit** — view metadata, add or remove pages, rotate, mirror and black-and-white pages, convert between PDF and images, and add or remove AES-256 passwords.
 - **Live Spectrogram** — real-time spectrum from microphone or audio files, with peak hold, peak labels and a scrolling spectrogram.
 - **Metronome** — BPM or seconds per beat, with three preset sounds.
@@ -56,6 +57,12 @@ The same list is shown on the [About page](https://cantstop.win/about). Keep bot
 - [jSquash](https://github.com/jamsinclair/jSquash) — Apache-2.0
 - [libheif-js](https://github.com/catdad-experiments/libheif-js) — LGPL-3.0
 - [@noble/hashes](https://github.com/paulmillr/noble-hashes) — MIT
+- [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) — MIT
+
+### Model weights
+
+- [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) — BSD-3-Clause, Copyright (c) 2021, Xintao Wang
+- [SkillSafe Real-ESRGAN ONNX](https://huggingface.co/skillsafe-ai/realesrgan-x2plus) — BSD-3-Clause
 
 ### Build & tooling
 
@@ -71,7 +78,7 @@ The same list is shown on the [About page](https://cantstop.win/about). Keep bot
 - [Newsreader](https://github.com/productiontype/Newsreader) — SIL OFL 1.1
 - [JetBrains Mono](https://www.jetbrains.com/lp/mono/) — SIL OFL 1.1
 
-This list covers direct dependencies and typefaces. Transitive dependencies remain under their own licenses.
+This list covers direct dependencies, model weights and typefaces. Transitive dependencies remain under their own licenses.
 
 ## License
 

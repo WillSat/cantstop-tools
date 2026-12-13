@@ -140,6 +140,39 @@ export const ACKNOWLEDGEMENTS: readonly CreditGroup[] = [
         license: 'MIT',
         description: ['Audited hashing primitives.', '经过审计的哈希算法实现。'],
       },
+      {
+        name: 'ONNX Runtime Web',
+        url: 'https://onnxruntime.ai/docs/tutorials/web/',
+        license: 'MIT',
+        description: [
+          'Local WebGPU inference for the Real-ESRGAN super-resolution models.',
+          '为 Real-ESRGAN 超分辨率模型提供本地 WebGPU 推理。',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'models',
+    title: ['Model weights', '模型权重'],
+    items: [
+      {
+        name: 'Real-ESRGAN',
+        url: 'https://github.com/xinntao/Real-ESRGAN',
+        license: 'BSD-3-Clause',
+        description: [
+          'RRDBNet super-resolution models for photos and anime; weights run locally in the browser. Copyright (c) 2021, Xintao Wang.',
+          '用于照片与动漫的 RRDBNet 超分辨率模型，权重在浏览器本地运行。版权所有 (c) 2021, Xintao Wang。',
+        ],
+      },
+      {
+        name: 'SkillSafe Real-ESRGAN ONNX',
+        url: 'https://huggingface.co/skillsafe-ai/realesrgan-x2plus',
+        license: 'BSD-3-Clause',
+        description: [
+          'Verified FP16 ONNX conversions of the Real-ESRGAN weights served on demand.',
+          '按需下载、经过校验的 Real-ESRGAN 权重 FP16 ONNX 转换。',
+        ],
+      },
     ],
   },
   {

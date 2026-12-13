@@ -74,6 +74,21 @@ const toolGroups: Array<{ category: Copy; tools: Array<{ index: string; to: stri
         featured: true,
       },
       {
+        index: '19',
+        to: '/super-resolution',
+        title: ['AI Super Resolution', 'AI 图片超分辨率'],
+        description: [
+          'Upscale photos 2× and anime 4× locally with Real-ESRGAN. Models download on first use, stay in the browser cache, and images are never uploaded.',
+          '用 Real-ESRGAN 在本地把照片放大 2×、动漫放大 4×。模型首次使用时下载并缓存在浏览器中，图片不会上传。',
+        ],
+        tags: [
+          ['2× / 4×', '2× / 4×'],
+          ['Real-ESRGAN', 'Real-ESRGAN'],
+          ['WebGPU', 'WebGPU'],
+        ],
+        featured: true,
+      },
+      {
         index: '02',
         to: '/pdf',
         title: ['PDF Toolkit', 'PDF 工具'],
@@ -680,8 +695,8 @@ export function HomePage() {
   usePageMeta(
     t('Cantstop Tools · Browser-native toolbox', 'Cantstop Tools · 浏览器本地工具箱'),
     t(
-      'A browser-native toolbox for image cropping, collage, grid slicing and format conversion, live spectrograms, metronome, encoding and encryption, timestamps, Unicode symbols, regex testing, chmod, fancy text, base conversion, data format conversion, advanced calculation, crontab schedules, reaction timing and attention tests, PDF metadata, page editing and password protection, LaTeX formula rendering with transparent SVG export, a visual color converter with palettes, and a full-screen local-first mind map. No uploads; everything runs locally.',
-      '浏览器本地工具箱：图片裁剪、拼图、宫格切图与格式转换、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号、正则表达式测试、Chmod 权限计算、特殊字体生成器、进制转换、数据格式转换（CSV / JSON / YAML / Properties）、高级计算、Crontab 执行时间计算、反应速度测试、舒尔特方格，PDF 元数据查看与页面编辑、加解密，LaTeX 公式渲染与透明 SVG 导出，可视化颜色转换与配色工具，以及全屏本地思维导图。无需上传，所有处理都在本地完成。',
+      'A browser-native toolbox for image cropping, collage, grid slicing and format conversion, live spectrograms, metronome, encoding and encryption, timestamps, Unicode symbols, regex testing, chmod, fancy text, base conversion, data format conversion, advanced calculation, crontab schedules, reaction timing and attention tests, PDF metadata, page editing and password protection, LaTeX formula rendering with transparent SVG export, a visual color converter with palettes, a full-screen local-first mind map, and browser-local AI image super resolution with Real-ESRGAN. No uploads; everything runs locally.',
+      '浏览器本地工具箱：图片裁剪、拼图、宫格切图与格式转换、实时声谱图、节拍器、编码与加密、时间戳转换、特殊符号、正则表达式测试、Chmod 权限计算、特殊字体生成器、进制转换、数据格式转换（CSV / JSON / YAML / Properties）、高级计算、Crontab 执行时间计算、反应速度测试、舒尔特方格，PDF 元数据查看与页面编辑、加解密，LaTeX 公式渲染与透明 SVG 导出，可视化颜色转换与配色工具，全屏本地思维导图，以及基于 Real-ESRGAN 的本地 AI 图片超分辨率。无需上传，所有处理都在本地完成。',
     ),
   );
 

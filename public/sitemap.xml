@@ -49,6 +49,22 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://cantstop.win/super-resolution</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/super-resolution"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/super-resolution"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/super-resolution"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/zh/super-resolution</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/super-resolution"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/super-resolution"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/super-resolution"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://cantstop.win/encoder</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/encoder"/>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/encoder"/>

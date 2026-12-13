@@ -22,6 +22,7 @@ function formatBytes(bytes: number): string {
 function cacheGroupLabel(name: string): string {
   if (name.startsWith('cantstop-shell-')) return t('App shell', '应用外壳');
   if (name === 'cantstop-runtime-v1') return t('Tool resources', '工具资源');
+  if (name === 'cantstop-ai-models-v1') return t('AI models', 'AI 模型');
   return name.replace(/^cantstop-/, '');
 }
 
@@ -211,8 +212,8 @@ export function OfflineMenu() {
 
             <p className="mt-3 text-[10px] leading-relaxed text-faint">
               {t(
-                'Clearing the cache removes downloaded tools. They will need a network connection to open again. This does not delete your files or settings.',
-                '清除缓存会移除已下载的工具，之后需要联网重新打开。不会删除你的文件或设置。',
+                'Clearing the cache removes downloaded tools and AI models. They will need a network connection to download again. This does not delete your files or settings.',
+                '清除缓存会移除已下载的工具和 AI 模型，之后需要联网重新下载。不会删除你的文件或设置。',
               )}
             </p>
             {!pwa.supported ? (
