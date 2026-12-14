@@ -17,7 +17,10 @@ export function formatPercent(value: number): string {
   return `${Math.abs(value).toFixed(0)}%`;
 }
 
-export function sizeDelta(input: number, output: number): {
+export function sizeDelta(
+  input: number,
+  output: number,
+): {
   label: string;
   direction: 'smaller' | 'larger' | 'equal';
 } {
@@ -60,7 +63,7 @@ export function formatNumber(value: number): string {
 
 export function formatDimensions(width?: number, height?: number): string | null {
   if (!width || !height) return null;
-  return `${formatNumber(width)} × ${formatNumber(height)}`;
+  return `${formatNumber(width)} × ${formatNumber(height)} px`;
 }
 
 export function qualifyQuality(value: number): string {

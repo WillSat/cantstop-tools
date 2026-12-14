@@ -1,11 +1,5 @@
 export type LatexCategoryId =
-  | 'general'
-  | 'computer'
-  | 'math'
-  | 'physics'
-  | 'chemistry'
-  | 'engineering'
-  | 'other';
+  'general' | 'computer' | 'math' | 'physics' | 'chemistry' | 'engineering' | 'other';
 
 export interface LatexSymbol {
   label: string;

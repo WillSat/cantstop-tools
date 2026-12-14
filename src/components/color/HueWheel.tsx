@@ -50,7 +50,13 @@ export function HueWheel({
   const visibleMarkers: HueWheelMarker[] =
     markers && markers.length > 0
       ? markers
-      : [{ h: hsl.h, color: `hsl(${hsl.h}, ${hsl.s * 100}%, ${hsl.l * 100}%)`, radius: 36 + hsl.s * 44 }];
+      : [
+          {
+            h: hsl.h,
+            color: `hsl(${hsl.h}, ${hsl.s * 100}%, ${hsl.l * 100}%)`,
+            radius: 36 + hsl.s * 44,
+          },
+        ];
 
   const markerPoint = (marker: HueWheelMarker) => {
     const radius = marker.radius ?? 74;
@@ -118,17 +124,19 @@ export function HueWheel({
         {onChangeHue || markers?.length ? (
           <>
             {onChangeHue
-              ? points.slice(0, 1).map((point, index) => (
-                  <line
-                    key={`line-${index}`}
-                    x1={CENTER}
-                    y1={CENTER}
-                    x2={point.x}
-                    y2={point.y}
-                    stroke="rgba(255,255,255,0.75)"
-                    strokeWidth={1}
-                  />
-                ))
+              ? points
+                  .slice(0, 1)
+                  .map((point, index) => (
+                    <line
+                      key={`line-${index}`}
+                      x1={CENTER}
+                      y1={CENTER}
+                      x2={point.x}
+                      y2={point.y}
+                      stroke="rgba(255,255,255,0.75)"
+                      strokeWidth={1}
+                    />
+                  ))
               : null}
             {visibleMarkers.map((marker, index) => {
               const point = points[index];

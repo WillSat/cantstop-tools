@@ -9,9 +9,12 @@ import { ResultPanel } from '../components/calculator/ResultPanel';
 import { CalculatorGuide } from '../components/calculator/CalculatorGuide';
 import { CopyIcon } from '../components/icons';
 import {
+  MAX_INPUT_LENGTH,
   calculate,
+  getCalculatorEngineStatus,
   looksLikeEquation,
   preloadCalculatorEngine,
+  type CalculatorEngineStatus,
   type CalculatorResult,
 } from '../lib/calculator';
 import { copyText } from '../lib/clipboard';
@@ -21,14 +24,15 @@ type Copy = readonly [english: string, chinese: string];
 
 /** Let the computing state paint before the engine work starts. */
 const RUN_DELAY_MS = 40;
-/** Warm the symbolic-engine chunk after the route has painted. */
-const ENGINE_WARMUP_DELAY_MS = 1200;
 
 export function CalculatorPage() {
   const toast = useToast();
   const [latex, setLatex] = useState('');
   const [result, setResult] = useState<CalculatorResult | null>(null);
   const [isRunning, setIsRunning] = useState(false);
+  const [engineStatus, setEngineStatus] = useState<CalculatorEngineStatus>(() =>
+    getCalculatorEngineStatus(),
+  );
   const [angleMode, setAngleMode] = useState<'rad' | 'deg'>('rad');
   const fieldRef = useRef<MathFieldHandle>(null);
   const sourceRef = useRef<HTMLTextAreaElement>(null);
@@ -65,25 +69,19 @@ export function CalculatorPage() {
     field.style.overflowY = field.scrollHeight > maxHeight ? 'auto' : 'hidden';
   }, [latex]);
 
-  // Warm the symbolic engine after first paint. The route shell (typeset
-  // editor, palette) must not wait on the Compute Engine chunk.
-  useEffect(() => {
-    let cancelled = false;
-    const warm = () => {
-      if (!cancelled) void preloadCalculatorEngine();
-    };
-    if (typeof window.requestIdleCallback === 'function') {
-      const handle = window.requestIdleCallback(warm, { timeout: 4000 });
-      return () => {
-        cancelled = true;
-        window.cancelIdleCallback(handle);
-      };
-    }
-    const handle = window.setTimeout(warm, ENGINE_WARMUP_DELAY_MS);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(handle);
-    };
+  /**
+   * Warm the symbolic engine on the first user intent (pointer, keyboard,
+   * focus, palette use or first evaluation). The route shell must not download
+   * the multi-megabyte engine chunk on entry; `calculate()` still loads it on
+   * demand if this warm-up has not finished yet.
+   */
+  const warmEngine = useCallback(() => {
+    const current = getCalculatorEngineStatus();
+    if (current === 'loading' || current === 'ready') return;
+    setEngineStatus('loading');
+    void preloadCalculatorEngine().then(() => {
+      if (mountedRef.current) setEngineStatus(getCalculatorEngineStatus());
+    });
   }, []);
 
   const cancelPendingRun = useCallback(() => {
@@ -102,42 +100,49 @@ export function CalculatorPage() {
     (next: string) => {
       latexRef.current = next;
       setLatex(next);
+      if (next.trim().length > 0) warmEngine();
       // Edits invalidate any in-flight evaluation: never show a result for
       // a formula that is no longer in the editor.
       cancelPendingRun();
       setResult(null);
     },
-    [cancelPendingRun],
+    [cancelPendingRun, warmEngine],
   );
 
-  const runWith = useCallback((value: string) => {
-    if (!value.trim()) {
-      fieldRef.current?.focus();
-      return;
-    }
-    if (runningRef.current) return;
-    const token = runTokenRef.current + 1;
-    runTokenRef.current = token;
-    runningRef.current = true;
-    setIsRunning(true);
-    setResult(null);
-    timerRef.current = window.setTimeout(() => {
-      timerRef.current = null;
-      void calculate(value, angleMode)
-        .then((outcome) => {
-          if (!mountedRef.current || runTokenRef.current !== token) return;
-          setResult(outcome);
-          runningRef.current = false;
-          setIsRunning(false);
-        })
-        .catch(() => {
-          if (!mountedRef.current || runTokenRef.current !== token) return;
-          setResult({ kind: 'error', code: 'internal' });
-          runningRef.current = false;
-          setIsRunning(false);
-        });
-    }, RUN_DELAY_MS);
-  }, [angleMode]);
+  const runWith = useCallback(
+    (value: string) => {
+      if (!value.trim()) {
+        fieldRef.current?.focus();
+        return;
+      }
+      if (runningRef.current) return;
+      warmEngine();
+      const token = runTokenRef.current + 1;
+      runTokenRef.current = token;
+      runningRef.current = true;
+      setIsRunning(true);
+      setResult(null);
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null;
+        void calculate(value, angleMode)
+          .then((outcome) => {
+            if (!mountedRef.current || runTokenRef.current !== token) return;
+            setResult(outcome);
+            runningRef.current = false;
+            setIsRunning(false);
+            setEngineStatus(getCalculatorEngineStatus());
+          })
+          .catch(() => {
+            if (!mountedRef.current || runTokenRef.current !== token) return;
+            setResult({ kind: 'error', code: 'internal' });
+            runningRef.current = false;
+            setIsRunning(false);
+            setEngineStatus(getCalculatorEngineStatus());
+          });
+      }, RUN_DELAY_MS);
+    },
+    [angleMode, warmEngine],
+  );
 
   const run = useCallback(() => runWith(latexRef.current), [runWith]);
 
@@ -149,9 +154,13 @@ export function CalculatorPage() {
     [handleChange],
   );
 
-  const insert = useCallback((snippet: string) => {
-    fieldRef.current?.insert(snippet);
-  }, []);
+  const insert = useCallback(
+    (snippet: string) => {
+      warmEngine();
+      fieldRef.current?.insert(snippet);
+    },
+    [warmEngine],
+  );
 
   const clear = useCallback(() => {
     latexRef.current = '';
@@ -172,40 +181,77 @@ export function CalculatorPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [run]);
 
-  const changeAngleMode = useCallback((mode: 'rad' | 'deg') => {
-    setAngleMode(mode);
-    cancelPendingRun();
-    setResult(null);
-  }, [cancelPendingRun]);
+  const changeAngleMode = useCallback(
+    (mode: 'rad' | 'deg') => {
+      setAngleMode(mode);
+      cancelPendingRun();
+      setResult(null);
+    },
+    [cancelPendingRun],
+  );
 
   const copy = useCallback(
     async (text: string, label: Copy) => {
       const ok = await copyText(text);
       const name = t(label[0], label[1]);
       toast.push(
-        ok ? t(`Copied: ${name}`, `已复制：${name}`) : t('Copy failed. Please select it manually.', '复制失败，请手动选择'),
+        ok
+          ? t(`Copied: ${name}`, `已复制：${name}`)
+          : t('Copy failed. Please select it manually.', '复制失败，请手动选择'),
         ok ? 'success' : 'error',
       );
     },
     [toast],
   );
 
+  const trimmedLength = latex.trim().length;
+  const tooLong = trimmedLength > MAX_INPUT_LENGTH;
   const mode = looksLikeEquation(latex) ? 'solve' : 'evaluate';
-  const canRun = latex.trim().length > 0;
+  const canRun = trimmedLength > 0 && !tooLong;
+  const runHelp = tooLong
+    ? t(
+        `Formula is too long (max ${MAX_INPUT_LENGTH.toLocaleString('en-US')} characters).`,
+        `公式过长（最多 ${MAX_INPUT_LENGTH.toLocaleString('en-US')} 个字符）。`,
+      )
+    : trimmedLength === 0
+      ? t('Type a formula above to enable Evaluate or Solve.', '在上方输入公式后即可计算或求解。')
+      : null;
 
   return (
     <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
       <ToolPageHeader title={t('Advanced Calculator', '高级计算')} />
 
-      <section className="mt-8 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
+      <section
+        className="mt-8 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel"
+        onPointerDownCapture={warmEngine}
+        onKeyDownCapture={warmEngine}
+        onFocusCapture={warmEngine}
+      >
         <div className="grid lg:grid-cols-[minmax(0,1.14fr)_minmax(0,0.86fr)]">
           <div className="flex min-w-0 flex-col">
             <div className="px-4 pb-4 pt-4 sm:px-5 sm:pb-5 sm:pt-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-[13px] font-medium text-ink">{t('Formula', '公式')}</h2>
+                {!isRunning && engineStatus !== 'idle' && engineStatus !== 'ready' ? (
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    className="inline-flex items-center gap-1.5 font-mono text-[10.5px] text-muted"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`size-1.5 rounded-full ${
+                        engineStatus === 'loading' ? 'bg-accent pulse-dot' : 'bg-danger'
+                      }`}
+                    />
+                    {engineStatus === 'loading'
+                      ? t('Preparing engine…', '引擎准备中…')
+                      : t('Engine failed to load', '引擎加载失败')}
+                  </span>
+                ) : null}
               </div>
 
-              <div className="relative mt-3 max-h-[220px] overflow-hidden rounded-xl border border-line bg-surface px-4 py-3 transition-colors focus-within:border-line-strong">
+              <div className="relative mt-3 max-h-[220px] overflow-hidden rounded-xl border border-line bg-surface px-4 py-3 transition-colors focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/15">
                 <MathFieldEditor
                   ref={fieldRef}
                   ariaLabel={t('Formula input', '公式输入')}
@@ -220,17 +266,17 @@ export function CalculatorPage() {
               </div>
 
               <div className="mt-3 rounded-xl border border-line bg-sunken/35 focus-within:border-line-strong">
-                <div className="flex items-center justify-between gap-2 px-3 pt-2.5">
+                <div className="flex items-center justify-between gap-2 px-3 pt-2">
                   <label htmlFor="latex-source" className="mono-label">
                     {t('LaTeX source', 'LaTeX 源码')}
                   </label>
                   <button
                     type="button"
                     onClick={() => void copy(latexRef.current, ['LaTeX source', 'LaTeX 源码'])}
-                    disabled={latex.trim().length === 0}
-                    className="inline-flex h-6 items-center gap-1 rounded-full border border-line px-2 text-[9px] text-muted transition-colors hover:border-line-strong hover:text-ink disabled:pointer-events-none disabled:opacity-40"
+                    disabled={trimmedLength === 0}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-[11px] text-muted transition-colors hover:border-line-strong hover:text-ink disabled:pointer-events-none disabled:opacity-40"
                   >
-                    <CopyIcon size={10} />
+                    <CopyIcon size={12} />
                     {t('Copy', '复制')}
                   </button>
                 </div>
@@ -244,8 +290,7 @@ export function CalculatorPage() {
                   autoCapitalize="off"
                   autoCorrect="off"
                   placeholder={String.raw`\frac{1}{2} + \sqrt{2}`}
-                  aria-label={t('Editable LaTeX source', '可编辑的 LaTeX 源码')}
-                  className="block w-full resize-none overflow-y-auto bg-transparent px-3 pb-2.5 pt-1 font-mono text-[10.5px] leading-relaxed text-muted caret-accent placeholder:text-faint focus:outline-none"
+                  className="block w-full resize-none overflow-y-auto bg-transparent px-3 pb-2.5 pt-1 font-mono text-[11.5px] leading-relaxed text-muted caret-accent placeholder:text-faint focus:outline-none"
                 />
               </div>
             </div>
@@ -266,12 +311,23 @@ export function CalculatorPage() {
                   loading={isRunning}
                   disabled={!canRun}
                   className="min-w-[136px]"
+                  aria-describedby={runHelp ? 'calc-run-help' : undefined}
                 >
                   {mode === 'solve' ? t('Solve equation', '求解方程') : t('Evaluate', '计算')}
                 </Button>
-                <Button variant="secondary" onClick={clear} disabled={latex.length === 0 && !result}>
+                <Button
+                  variant="secondary"
+                  onClick={clear}
+                  disabled={latex.length === 0 && !result}
+                >
                   {t('Clear', '清空')}
-                </Button>              </div>
+                </Button>
+              </div>
+              {runHelp ? (
+                <p id="calc-run-help" className="mt-2.5 text-[11px] leading-relaxed text-muted">
+                  {runHelp}
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -279,7 +335,8 @@ export function CalculatorPage() {
             className="border-t border-line lg:border-l lg:border-t-0"
             result={result}
             isRunning={isRunning}
-            hasInput={latex.trim().length > 0}
+            hasInput={trimmedLength > 0}
+            engineStatus={engineStatus}
             onCopy={(text, label) => void copy(text, label)}
           />
         </div>

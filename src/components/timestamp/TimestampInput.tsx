@@ -60,8 +60,10 @@ export function TimestampInput({
                 aria-pressed={active}
                 onClick={() => onModeChange(item.id)}
                 className={cn(
-                  'h-7 rounded-md px-2.5 text-[11px] transition-colors',
-                  active ? 'bg-surface font-medium text-ink shadow-sm' : 'text-muted hover:text-ink',
+                  'h-9 rounded-md px-3 text-[12px] transition-colors',
+                  active
+                    ? 'bg-surface font-medium text-ink shadow-sm'
+                    : 'text-muted hover:text-ink',
                 )}
               >
                 {t(item.label[0], item.label[1])}
@@ -76,6 +78,7 @@ export function TimestampInput({
         onChange={(event) => onValueChange(event.target.value)}
         aria-label={isTimestamp ? t('Unix timestamp', 'Unix 时间戳') : t('Date string', '日期文本')}
         aria-invalid={Boolean(error)}
+        aria-describedby={error ? 'timestamp-error' : undefined}
         inputMode={isTimestamp ? 'numeric' : 'text'}
         autoComplete="off"
         spellCheck={false}
@@ -87,26 +90,26 @@ export function TimestampInput({
         className="mt-5 h-12 w-full rounded-xl border border-line bg-surface px-3.5 font-mono text-[14px] tracking-[-0.01em] text-ink outline-none transition-colors placeholder:font-sans placeholder:text-faint focus:border-accent/60"
       />
 
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <span className="text-[10px] leading-relaxed text-faint">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <span className="text-[11px] leading-relaxed text-faint">
           {isTimestamp
             ? t('Unix seconds or milliseconds', 'Unix 秒或毫秒')
             : 'ISO 8601 / YYYY-MM-DD HH:mm:ss'}
         </span>
-        <div className="flex shrink-0 items-center gap-3 text-[10.5px]">
+        <div className="flex shrink-0 items-center gap-1 text-[11.5px]">
           <button
             type="button"
             onClick={onNow}
-            className="flex items-center gap-1 text-muted transition-colors hover:text-ink"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-muted transition-colors hover:bg-sunken hover:text-ink"
           >
-            <ClockIcon size={12} />
+            <ClockIcon size={13} />
             {t('Now', '当前')}
           </button>
           <button
             type="button"
             onClick={onClear}
             disabled={!value}
-            className="text-muted transition-colors hover:text-ink disabled:pointer-events-none disabled:opacity-40"
+            className="inline-flex h-9 items-center rounded-full px-2.5 text-muted transition-colors hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:opacity-40"
           >
             {t('Clear', '清空')}
           </button>
@@ -114,7 +117,11 @@ export function TimestampInput({
       </div>
 
       {error ? (
-        <p className="mt-3 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-danger">
+        <p
+          id="timestamp-error"
+          role="alert"
+          className="mt-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-danger"
+        >
           <AlertIcon size={12} className="mt-0.5 shrink-0" />
           {error}
         </p>
@@ -128,7 +135,7 @@ export function TimestampInput({
               key={example}
               type="button"
               onClick={() => onValueChange(example)}
-              className="rounded-full border border-line bg-surface px-2.5 py-1 font-mono text-[9.5px] tracking-[0.01em] text-muted transition-colors hover:border-line-strong hover:text-ink"
+              className="inline-flex h-9 items-center rounded-full border border-line bg-surface px-3 font-mono text-[11px] tracking-[0.01em] text-muted transition-colors hover:border-line-strong hover:text-ink"
             >
               {example}
             </button>
@@ -136,9 +143,9 @@ export function TimestampInput({
         </div>
       </div>
 
-      <div className="mt-8 flex items-center justify-between gap-3 border-t border-line pt-4 text-[10px] text-faint lg:mt-auto">
-        <span>{t('Local time zone', '本地时区')}</span>
-        <span className="font-mono">
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line pt-4 text-[10.5px] text-faint lg:mt-auto">
+        <span className="whitespace-nowrap">{t('Local time zone', '本地时区')}</span>
+        <span className="min-w-0 break-words text-right font-mono">
           {zone} · {offset}
         </span>
       </div>

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useSpectrogram } from '../hooks/useSpectrogram';
 import { useToast } from '../components/ui/Toast';
@@ -28,10 +28,7 @@ export function SpectrogramPage() {
   const saveScreenshot = async () => {
     const blob = await spectrogram.captureScreenshot();
     if (!blob) return;
-    const stamp = new Date()
-      .toISOString()
-      .replace(/[:.]/g, '-')
-      .slice(0, 19);
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     triggerDownload(blob, `spectrogram-${stamp}.png`);
     toast.push(t('Screenshot saved', '截图已保存'), 'success');
   };
@@ -40,7 +37,10 @@ export function SpectrogramPage() {
     <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
       <ToolPageHeader title={t('Live Spectrogram', '实时声谱图')} />
 
-      <div className="mt-8 rounded-[26px] border border-white/10 bg-[#08090b] p-2.5 text-white shadow-[0_30px_80px_-50px_rgba(0,0,0,0.65)] sm:p-4">
+      <div
+        className="mt-8 rounded-[26px] border border-white/10 bg-[#08090b] p-2.5 text-white shadow-[0_30px_80px_-50px_rgba(0,0,0,0.65)] sm:p-4"
+        style={{ '--focus-color': '#ffd166' } as CSSProperties}
+      >
         <SpectrogramToolbar
           micOn={status.source === 'mic'}
           settingsOpen={spectrogram.settingsOpen}
@@ -79,7 +79,7 @@ export function SpectrogramPage() {
           />
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-1.5 text-[9.5px] text-white/35">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-1.5 text-[10px] text-white/65">
           <div className="flex flex-wrap items-center gap-4 font-mono">
             <span className="flex items-center gap-1.5">
               <span className="h-px w-4 bg-[#ffd166]" />
@@ -109,7 +109,7 @@ export function SpectrogramPage() {
             <button
               type="button"
               onClick={spectrogram.clearError}
-              className="text-white/40 transition-colors hover:text-white"
+              className="inline-flex min-h-9 shrink-0 items-center px-2 text-white/75 transition-colors hover:text-white"
             >
               {t('Dismiss', '关闭')}
             </button>

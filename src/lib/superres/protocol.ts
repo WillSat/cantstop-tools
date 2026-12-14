@@ -3,11 +3,24 @@ import type { SuperResolutionModelId } from './models';
 
 export type SuperResolutionStage = 'initialize' | 'process' | 'encode';
 
+export type RuntimePhase = 'manifest' | 'assets' | 'verify' | 'import' | 'ready';
+
+export interface RuntimeProgress {
+  phase: RuntimePhase;
+  loaded: number;
+  total: number;
+}
+
 export type SuperResolutionWorkerRequest =
   | {
       id: number;
       kind: 'probe';
       file: File;
+      language: Language;
+    }
+  | {
+      id: number;
+      kind: 'prepare-runtime';
       language: Language;
     }
   | {
@@ -32,6 +45,18 @@ export type SuperResolutionWorkerResponse =
       width: number;
       height: number;
       thumbnail: string | null;
+    }
+  | {
+      id: number;
+      kind: 'runtime-progress';
+      phase: RuntimePhase;
+      loaded: number;
+      total: number;
+    }
+  | {
+      id: number;
+      kind: 'runtime-ready';
+      version: string;
     }
   | {
       id: number;

@@ -43,9 +43,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     if (targetPath !== currentPath) {
       // The router basename and static language signals are URL-derived, so a
       // preference change is a full navigation to the equivalent language URL.
-      window.location.assign(
-        `${targetPath}${window.location.search}${window.location.hash}`,
-      );
+      window.location.assign(`${targetPath}${window.location.search}${window.location.hash}`);
       return;
     }
 

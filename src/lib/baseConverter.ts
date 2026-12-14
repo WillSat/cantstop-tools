@@ -44,7 +44,10 @@ export function normalizeBaseInput(raw: string): string {
 export function parseBaseInput(
   raw: string,
   base: Base,
-): { kind: 'empty' } | { kind: 'valid'; value: bigint } | { kind: 'invalid'; error: BaseParseError } {
+):
+  | { kind: 'empty' }
+  | { kind: 'valid'; value: bigint }
+  | { kind: 'invalid'; error: BaseParseError } {
   const normalized = normalizeBaseInput(raw).trim();
   if (normalized.length === 0) return { kind: 'empty' };
 

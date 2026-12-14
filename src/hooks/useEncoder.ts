@@ -209,6 +209,19 @@ export function useEncoder() {
     runLabel = direction === 'encode' ? t('Encode', '编码') : t('Decode', '解码');
   }
 
+  // Visible explanation for the disabled run button, so the reason is never
+  // hidden in a tooltip on a control that cannot receive focus.
+  let runHint: string | null = null;
+  if (!isRunning && !canRun) {
+    if (operation === 'aes' && password.length === 0) {
+      runHint = t('Enter a password to continue.', '输入密码后继续。');
+    } else if (inputKind === 'image') {
+      runHint = t('Choose an image to run this operation.', '选择图片后可执行此操作。');
+    } else {
+      runHint = t('Type or paste text to run this operation.', '输入或粘贴文本后可执行此操作。');
+    }
+  }
+
   const decodeBytesToResult = useCallback(
     (bytes: Uint8Array, sourceLabel: string): EncoderResult => {
       const detected = detectImageBytes(bytes);
@@ -257,7 +270,7 @@ export function useEncoder() {
         if (operation === 'base64') {
           const mime = image.file.type.startsWith('image/')
             ? image.file.type
-            : detectImageBytes(bytes)?.mimeType ?? 'application/octet-stream';
+            : (detectImageBytes(bytes)?.mimeType ?? 'application/octet-stream');
           const dataUrl = bytesToDataUrl(bytes, mime);
           setResult({
             kind: 'text',
@@ -376,6 +389,7 @@ export function useEncoder() {
     isRunning,
     canRun,
     runLabel,
+    runHint,
     setInputKind,
     setText,
     setImage,

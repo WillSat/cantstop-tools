@@ -8,18 +8,51 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
-    name: Typecheck & build
+  verify:
+    name: Verify, test & build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run build
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Check i18n pairs
+        run: npm run check:i18n
+      - name: Check formatting
+        run: npm run format:check
+      - name: Check CSP and edge configuration
+        run: npm run check:csp
+      - name: Check sitemap registry sync
+        run: npm run check:sitemap
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm run test
+      - name: Build
+        run: npm run build
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests
+        # dist/ was built above; CI=true makes Playwright use bundled Chromium
+        # (see playwright.config.ts). Use `npx playwright test` here to avoid
+        # rebuilding through the `pretest:e2e` hook.
+        run: npx playwright test
+      - name: Worker edge end-to-end tests
+        # Runs e2e/worker.spec.ts against a temporary local `wrangler dev`
+        # instance (skipped by default; see e2e/worker.spec.ts).
+        run: RUN_WORKER_E2E=1 npx playwright test e2e/worker.spec.ts --reporter=list
       - name: Validate Worker configuration
         run: npx wrangler deploy --dry-run
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high

@@ -8,11 +8,7 @@ import { useRegexWorker } from '../hooks/useRegexWorker';
 import { useLanguage } from '../i18n/I18nProvider';
 import { copyText } from '../lib/clipboard';
 import { t } from '../lib/i18n';
-import {
-  REGEX_FLAGS,
-  regexFlagsString,
-  type RegexFlag,
-} from '../lib/regex';
+import { REGEX_FLAGS, regexFlagsString, type RegexFlag } from '../lib/regex';
 import {
   REGEX_SAMPLE_PATTERN,
   REGEX_SAMPLE_TEXT_EN,
@@ -91,9 +87,7 @@ export function RegexPage() {
                 <span className="shrink-0 font-mono text-[13px] text-faint">/</span>
                 <textarea
                   value={pattern}
-                  onChange={(event) =>
-                    setPattern(event.target.value.replace(/\r?\n/g, ''))
-                  }
+                  onChange={(event) => setPattern(event.target.value.replace(/\r?\n/g, ''))}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') event.preventDefault();
                   }}
@@ -101,6 +95,8 @@ export function RegexPage() {
                   wrap="off"
                   dir="ltr"
                   aria-label={t('Regular expression', '正则表达式')}
+                  aria-invalid={result.status === 'error' ? true : undefined}
+                  aria-describedby={result.status === 'error' ? 'regex-error' : undefined}
                   placeholder={t('Enter a regular expression', '输入正则表达式')}
                   spellCheck={false}
                   autoCapitalize="off"
@@ -113,9 +109,13 @@ export function RegexPage() {
                 </span>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 font-mono text-[8.5px] uppercase tracking-[0.12em] text-faint">
-                  Flags
+              <div
+                className="mt-3 flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label={t('Flags', '标志')}
+              >
+                <span className="mr-1 font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint">
+                  {t('Flags', '标志')}
                 </span>
                 {REGEX_FLAGS.map((item) => {
                   const active = flags.includes(item.flag);
@@ -128,7 +128,7 @@ export function RegexPage() {
                       aria-label={t(`${item.flag}: ${description}`, `${item.flag}：${description}`)}
                       title={description}
                       onClick={() => toggleFlag(item.flag)}
-                      className={`flex size-6 items-center justify-center rounded-md border font-mono text-[10px] transition-colors ${
+                      className={`flex size-9 items-center justify-center rounded-lg border font-mono text-[11.5px] transition-colors ${
                         active
                           ? 'border-accent/50 bg-accent-soft font-medium text-ink'
                           : 'border-line bg-surface text-faint hover:border-line-strong hover:text-ink'
@@ -140,7 +140,10 @@ export function RegexPage() {
                 })}
               </div>
 
-              <div className="mt-2 flex flex-wrap gap-x-2 gap-y-0.5 text-[8.5px] text-faint" aria-hidden="true">
+              <div
+                className="mt-2 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[10px] leading-relaxed text-muted"
+                aria-hidden="true"
+              >
                 {REGEX_FLAGS.map((item) => (
                   <span key={item.flag}>
                     {item.flag} {t(item.labelEn, item.label)}
@@ -153,7 +156,7 @@ export function RegexPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-[13px] font-medium text-ink">{t('Test text', '测试文本')}</h2>
-                  <p className="mt-1 text-[10px] text-faint">
+                  <p className="mt-1 text-[10.5px] text-faint">
                     {t('Edit or paste your own content', '可直接编辑或粘贴自己的内容')}
                   </p>
                 </div>
@@ -161,7 +164,7 @@ export function RegexPage() {
                   type="button"
                   onClick={() => setText(sampleText)}
                   disabled={text === sampleText}
-                  className="inline-flex h-8 items-center rounded-full border border-line px-3 text-[10.5px] text-muted transition-colors hover:border-line-strong hover:text-ink disabled:opacity-40"
+                  className="inline-flex h-9 items-center rounded-full border border-line px-3.5 text-[11.5px] text-muted transition-colors hover:border-line-strong hover:text-ink disabled:pointer-events-none disabled:opacity-40"
                 >
                   {t('Restore sample', '恢复示例')}
                 </button>
@@ -175,7 +178,7 @@ export function RegexPage() {
                 className="mt-3 min-h-[320px] w-full flex-1 resize-y rounded-xl border border-line bg-sunken/30 p-3 font-mono text-[11.5px] leading-[1.75] text-ink outline-none transition-colors placeholder:text-faint focus:border-accent/60"
               />
 
-              <div className="mt-2 flex items-center justify-between font-mono text-[9px] text-faint">
+              <div className="mt-2 flex items-center justify-between font-mono text-[10.5px] text-faint">
                 <span>
                   {text.length === 1
                     ? t('1 character', '1 字符')

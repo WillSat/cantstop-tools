@@ -128,7 +128,7 @@ export function CronCalculator() {
       <div className="p-4 sm:p-5">
         <label
           htmlFor="cron-expression"
-          className="font-mono text-[9px] uppercase tracking-[0.14em] text-faint"
+          className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint"
         >
           {t('Cron expression', 'Cron 表达式')}
         </label>
@@ -154,23 +154,23 @@ export function CronCalculator() {
           <p
             id="cron-error"
             role="alert"
-            className="mt-2 text-[11px] leading-relaxed text-danger"
+            className="mt-2 text-[11.5px] leading-relaxed text-danger"
           >
             {error}
           </p>
         ) : (
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-faint">
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-faint">
               {t('minute hour day month weekday', '分 时 日 月 周')}
             </span>
-            <span className="text-[9.5px] text-faint">
+            <span className="text-[10.5px] text-faint">
               {t(`Local time · ${timeZone}`, `本地时区 · ${timeZone}`)}
             </span>
           </div>
         )}
 
         <div className="mt-4">
-          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
+          <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint">
             {t('Examples', '示例')}
           </span>
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -182,7 +182,7 @@ export function CronCalculator() {
                   type="button"
                   onClick={() => setExpression(preset.expression)}
                   className={cn(
-                    'h-7 rounded-full border px-2.5 text-[10px] transition-colors',
+                    'h-9 rounded-full border px-3 text-[11px] transition-colors',
                     active
                       ? 'border-accent/50 bg-accent-soft font-medium text-ink'
                       : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',
@@ -209,33 +209,28 @@ export function CronCalculator() {
             <ol className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line">
               {runs.map((run, index) => (
                 <li key={run.getTime()} className="flex items-center gap-3 px-3 py-2.5">
-                  <span className="mono-label w-5 shrink-0 text-[9px]">
+                  <span className="mono-label w-6 shrink-0 text-[10px]">
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <time
                     dateTime={run.toISOString()}
-                    className="flex-1 font-mono text-[11.5px] tabular-nums text-ink"
+                    className="flex-1 font-mono text-[12px] tabular-nums text-ink"
                   >
                     {formatRun(run)}
                   </time>
-                  <span className="shrink-0 text-[9.5px] text-faint">
-                    {relativeDay(run, now)}
-                  </span>
+                  <span className="shrink-0 text-[10.5px] text-faint">{relativeDay(run, now)}</span>
                 </li>
               ))}
             </ol>
           ) : (
-            <p className="mt-3 rounded-xl border border-line bg-surface px-3 py-3 text-[11px] leading-relaxed text-muted">
+            <p className="mt-3 rounded-xl border border-line bg-surface px-3 py-3 text-[11.5px] leading-relaxed text-muted">
               {error
                 ? t('Fix the expression to see upcoming runs.', '修正表达式后即可查看执行时间。')
-                : t(
-                    'No matching run in the next 8 years.',
-                    '未来 8 年内没有匹配的执行时间。',
-                  )}
+                : t('No matching run in the next 8 years.', '未来 8 年内没有匹配的执行时间。')}
             </p>
           )}
 
-          <p className="mt-3 text-[10px] leading-relaxed text-faint">
+          <p className="mt-3 text-[10.5px] leading-relaxed text-faint">
             {t(
               'Calculated in your browser time zone. A server crontab may use a different zone.',
               '按浏览器本地时区计算；服务器上的 crontab 可能使用其他时区。',

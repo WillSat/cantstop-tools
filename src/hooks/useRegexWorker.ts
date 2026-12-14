@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  WORKER_TIMEOUT_MS,
-  type RegexState,
-  type RegexWorkerResponse,
-} from '../lib/regex';
+import { WORKER_TIMEOUT_MS, type RegexState, type RegexWorkerResponse } from '../lib/regex';
 
 const EMPTY_STATE: RegexState = {
   status: 'idle',

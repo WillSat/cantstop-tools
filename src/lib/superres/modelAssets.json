@@ -1,0 +1,51 @@
+{
+  "manifestVersion": 1,
+  "chunkBytes": 16777216,
+  "maxPartBytes": 26214400,
+  "models": [
+    {
+      "id": "photo",
+      "repo": "skillsafe-ai/realesrgan-x2plus",
+      "revision": "8166b63ed4baafea3c2867a01050c6af919527d7",
+      "file": "model_fp16.onnx",
+      "bytes": 33771615,
+      "sha256": "382dc047b478d71200ff76e9fdb920953106a8ac63380ca7370aba357c44cc5f",
+      "sourceUrl": "https://huggingface.co/skillsafe-ai/realesrgan-x2plus/resolve/8166b63ed4baafea3c2867a01050c6af919527d7/model_fp16.onnx",
+      "mirrorUrl": "https://hf-mirror.com/skillsafe-ai/realesrgan-x2plus/resolve/8166b63ed4baafea3c2867a01050c6af919527d7/model_fp16.onnx",
+      "parts": [
+        {
+          "path": "/ai/models/realesrgan-x2plus/8166b63ed4baafea3c2867a01050c6af919527d7/model_fp16.onnx.part-001",
+          "bytes": 16777216,
+          "sha256": "31e5aea825a8cc5a7aedaffeaf7edf5022f121c3c240a826d7296d75df1b0a2a"
+        },
+        {
+          "path": "/ai/models/realesrgan-x2plus/8166b63ed4baafea3c2867a01050c6af919527d7/model_fp16.onnx.part-002",
+          "bytes": 16777216,
+          "sha256": "ecd194d672455b2c12a21804091e15f230c2b1979b0298830cecbd6c0e3fffd0"
+        },
+        {
+          "path": "/ai/models/realesrgan-x2plus/8166b63ed4baafea3c2867a01050c6af919527d7/model_fp16.onnx.part-003",
+          "bytes": 217183,
+          "sha256": "f9ad2d8a95e217951d3379e971382eadb101c6304a4008b5c7eb0fe1cf28253d"
+        }
+      ]
+    },
+    {
+      "id": "anime",
+      "repo": "skillsafe-ai/realesrgan-x4plus-anime-6b",
+      "revision": "c001be50fae1c7a2bae8b2b4dec5e6fcbdbcca96",
+      "file": "model_fp16.onnx",
+      "bytes": 9031567,
+      "sha256": "1777c7dffecdf356c234e3387d456a196ed9b72f9f14ed96bc097b9798b7ddbf",
+      "sourceUrl": "https://huggingface.co/skillsafe-ai/realesrgan-x4plus-anime-6b/resolve/c001be50fae1c7a2bae8b2b4dec5e6fcbdbcca96/model_fp16.onnx",
+      "mirrorUrl": "https://hf-mirror.com/skillsafe-ai/realesrgan-x4plus-anime-6b/resolve/c001be50fae1c7a2bae8b2b4dec5e6fcbdbcca96/model_fp16.onnx",
+      "parts": [
+        {
+          "path": "/ai/models/realesrgan-x4plus-anime-6b/c001be50fae1c7a2bae8b2b4dec5e6fcbdbcca96/model_fp16.onnx",
+          "bytes": 9031567,
+          "sha256": "1777c7dffecdf356c234e3387d456a196ed9b72f9f14ed96bc097b9798b7ddbf"
+        }
+      ]
+    }
+  ]
+}

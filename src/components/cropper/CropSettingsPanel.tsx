@@ -1,11 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
-import {
-  RATIO_PRESETS,
-  cropStageLabel,
-  type RatioPresetId,
-} from '../../lib/crop/presets';
+import { RATIO_PRESETS, cropStageLabel, type RatioPresetId } from '../../lib/crop/presets';
 import type { CropMode, CropStage, Point } from '../../lib/crop/geometry';
 import { Button } from '../ui/Button';
 import { ProgressBar } from '../ui/ProgressBar';
@@ -125,10 +121,8 @@ function ModeTabs({
             disabled={disabled}
             onClick={() => onChange(mode.id)}
             className={cn(
-              'h-8 rounded-lg text-[11.5px] transition-colors duration-200',
-              active
-                ? 'bg-surface font-medium text-ink shadow-sm'
-                : 'text-muted hover:text-ink',
+              'min-h-9 rounded-lg px-2 py-1.5 text-[11.5px] transition-colors duration-200',
+              active ? 'bg-surface font-medium text-ink shadow-sm' : 'text-muted hover:text-ink',
               disabled && 'pointer-events-none opacity-50',
             )}
           >
@@ -166,7 +160,7 @@ function RatioControls({
               disabled={disabled}
               onClick={() => onPresetChange(item.id)}
               className={cn(
-                'h-8 rounded-lg border font-mono text-[11px] tracking-[0.02em] transition-colors duration-200',
+                'min-h-9 rounded-lg border px-2 py-1.5 font-mono text-[11px] tracking-[0.02em] transition-colors duration-200',
                 active
                   ? 'border-accent/50 bg-accent-soft text-ink'
                   : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',
@@ -221,8 +215,24 @@ export function CropSettingsPanel({
   onPixelSizeChange,
   onExport,
 }: CropSettingsPanelProps) {
+  const exportReasonId = useId();
   const exportDisabled =
-    isExporting || outputSize.width <= 0 || outputSize.height <= 0 || (mode === 'calibration' && !quadValid);
+    isExporting ||
+    outputSize.width <= 0 ||
+    outputSize.height <= 0 ||
+    (mode === 'calibration' && !quadValid);
+  const exportReason =
+    !isExporting && exportDisabled
+      ? mode === 'calibration' && !quadValid
+        ? t(
+            'Move the four corners into a convex quadrilateral to continue.',
+            '请调整四个角，使其形成凸四边形后再继续。',
+          )
+        : t(
+            'The output size is invalid. Adjust the crop area or pixel size.',
+            '输出尺寸无效，请调整裁剪区域或像素尺寸。',
+          )
+      : null;
   return (
     <div
       id="crop-settings"
@@ -282,7 +292,10 @@ export function CropSettingsPanel({
             />
             {!quadValid ? (
               <p className="text-[10px] text-danger">
-                {t('The four corners must form a convex quadrilateral.', '四角需要形成一个凸四边形。')}
+                {t(
+                  'The four corners must form a convex quadrilateral.',
+                  '四角需要形成一个凸四边形。',
+                )}
               </p>
             ) : null}
           </div>
@@ -302,6 +315,7 @@ export function CropSettingsPanel({
           className="w-full"
           loading={isExporting}
           disabled={exportDisabled}
+          aria-describedby={exportReason ? exportReasonId : undefined}
           onClick={onExport}
         >
           {isExporting ? t('Preparing', '正在准备') : t('Continue to export', '继续导出')}
@@ -314,6 +328,10 @@ export function CropSettingsPanel({
               {exportStage ? cropStageLabel(exportStage) : t('Preparing', '准备中')}
             </p>
           </div>
+        ) : exportReason ? (
+          <p id={exportReasonId} className="text-center text-[10px] leading-relaxed text-danger">
+            {exportReason}
+          </p>
         ) : (
           <p className="text-center text-[10px] leading-relaxed text-faint">
             {t(

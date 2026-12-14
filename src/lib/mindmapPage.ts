@@ -128,18 +128,15 @@ function normalizeHue(hue: number): number {
  * a tree-wide shared node; tree-wide nodes are further distinguished by
  * whether their parents come from different roots.
  */
-export function classifyMindMapSharedNodes(
-  nodes: MindMapNode[],
-): Map<string, MindMapSharedInfo> {
+export function classifyMindMapSharedNodes(nodes: MindMapNode[]): Map<string, MindMapSharedInfo> {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const result = new Map<string, MindMapSharedInfo>();
   for (const node of nodes) {
     const extras = node.extraParentIds ?? [];
     if (extras.length === 0) continue;
-    const parentIds: string[] = [
-      ...(node.parentId ? [node.parentId] : []),
-      ...extras,
-    ].filter((id) => byId.has(id));
+    const parentIds: string[] = [...(node.parentId ? [node.parentId] : []), ...extras].filter(
+      (id) => byId.has(id),
+    );
     if (parentIds.length < 2) continue;
     const parents = parentIds.map((id) => byId.get(id)!);
     // Follow every parent chain up to the root. A branch-shared node is one
@@ -150,8 +147,7 @@ export function classifyMindMapSharedNodes(
       return chain.length > 1 ? chain[1] : null;
     });
     const branch =
-      firstLevelIds.every((id): id is string => Boolean(id)) &&
-      new Set(firstLevelIds).size === 1;
+      firstLevelIds.every((id): id is string => Boolean(id)) && new Set(firstLevelIds).size === 1;
     const kind: MindMapSharedKind = branch ? 'branch' : 'tree';
     result.set(node.id, {
       id: node.id,
@@ -164,9 +160,7 @@ export function classifyMindMapSharedNodes(
   }
 
   const depthOf = (id: string): number => Math.max(0, primaryChain(byId, id).length - 1);
-  const ordered = [...result.values()].sort(
-    (a, b) => depthOf(a.id) - depthOf(b.id),
-  );
+  const ordered = [...result.values()].sort((a, b) => depthOf(a.id) - depthOf(b.id));
   const resolved = new Set<string>();
   const resolveTier = (info: MindMapSharedInfo, visiting: Set<string>): void => {
     if (resolved.has(info.id)) return;
@@ -201,8 +195,7 @@ export function classifyMindMapSharedNodes(
       const eligible = ancestorInfos
         .filter(
           (ancestor) =>
-            ancestor.kind === 'tree' &&
-            byId.get(ancestor.id)?.rootId === byId.get(info.id)?.rootId,
+            ancestor.kind === 'tree' && byId.get(ancestor.id)?.rootId === byId.get(info.id)?.rootId,
         )
         .sort((a, b) => depthOf(b.id) - depthOf(a.id));
       if (eligible[0]) info.secondaryOf = eligible[0].id;
@@ -214,10 +207,7 @@ export function classifyMindMapSharedNodes(
   return result;
 }
 
-function primaryChain(
-  byId: Map<string, MindMapNode>,
-  id: string | null | undefined,
-): string[] {
+function primaryChain(byId: Map<string, MindMapNode>, id: string | null | undefined): string[] {
   const chain: string[] = [];
   const seen = new Set<string>();
   let current = id ? byId.get(id) : undefined;
@@ -331,9 +321,10 @@ export function layoutMindMapPage(
   }
 
   const depthById = new Map<string, number>();
-  const depthQueue: Array<{ node: MindMapNode; depth: number }> = roots.map(
-    (node) => ({ node, depth: 0 }),
-  );
+  const depthQueue: Array<{ node: MindMapNode; depth: number }> = roots.map((node) => ({
+    node,
+    depth: 0,
+  }));
   for (let cursor = 0; cursor < depthQueue.length; cursor += 1) {
     const { node, depth } = depthQueue[cursor];
     if (depthById.has(node.id)) continue;
@@ -409,12 +400,7 @@ export function layoutMindMapPage(
     const cached = metricCache.get(node.id);
     if (cached) return cached;
     const depth = depthById.get(node.id) ?? (node.parentId === null ? 0 : 1);
-    const size = measureNodeMetrics(
-      node,
-      depth,
-      options.fontFamily,
-      node.id === options.editingId,
-    );
+    const size = measureNodeMetrics(node, depth, options.fontFamily, node.id === options.editingId);
     const metric: Metric = {
       width: measureNodeWidth(node, depth, options.fontFamily),
       height: size.height,
@@ -537,14 +523,7 @@ export function layoutMindMapPage(
     extrasById?: Map<string, Partial<PositionedNode>>,
   ): void => {
     for (const part of layout.parts) {
-      addPart(
-        part,
-        offsetX,
-        offsetY,
-        role,
-        tone,
-        extrasById?.get(part.id),
-      );
+      addPart(part, offsetX, offsetY, role, tone, extrasById?.get(part.id));
     }
   };
 
@@ -605,10 +584,7 @@ export function layoutMindMapPage(
     const pathMetrics = pathNodes.map((node) => metricOf(node));
     const widestHalf = Math.max(...pathMetrics.map((metric) => metric.width / 2));
     const pathColumnX =
-      focusPositioned.x -
-      focusPositioned.width / 2 -
-      PATH_COLUMN_GAP -
-      widestHalf;
+      focusPositioned.x - focusPositioned.width / 2 - PATH_COLUMN_GAP - widestHalf;
     let cursorY = focusPositioned.y;
     const pathPositions = new Map<string, PositionedNode>();
     for (let index = pathNodes.length - 1; index >= 0; index -= 1) {
@@ -618,7 +594,8 @@ export function layoutMindMapPage(
       const part: LocalPart = { id: node.id, x: 0, y: 0 };
       const item = addPart(part, pathColumnX, y, 'path', undefined);
       pathPositions.set(node.id, item);
-      cursorY -= metric.height / 2 + PATH_ROW_GAP + (index > 0 ? pathMetrics[index - 1].height / 2 : 0);
+      cursorY -=
+        metric.height / 2 + PATH_ROW_GAP + (index > 0 ? pathMetrics[index - 1].height / 2 : 0);
     }
     const ordered = ancestorIds.map((id) => pathPositions.get(id)!).filter(Boolean);
     for (let index = 0; index < ordered.length - 1; index += 1) {
@@ -656,8 +633,7 @@ export function layoutMindMapPage(
     .filter((node) => sharedInfos.has(node.id))
     .sort(
       (a, b) =>
-        sharedDepth(a) - sharedDepth(b) ||
-        (nodeOrder.get(a.id) ?? 0) - (nodeOrder.get(b.id) ?? 0),
+        sharedDepth(a) - sharedDepth(b) || (nodeOrder.get(a.id) ?? 0) - (nodeOrder.get(b.id) ?? 0),
     );
   const onRootPage = focus.id === root.id;
   const focusFirstLevelId = focusPath.length > 1 ? focusPath[1] : null;
@@ -670,7 +646,7 @@ export function layoutMindMapPage(
     const info = sharedInfos.get(node.id)!;
     if (info.secondaryOf || info.tertiaryOf) continue;
     const descendants = descendantsOfNode(children, node);
-    let render = false;
+    let render: boolean;
     if (info.kind === 'tree') {
       // Tree-wide same-root shared nodes belong to the root page only.
       render = onRootPage && node.rootId === root.id;
@@ -681,8 +657,7 @@ export function layoutMindMapPage(
       const branchPageMatches = onRootPage
         ? !large
         : info.firstLevelId !== null && info.firstLevelId === focusFirstLevelId;
-      render =
-        branchPageMatches && info.parentIds.some((id) => pageParts.has(id));
+      render = branchPageMatches && info.parentIds.some((id) => pageParts.has(id));
     }
     if (!render) continue;
     renderedSharedNodes.add(node.id);
@@ -785,9 +760,7 @@ export function layoutMindMapPage(
   const tertiarySpecs: SecondaryBlockSpec[] = [];
   const secondaryCandidates = [...sharedInfos.values()].filter(
     (entry) =>
-      entry.secondaryOf !== null &&
-      byId.has(entry.id) &&
-      byId.get(entry.id)?.rootId === root.id,
+      entry.secondaryOf !== null && byId.has(entry.id) && byId.get(entry.id)?.rootId === root.id,
   );
   const secondaryIds = new Set(secondaryCandidates.map((entry) => entry.id));
   const isNestedSecondary = (id: string): boolean => {
@@ -807,16 +780,13 @@ export function layoutMindMapPage(
       info: entry,
       layout: packSubtree(
         secondaryOwner,
-        (child) =>
-          !branchSubtreeIds.has(child.id) && !tertiarySubtreeIds.has(child.id),
+        (child) => !branchSubtreeIds.has(child.id) && !tertiarySubtreeIds.has(child.id),
       ),
     });
   }
   const tertiaryCandidates = [...sharedInfos.values()].filter(
     (entry) =>
-      entry.tertiaryOf !== null &&
-      byId.has(entry.id) &&
-      byId.get(entry.id)?.rootId === root.id,
+      entry.tertiaryOf !== null && byId.has(entry.id) && byId.get(entry.id)?.rootId === root.id,
   );
   const tertiaryIds = new Set(tertiaryCandidates.map((entry) => entry.id));
   const isNestedTertiary = (id: string): boolean => {
@@ -834,10 +804,7 @@ export function layoutMindMapPage(
     tertiarySpecs.push({
       owner: tertiaryOwner,
       info: entry,
-      layout: packSubtree(
-        tertiaryOwner,
-        (child) => !branchSubtreeIds.has(child.id),
-      ),
+      layout: packSubtree(tertiaryOwner, (child) => !branchSubtreeIds.has(child.id)),
     });
   }
   for (const node of treeRoots) {
@@ -849,10 +816,10 @@ export function layoutMindMapPage(
         !secondarySubtreeIds.has(child.id) &&
         !tertiarySubtreeIds.has(child.id),
     );
-    let minX = layout.minX;
-    let maxX = layout.maxX;
-    let minY = layout.minY;
-    let maxY = layout.maxY;
+    const minX = layout.minX;
+    const maxX = layout.maxX;
+    const minY = layout.minY;
+    const maxY = layout.maxY;
     blocks.push({
       owner: node,
       info,
@@ -880,9 +847,7 @@ export function layoutMindMapPage(
   });
 
   if (blocks.length > 0) {
-    const maxRootHalfWidth = Math.max(
-      ...blocks.map((block) => metricOf(block.owner).width / 2),
-    );
+    const maxRootHalfWidth = Math.max(...blocks.map((block) => metricOf(block.owner).width / 2));
     const axisX = mainBounds.maxX + SHARED_LANE_GAP + maxRootHalfWidth;
     let laneCursor = mainBounds.minY;
     for (const block of blocks) {
@@ -935,13 +900,7 @@ export function layoutMindMapPage(
           columnBottom === -Infinity
             ? mainBounds.minY - spec.layout.minY
             : columnBottom + SHARED_LANE_ROW_GAP - spec.layout.minY;
-        addLayout(
-          spec.layout,
-          secondaryAxisX,
-          offsetY,
-          'tree-shared',
-          'shared',
-        );
+        addLayout(spec.layout, secondaryAxisX, offsetY, 'tree-shared', 'shared');
         columnBottom = offsetY + spec.layout.maxY;
         secondaryOffsets.push({ spec, offsetY });
       }
@@ -984,8 +943,7 @@ export function layoutMindMapPage(
       const maxTertiaryHalfWidth = Math.max(
         ...tertiarySpecs.map((spec) => metricOf(spec.owner).width / 2),
       );
-      const tertiaryAxisX =
-        secondaryColumnRight + SHARED_LANE_GAP + maxTertiaryHalfWidth;
+      const tertiaryAxisX = secondaryColumnRight + SHARED_LANE_GAP + maxTertiaryHalfWidth;
       const orderedTertiary = [...tertiarySpecs].sort(
         (a, b) => (nodeOrder.get(a.owner.id) ?? 0) - (nodeOrder.get(b.owner.id) ?? 0),
       );
@@ -996,13 +954,7 @@ export function layoutMindMapPage(
           columnBottom === -Infinity
             ? mainBounds.minY - spec.layout.minY
             : columnBottom + SHARED_LANE_ROW_GAP - spec.layout.minY;
-        addLayout(
-          spec.layout,
-          tertiaryAxisX,
-          offsetY,
-          'tree-shared',
-          'shared',
-        );
+        addLayout(spec.layout, tertiaryAxisX, offsetY, 'tree-shared', 'shared');
         columnBottom = offsetY + spec.layout.maxY;
         tertiaryOffsets.push({ spec, offsetY });
       }
@@ -1095,10 +1047,7 @@ export function layoutMindMapPage(
   return {
     nodes: positioned,
     edges,
-    bounds:
-      positioned.length > 0
-        ? bounds
-        : { minX: -200, minY: -120, maxX: 200, maxY: 120 },
+    bounds: positioned.length > 0 ? bounds : { minX: -200, minY: -120, maxX: 200, maxY: 120 },
     rootId: root.id,
     focusId: focus.id,
     focusPath,

@@ -8,11 +8,12 @@ import {
   type Mode,
   type OutputFormat,
 } from '../../lib/formats';
-import type { ConversionSettings } from '../../hooks/useImageJobs';
+import type { ConversionSettings, ImageJob } from '../../hooks/useImageJobs';
 import { t } from '../../lib/i18n';
 import { cn, qualifyQuality } from '../../lib/utils';
 import { Button } from '../ui/Button';
 import { CheckIcon, ChevronDownIcon, InfoIcon, SlidersIcon } from '../icons';
+import { RunProgress } from './RunProgress';
 
 interface SettingsPanelProps {
   settings: ConversionSettings;
@@ -22,7 +23,10 @@ interface SettingsPanelProps {
   doneCount: number;
   hasJobs: boolean;
   runProgress: { total: number; done: number };
+  overallProgress: number;
+  activeJob?: ImageJob;
   onConvert: () => void;
+  onCancel: () => void;
   setFormat: (format: OutputFormat) => void;
   setMode: (mode: Mode) => void;
   setQuality: (quality: number) => void;
@@ -39,57 +43,68 @@ function FormatPicker({
   onChange: (format: OutputFormat) => void;
   disabled?: boolean;
 }) {
+  const noteId = useId();
   return (
-    <div className="grid grid-cols-3 gap-2">
-      {OUTPUT_FORMATS.map((format) => {
-        const active = format.id === value;
-        const hasBothModes = format.modes.includes('lossy') && format.modes.includes('lossless');
-        return (
-          <button
-            key={format.id}
-            type="button"
-            aria-pressed={active}
-            disabled={disabled}
-            onClick={() => onChange(format.id)}
-            className={cn(
-              'group relative flex flex-col items-start gap-1 rounded-xl border px-2.5 py-2.5 text-left transition-colors duration-200',
-              active
-                ? 'border-ink bg-ink text-paper'
-                : 'border-line bg-surface text-ink hover:border-line-strong hover:bg-sunken/50',
-              disabled && 'pointer-events-none opacity-60',
-            )}
-          >
-            <span className="flex w-full items-center justify-between">
-              <span className="font-mono text-[12.5px] tracking-[0.03em]">{format.name}</span>
-              {active ? (
-                <span className="flex size-3.5 items-center justify-center rounded-full bg-paper/20">
-                  <CheckIcon size={9} />
-                </span>
-              ) : null}
-            </span>
-            <span
+    <div>
+      <div className="grid grid-cols-3 gap-2">
+        {OUTPUT_FORMATS.map((format) => {
+          const active = format.id === value;
+          const hasBothModes = format.modes.includes('lossy') && format.modes.includes('lossless');
+          return (
+            <button
+              key={format.id}
+              type="button"
+              aria-pressed={active}
+              disabled={disabled}
+              onClick={() => onChange(format.id)}
               className={cn(
-                'font-mono text-[8px] leading-tight tracking-[0.05em]',
-                active ? 'text-paper/60' : 'text-faint',
+                'group relative flex flex-col items-start gap-1 rounded-xl border px-2.5 py-2.5 text-left transition-colors duration-200',
+                active
+                  ? 'border-ink bg-ink text-paper'
+                  : 'border-line bg-surface text-ink hover:border-line-strong hover:bg-sunken/50',
+                disabled && 'pointer-events-none opacity-60',
               )}
             >
-              {hasBothModes ? 'LOSSY+LOSSLESS' : format.modes.includes('lossless') ? 'LOSSLESS' : 'LOSSY'}
-            </span>
-          </button>
-        );
-      })}
-      <div
-        className="relative flex cursor-not-allowed flex-col items-start gap-1 rounded-xl border border-dashed border-line px-2.5 py-2.5 text-left opacity-60"
-        title={t(
-          'The browser lacks an HEVC encoder, so HEIF is read-only. Export AVIF instead.',
-          '浏览器缺少 HEVC 编码器，HEIF 仅支持读取。可导出 AVIF 作为替代。',
-        )}
-      >
-        <span className="font-mono text-[12.5px] tracking-[0.03em] text-faint">HEIF</span>
-        <span className="font-mono text-[8px] leading-tight tracking-[0.05em] text-faint">
-          {t('Read only', '仅支持读取')}
-        </span>
+              <span className="flex w-full items-center justify-between">
+                <span className="font-mono text-[12.5px] tracking-[0.03em]">{format.name}</span>
+                {active ? (
+                  <span className="flex size-3.5 items-center justify-center rounded-full bg-paper/20">
+                    <CheckIcon size={9} />
+                  </span>
+                ) : null}
+              </span>
+              <span
+                className={cn(
+                  'font-mono text-[8px] leading-tight tracking-[0.05em]',
+                  active ? 'text-paper/60' : 'text-faint',
+                )}
+              >
+                {hasBothModes
+                  ? 'LOSSY+LOSSLESS'
+                  : format.modes.includes('lossless')
+                    ? 'LOSSLESS'
+                    : 'LOSSY'}
+              </span>
+            </button>
+          );
+        })}
+        <div
+          aria-disabled="true"
+          aria-describedby={noteId}
+          className="relative flex cursor-not-allowed flex-col items-start gap-1 rounded-xl border border-dashed border-line px-2.5 py-2.5 text-left opacity-60"
+        >
+          <span className="font-mono text-[12.5px] tracking-[0.03em] text-faint">HEIF</span>
+          <span className="font-mono text-[8px] leading-tight tracking-[0.05em] text-faint">
+            {t('Read only', '仅支持读取')}
+          </span>
+        </div>
       </div>
+      <p id={noteId} className="mt-2 text-[10px] leading-relaxed text-faint">
+        {t(
+          'HEIF is read-only here because the browser has no HEVC encoder. Export AVIF instead.',
+          '浏览器缺少 HEVC 编码器，HEIF 仅支持读取；可导出 AVIF 作为替代。',
+        )}
+      </p>
     </div>
   );
 }
@@ -105,48 +120,62 @@ function ModePicker({
   onChange: (mode: Mode) => void;
   disabled?: boolean;
 }) {
+  const noteId = useId();
+  const disabledReasons = (Object.keys(MODE_META) as Mode[])
+    .map((mode) => ({ mode, reason: modeDisabledReason(format, mode) }))
+    .filter((item) => item.reason !== null);
+
   return (
-    <div className="grid grid-cols-2 gap-2">
-      {(Object.keys(MODE_META) as Mode[]).map((mode) => {
-        const meta = MODE_META[mode];
-        const active = value === mode;
-        const reason = modeDisabledReason(format, mode);
-        return (
-          <button
-            key={mode}
-            type="button"
-            aria-pressed={active}
-            disabled={Boolean(reason) || disabled}
-            title={reason ?? undefined}
-            onClick={() => onChange(mode)}
-            className={cn(
-              'relative flex flex-col gap-0.5 rounded-xl border px-3 py-2.5 text-left transition-colors duration-200',
-              active
-                ? 'border-accent/60 bg-accent-soft/70'
-                : 'border-line bg-surface hover:border-line-strong hover:bg-sunken/40',
-              reason && 'opacity-45',
-              disabled && 'pointer-events-none opacity-50',
-            )}
-          >
-            <span className="flex items-center justify-between">
-              <span className="flex items-baseline gap-1.5">
-                <span className="text-[12.5px] font-medium text-ink">
-                  {t(meta.label[0], meta.label[1])}
+    <div>
+      <div className="grid grid-cols-2 gap-2">
+        {(Object.keys(MODE_META) as Mode[]).map((mode) => {
+          const meta = MODE_META[mode];
+          const active = value === mode;
+          const reason = modeDisabledReason(format, mode);
+          return (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={active}
+              disabled={Boolean(reason) || disabled}
+              aria-describedby={reason ? noteId : undefined}
+              onClick={() => onChange(mode)}
+              className={cn(
+                'relative flex flex-col gap-0.5 rounded-xl border px-3 py-2.5 text-left transition-colors duration-200',
+                active
+                  ? 'border-accent/60 bg-accent-soft/70'
+                  : 'border-line bg-surface hover:border-line-strong hover:bg-sunken/40',
+                reason && 'opacity-45',
+                disabled && 'pointer-events-none opacity-50',
+              )}
+            >
+              <span className="flex items-center justify-between">
+                <span className="flex items-baseline gap-1.5">
+                  <span className="text-[12.5px] font-medium text-ink">
+                    {t(meta.label[0], meta.label[1])}
+                  </span>
+                  <span className="font-mono text-[8px] tracking-[0.08em] text-faint">
+                    {meta.en}
+                  </span>
                 </span>
-                <span className="font-mono text-[8px] tracking-[0.08em] text-faint">{meta.en}</span>
+                {active ? (
+                  <span className="flex size-3.5 items-center justify-center rounded-full bg-accent text-accent-contrast">
+                    <CheckIcon size={9} />
+                  </span>
+                ) : null}
               </span>
-              {active ? (
-                <span className="flex size-3.5 items-center justify-center rounded-full bg-accent text-accent-contrast">
-                  <CheckIcon size={9} />
-                </span>
-              ) : null}
-            </span>
-            <span className="text-[10.5px] leading-snug text-muted">
-              {t(meta.description[0], meta.description[1])}
-            </span>
-          </button>
-        );
-      })}
+              <span className="text-[10.5px] leading-snug text-muted">
+                {t(meta.description[0], meta.description[1])}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {disabledReasons.length > 0 ? (
+        <p id={noteId} className="mt-2 text-[10.5px] leading-relaxed text-faint">
+          {disabledReasons.map((item) => item.reason).join(' ')}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -218,19 +247,24 @@ function AdvancedOptions({
 
   return (
     <details className="group border-t border-line pt-4">
-      <summary className="flex cursor-pointer select-none list-none items-center justify-between text-[11.5px] text-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-9 cursor-pointer select-none list-none items-center justify-between py-1.5 text-[11.5px] text-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-2">
           <SlidersIcon size={13} />
           {t('Advanced options', '高级选项')}
         </span>
-        <ChevronDownIcon size={14} className="transition-transform duration-300 group-open:rotate-180" />
+        <ChevronDownIcon
+          size={14}
+          className="transition-transform duration-300 group-open:rotate-180"
+        />
       </summary>
 
       <div className="mt-4 space-y-4">
         <label
           className={cn(
             'flex items-start gap-3 rounded-xl border border-line bg-surface px-3 py-3 transition-colors',
-            metadataSupported ? 'cursor-pointer hover:border-line-strong' : 'cursor-not-allowed opacity-60',
+            metadataSupported
+              ? 'cursor-pointer hover:border-line-strong'
+              : 'cursor-not-allowed opacity-60',
           )}
         >
           <input
@@ -273,19 +307,27 @@ function AdvancedOptions({
                   aria-pressed={background.toLowerCase() === swatch.value}
                   onClick={() => setBackground(swatch.value)}
                   className={cn(
-                    'size-7 rounded-full border transition-transform duration-200',
-                    background.toLowerCase() === swatch.value
-                      ? 'scale-105 border-ink ring-1 ring-ink ring-offset-2 ring-offset-surface'
-                      : 'border-line-strong hover:scale-105',
+                    'flex size-9 shrink-0 items-center justify-center rounded-full transition-transform duration-200',
                     disabled && 'pointer-events-none opacity-50',
                   )}
-                  style={{ backgroundColor: swatch.value }}
-                />
+                >
+                  <span
+                    className={cn(
+                      'block size-6 rounded-full border transition-transform duration-200',
+                      background.toLowerCase() === swatch.value
+                        ? 'scale-105 border-ink ring-1 ring-ink ring-offset-2 ring-offset-surface'
+                        : 'border-line-strong hover:scale-105',
+                    )}
+                    style={{ backgroundColor: swatch.value }}
+                  />
+                </button>
               ))}
             </div>
           </div>
         ) : (
-          <p className="text-[10.5px] text-muted">{t('Alpha channel is preserved.', '透明通道会被保留。')}</p>
+          <p className="text-[10.5px] text-muted">
+            {t('Alpha channel is preserved.', '透明通道会被保留。')}
+          </p>
         )}
 
         <p className="flex items-start gap-2 rounded-xl bg-sunken/70 px-3 py-2.5 text-[10.5px] leading-relaxed text-muted">
@@ -318,7 +360,10 @@ export function SettingsPanel({
   doneCount,
   hasJobs,
   runProgress,
+  overallProgress,
+  activeJob,
   onConvert,
+  onCancel,
   setFormat,
   setMode,
   setQuality,
@@ -388,17 +433,28 @@ export function SettingsPanel({
       {!allDone ? (
         <div className="border-t border-line px-5 py-4">
           {hasJobs ? (
-            <Button
-              size="lg"
-              className="w-full"
-              loading={isConverting}
-              disabled={isConverting || needsConvertCount === 0}
-              onClick={onConvert}
-              title={t('Shortcut: ⌘ / Ctrl + Enter', '快捷键：⌘ / Ctrl + Enter')}
-              aria-keyshortcuts="Meta+Enter Control+Enter"
-            >
-              {buttonLabel}
-            </Button>
+            <>
+              <Button
+                size="lg"
+                className="w-full"
+                loading={isConverting}
+                disabled={isConverting || needsConvertCount === 0}
+                onClick={onConvert}
+                title={t('Shortcut: ⌘ / Ctrl + Enter', '快捷键：⌘ / Ctrl + Enter')}
+                aria-keyshortcuts="Meta+Enter Control+Enter"
+              >
+                {buttonLabel}
+              </Button>
+              <RunProgress
+                layout="inline"
+                className="mt-3 lg:hidden"
+                isConverting={isConverting}
+                runProgress={runProgress}
+                overallProgress={overallProgress}
+                activeJob={activeJob}
+                onCancel={onCancel}
+              />
+            </>
           ) : (
             <p className="py-1 text-center text-[10.5px] text-faint">
               {t('Add images to start', '选择图片后开始')}

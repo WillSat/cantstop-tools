@@ -2,8 +2,9 @@
   // https://developers.cloudflare.com/workers/wrangler/configuration/
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "cantstop-tools",
-  // Worker wrapper: serves the static build and adds canonical / noindex
-  // headers based on the request hostname.
+  // Worker wrapper: applies host-scoped canonical / robots / route meta and the
+  // security headers (CSP, HSTS, ...) to HTML, and serves host-scoped
+  // robots.txt / sitemap.xml. See src/worker.ts and src/lib/security.ts.
   "main": "./src/worker.ts",
   // Serves the Vite build output as static assets.
   "compatibility_date": "2026-11-29",
@@ -16,11 +17,22 @@
     "html_handling": "none",
     // Client-side routing: unknown paths receive index.html with a 200 response.
     // Do not add a `/* /index.html 200` rule to `_redirects` — Workers static
-    // assets rejects it as an infinite loop (error 100324). Cloudflare Pages
-    // users can generate that file with `npm run build:pages`.
+    // assets rejects it as an infinite loop (error 100324). Pages deployment
+    // was removed; this project deploys to Workers only.
     "not_found_handling": "single-page-application",
-    // Let the Worker wrap every response (including index.html) so the
-    // canonical / X-Robots-Tag headers apply to all HTML, not just SPA fallbacks.
-    "run_worker_first": true
+    // Route only what needs the Worker through it; let content-hashed build
+    // assets and AI runtime/model files be served asset-first (each is
+    // immutable and cached for a year via public/_headers):
+    //   - /assets/*: Vite hashed JS/CSS/fonts/images
+    //   - /ai/*: self-hosted ONNX Runtime 1.31.1 chunks + revisioned Real-ESRGAN
+    //     model chunks, fetched by the super-resolution worker. Serving these
+    //     asset-first avoids running Worker code for multi-megabyte downloads
+    //     and keeps them out of the Worker's HTML transform path. Only
+    //     /ai/models/manifest.json revalidates (see public/_headers).
+    // Everything else (HTML shell, robots.txt, sitemap.xml, /scripts/*, sw.js,
+    // icons, verification files) goes through the Worker so host-scoped SEO
+    // and security headers apply to every response. Negative rules are
+    // evaluated against the same URL patterns as `_redirects`.
+    "run_worker_first": ["/*", "!/assets/*", "!/ai/*"]
   }
 }

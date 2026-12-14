@@ -56,7 +56,10 @@ export function ChmodResult({ mode, className, onCopy }: ChmodResultProps) {
                 {octal}
               </p>
             </div>
-            <IconButton label={t('Copy octal mode', '复制八进制模式')} onClick={() => onCopy(octalLabel, octal)}>
+            <IconButton
+              label={t('Copy octal mode', '复制八进制模式')}
+              onClick={() => onCopy(octalLabel, octal)}
+            >
               <CopyIcon size={14} />
             </IconButton>
           </div>
@@ -69,10 +72,7 @@ export function ChmodResult({ mode, className, onCopy }: ChmodResultProps) {
                 {[1, 4, 7].map((start) => (
                   <span key={start} className="inline-flex">
                     {characters.slice(start, start + 3).map((item, index) => (
-                      <span
-                        key={index}
-                        className={item.special ? 'text-accent' : 'text-ink'}
-                      >
+                      <span key={index} className={item.special ? 'text-accent' : 'text-ink'}>
                         {item.char}
                       </span>
                     ))}
@@ -93,7 +93,7 @@ export function ChmodResult({ mode, className, onCopy }: ChmodResultProps) {
               {specials.map((special) => (
                 <span
                   key={special.label}
-                  className="rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 font-mono text-[8.5px] tracking-[0.06em] text-ink"
+                  className="rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 font-mono text-[10px] tracking-[0.06em] text-ink"
                 >
                   {special.label}
                 </span>
@@ -103,7 +103,7 @@ export function ChmodResult({ mode, className, onCopy }: ChmodResultProps) {
         </div>
 
         {worldWritable ? (
-          <p className="mt-3 flex items-start gap-1.5 rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-[10px] leading-relaxed text-warn">
+          <p className="mt-3 flex items-start gap-1.5 rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-[11px] leading-relaxed text-warn">
             <AlertIcon size={12} className="mt-0.5 shrink-0" />
             {t(
               'World-writable: any user can modify this file or directory.',
@@ -129,11 +129,8 @@ export function ChmodResult({ mode, className, onCopy }: ChmodResultProps) {
           </div>
         </div>
 
-        <p className="mt-3 text-[9.5px] leading-relaxed text-faint">
-          {t(
-            'The leading dash marks a regular file.',
-            '开头的短横线表示普通文件。',
-          )}
+        <p className="mt-3 text-[10.5px] leading-relaxed text-faint">
+          {t('The leading dash marks a regular file.', '开头的短横线表示普通文件。')}
         </p>
       </div>
     </section>

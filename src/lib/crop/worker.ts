@@ -59,7 +59,9 @@ async function createPreview(file: File): Promise<PreviewData> {
     context.imageSmoothingQuality = 'high';
     context.drawImage(bitmap, 0, 0, previewWidth, previewHeight);
     return {
-      buffer: await (await canvas.convertToBlob({ type: 'image/webp', quality: 0.86 })).arrayBuffer(),
+      buffer: await (
+        await canvas.convertToBlob({ type: 'image/webp', quality: 0.86 })
+      ).arrayBuffer(),
       mimeType: 'image/webp',
       width: image.width,
       height: image.height,
@@ -83,17 +85,7 @@ async function renderCrop(image: ImageData, request: ExportRequest): Promise<Ima
     const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) throw new Error('Canvas 2D unavailable');
     context.imageSmoothingQuality = 'high';
-    context.drawImage(
-      bitmap,
-      crop.x,
-      crop.y,
-      crop.width,
-      crop.height,
-      0,
-      0,
-      width,
-      height,
-    );
+    context.drawImage(bitmap, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height);
     return context.getImageData(0, 0, width, height);
   } finally {
     bitmap.close();
@@ -115,7 +107,9 @@ async function handlePreview(
   );
 }
 
-async function handleExport(request: Extract<CropWorkerRequest, { kind: 'export' }>): Promise<void> {
+async function handleExport(
+  request: Extract<CropWorkerRequest, { kind: 'export' }>,
+): Promise<void> {
   const stage = (value: 'decode' | 'process' | 'encode') =>
     scope.postMessage({ id: request.id, kind: 'stage', stage: value });
 

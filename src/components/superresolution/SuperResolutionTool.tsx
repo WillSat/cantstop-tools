@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowPaste } from '../../hooks/useSiteMeta';
 import { t } from '../../lib/i18n';
 import {
-  MAX_OUTPUT_MEGAPIXELS,
+  MAX_OUTPUT_PIXELS,
   MAX_OUTPUT_SIDE,
   ONNX_RUNTIME_WEB_URL,
   REAL_ESRGAN_URL,
@@ -11,20 +11,26 @@ import {
   outputLimitReason,
   outputSize,
   type OutputLimitReason,
-  type SuperResolutionModel,
   type SuperResolutionModelId,
 } from '../../lib/superres/models';
 import { isModelCached, loadModelBuffer } from '../../lib/superres/modelStore';
+import { SuperResolutionCancelledError, SuperResolutionClient } from '../../lib/superres/client';
+import { subscribeToAiCacheCleared } from '../../lib/superres/events';
 import {
-  SuperResolutionCancelledError,
-  SuperResolutionClient,
-} from '../../lib/superres/client';
-import { baseName, cn, formatBytes, formatDimensions, triggerDownload } from '../../lib/utils';
+  baseName,
+  cn,
+  formatBytes,
+  formatDimensions,
+  formatNumber,
+  triggerDownload,
+} from '../../lib/utils';
 import { FileDropzone } from '../common/FileDropzone';
-import { AlertIcon, DownloadIcon, ImageIcon, SpinnerIcon } from '../icons';
+import { AlertIcon, CloseIcon, DownloadIcon, ImageIcon, SpinnerIcon } from '../icons';
 import { Button } from '../ui/Button';
-import { ProgressBar } from '../ui/ProgressBar';
 import { useToast } from '../ui/Toast';
+import { ModelPicker } from './ModelPicker';
+import { ProgressPanel } from './ProgressPanel';
+import type { WorkProgress } from './progress';
 
 type Phase = 'idle' | 'probing' | 'ready' | 'working' | 'done';
 type GpuState = 'checking' | 'ready' | 'unsupported';
@@ -45,53 +51,6 @@ interface ResultImage {
   scale: number;
 }
 
-interface WorkProgress {
-  stage: 'model' | 'initialize' | 'process' | 'encode';
-  loaded?: number;
-  total?: number;
-  cached?: boolean;
-  done?: number;
-  tiles?: number;
-}
-
-function progressPercent(progress: WorkProgress): number | null {
-  if (progress.stage === 'model' && progress.total) {
-    return Math.min(100, ((progress.loaded ?? 0) / progress.total) * 100);
-  }
-  if (progress.stage === 'process' && progress.tiles) {
-    return Math.min(100, ((progress.done ?? 0) / progress.tiles) * 100);
-  }
-  return null;
-}
-
-function stageLabel(progress: WorkProgress): string {
-  if (progress.stage === 'model') {
-    return progress.cached
-      ? t('Reading cached model', '读取缓存模型')
-      : t('Downloading model', '下载模型');
-  }
-  if (progress.stage === 'initialize') return t('Starting inference', '初始化推理');
-  if (progress.stage === 'process') return t('Upscaling tiles', '逐块放大');
-  return t('Encoding PNG', '编码 PNG');
-}
-
-function stageDetail(progress: WorkProgress): string {
-  if (progress.stage === 'model') {
-    if (progress.cached) return t('Loaded from browser cache', '已从浏览器缓存读取');
-    return `${formatBytes(progress.loaded ?? 0)} / ${formatBytes(progress.total ?? 0)}`;
-  }
-  if (progress.stage === 'initialize') {
-    return t('WebGPU · first run can take a moment', 'WebGPU · 首次初始化稍慢');
-  }
-  if (progress.stage === 'process') {
-    return t(
-      `${progress.done ?? 0} / ${progress.tiles ?? 0} tiles`,
-      `${progress.done ?? 0} / ${progress.tiles ?? 0} 块`,
-    );
-  }
-  return t('Generating a lossless PNG', '正在生成无损 PNG');
-}
-
 function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
   return t('Processing failed. Please try again.', '处理失败，请重试。');
@@ -106,66 +65,42 @@ function limitMessage(reason: OutputLimitReason): string | null {
   }
   if (reason === 'pixels') {
     return t(
-      `The result cannot exceed ${MAX_OUTPUT_MEGAPIXELS} MP. Crop the image first.`,
-      `结果不能超过 ${MAX_OUTPUT_MEGAPIXELS * 100} 万像素，请先裁剪图片。`,
+      `The result cannot exceed ${formatNumber(MAX_OUTPUT_PIXELS)} pixels (about 16.8 MP). Crop the image first.`,
+      `结果不能超过 ${formatNumber(MAX_OUTPUT_PIXELS)} 像素（约 16.8 MP），请先裁剪图片。`,
     );
   }
   return null;
 }
 
-function ModelOption({
-  model,
-  selected,
-  disabled,
-  onSelect,
-}: {
-  model: SuperResolutionModel;
-  selected: boolean;
-  disabled: boolean;
-  onSelect: () => void;
-}) {
+function ErrorBanner({ message }: { message: string }) {
   return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      disabled={disabled}
-      onClick={onSelect}
-      className={cn(
-        'flex flex-col rounded-xl border px-3 py-2.5 text-left transition-colors duration-200',
-        selected
-          ? 'border-ink bg-ink text-paper'
-          : 'border-line bg-surface text-ink hover:border-line-strong hover:bg-sunken/40',
-        disabled && 'pointer-events-none opacity-60',
-      )}
+    <p
+      className="flex items-start gap-2 rounded-xl border border-danger/20 bg-danger/5 px-3.5 py-3 text-[11px] leading-relaxed text-danger"
+      role="alert"
     >
-      <span className="flex items-baseline justify-between gap-2">
-        <span className="text-[12px] font-medium">{t(...model.label)}</span>
-        <span
-          className={cn(
-            'font-mono text-[8px]',
-            selected ? 'text-paper/55' : 'text-faint',
-          )}
-        >
-          FP16
-        </span>
-      </span>
-      <span
-        className={cn(
-          'mt-1 text-[9.5px] leading-snug',
-          selected ? 'text-paper/60' : 'text-faint',
-        )}
+      <AlertIcon size={13} className="mt-px shrink-0" />
+      {message}
+    </p>
+  );
+}
+
+function NoticeBanner({ message, onDismiss }: { message: string; onDismiss: () => void }) {
+  return (
+    <div
+      className="flex items-start gap-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[11px] leading-relaxed text-muted"
+      role="status"
+    >
+      <AlertIcon size={13} className="mt-0.5 shrink-0 text-warn" />
+      <p className="min-w-0 flex-1">{message}</p>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label={t('Dismiss', '关闭')}
+        className="-m-1.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:bg-sunken hover:text-ink"
       >
-        {t(...model.detail)}
-      </span>
-      <span
-        className={cn(
-          'mt-1 font-mono text-[8.5px]',
-          selected ? 'text-paper/55' : 'text-faint',
-        )}
-      >
-        {formatBytes(model.bytes)}
-      </span>
-    </button>
+        <CloseIcon size={13} />
+      </button>
+    </div>
   );
 }
 
@@ -179,13 +114,19 @@ export function SuperResolutionTool() {
   const [view, setView] = useState<PreviewView>('result');
   const [progress, setProgress] = useState<WorkProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [cached, setCached] = useState<Partial<Record<SuperResolutionModelId, boolean>>>({});
+  const [cacheEpoch, setCacheEpoch] = useState(0);
 
   const clientRef = useRef<SuperResolutionClient | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const resultUrlRef = useRef<string | null>(null);
   const probeSeqRef = useRef(0);
   const runSeqRef = useRef(0);
+  const sourceRef = useRef<SourceImage | null>(null);
+  const hasResultRef = useRef(false);
+  const resultElementRef = useRef<HTMLDivElement | null>(null);
+  const revealResultRef = useRef(false);
 
   const getClient = useCallback(() => {
     if (!clientRef.current) clientRef.current = new SuperResolutionClient();
@@ -197,6 +138,7 @@ export function SuperResolutionTool() {
       URL.revokeObjectURL(resultUrlRef.current);
       resultUrlRef.current = null;
     }
+    hasResultRef.current = false;
     setResult(null);
     setView('source');
   }, []);
@@ -219,8 +161,10 @@ export function SuperResolutionTool() {
     void checkGpu();
   }, [checkGpu]);
 
+  // Verify cached models on mount and whenever the PWA clears Cache Storage.
   useEffect(() => {
     let active = true;
+    setCached({});
     void Promise.all(
       SUPER_RESOLUTION_MODEL_LIST.map(async (model) => {
         return [model.id, await isModelCached(model)] as const;
@@ -232,6 +176,27 @@ export function SuperResolutionTool() {
     return () => {
       active = false;
     };
+  }, [cacheEpoch]);
+
+  // Clearing browser caches invalidates cached-model state and the warm client
+  // (which keeps the verified model/runtime in worker memory).
+  useEffect(() => {
+    return subscribeToAiCacheCleared(() => {
+      runSeqRef.current += 1;
+      probeSeqRef.current += 1;
+      abortRef.current?.abort();
+      abortRef.current = null;
+      clientRef.current?.dispose();
+      clientRef.current = null;
+      setProgress(null);
+      setError(null);
+      setPhase((current) => {
+        if (current !== 'working' && current !== 'probing') return current;
+        if (!sourceRef.current) return 'idle';
+        return hasResultRef.current ? 'done' : 'ready';
+      });
+      setCacheEpoch((epoch) => epoch + 1);
+    });
   }, []);
 
   useEffect(() => {
@@ -248,6 +213,22 @@ export function SuperResolutionTool() {
     };
   }, []);
 
+  // After a run completes, move focus to the result (and scroll it into view on
+  // mobile, where the progress + Start button live below the preview).
+  useEffect(() => {
+    if (phase !== 'done' || !result || !revealResultRef.current) return;
+    revealResultRef.current = false;
+    const element = resultElementRef.current;
+    if (!element) return;
+    const canQuery = typeof window.matchMedia === 'function';
+    const isMobile = canQuery && window.matchMedia('(max-width: 1023px)').matches;
+    if (isMobile && typeof element.scrollIntoView === 'function') {
+      const reduced = canQuery && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      element.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+    }
+    element.focus({ preventScroll: true });
+  }, [phase, result]);
+
   const spec = SUPER_RESOLUTION_MODELS[modelId];
   const output = useMemo(
     () => (source ? outputSize(source.width, source.height, spec.scale) : null),
@@ -256,39 +237,47 @@ export function SuperResolutionTool() {
   const limit = output ? outputLimitReason(output) : null;
   const limitText = limitMessage(limit);
   const isWorking = phase === 'working';
-  const canStart =
-    Boolean(source) &&
-    gpu === 'ready' &&
-    !limit &&
-    phase !== 'working' &&
-    phase !== 'probing';
-  const percent = progress ? progressPercent(progress) : null;
+  const isProbing = phase === 'probing';
+  const canStart = Boolean(source) && gpu === 'ready' && !limit && !isWorking && !isProbing;
 
   const handleFiles = useCallback(
     async (files: File[]) => {
+      if (phase === 'working' || phase === 'probing') return;
       const file = files[0];
-      if (!file || phase === 'working') return;
+      if (!file) return;
+      const previousPhase = phase;
       const seq = probeSeqRef.current + 1;
       probeSeqRef.current = seq;
-      clearResult();
-      setSource(null);
       setError(null);
-      setProgress(null);
+      setNotice(
+        files.length > 1
+          ? t(
+              'Only one image can be upscaled at a time. Using the first file; the others were ignored.',
+              '一次只能放大一张图片，已使用第一个文件，其余文件已忽略。',
+            )
+          : null,
+      );
       setPhase('probing');
       try {
         const info = await getClient().probe(file);
         if (probeSeqRef.current !== seq) return;
-        setSource({
+        // Only replace the current image/result once the new probe succeeds.
+        clearResult();
+        const nextSource: SourceImage = {
           file,
           width: info.width,
           height: info.height,
           thumbnail: info.thumbnail,
-        });
+        };
+        sourceRef.current = nextSource;
+        setSource(nextSource);
+        setView('source');
         setPhase('ready');
       } catch (probeError) {
         if (probeSeqRef.current !== seq) return;
+        // Probe failed: keep the previous image/result untouched.
+        setPhase(previousPhase);
         setError(errorMessage(probeError));
-        setPhase('idle');
       }
     },
     [clearResult, getClient, phase],
@@ -296,10 +285,10 @@ export function SuperResolutionTool() {
 
   useWindowPaste((files) => {
     void handleFiles(files);
-  });
+  }, gpu === 'ready');
 
   const selectModel = (id: SuperResolutionModelId) => {
-    if (id === modelId || isWorking) return;
+    if (id === modelId || isWorking || isProbing) return;
     setModelId(id);
     setError(null);
     if (result) {
@@ -314,7 +303,7 @@ export function SuperResolutionTool() {
     abortRef.current = null;
     clientRef.current?.cancel();
     setProgress(null);
-    setPhase(source ? 'ready' : 'idle');
+    setPhase(source ? (hasResultRef.current ? 'done' : 'ready') : 'idle');
   }, [source]);
 
   const handleStart = async () => {
@@ -322,79 +311,202 @@ export function SuperResolutionTool() {
     const seq = runSeqRef.current + 1;
     runSeqRef.current = seq;
     setError(null);
-    clearResult();
+    setNotice(null);
     setPhase('working');
-    setView('source');
+    if (!result) setView('source');
     const controller = new AbortController();
     abortRef.current = controller;
 
-    try {
-      const client = getClient();
-      if (!client.isModelLoaded(modelId)) {
-        setProgress({ stage: 'model', loaded: 0, total: spec.bytes });
-        const buffer = await loadModelBuffer(spec, {
-          signal: controller.signal,
-          onProgress: (download) => {
-            if (runSeqRef.current !== seq) return;
-            setProgress({
-              stage: 'model',
-              loaded: download.loaded,
-              total: download.total,
-              cached: download.cached,
-            });
+    const client = getClient();
+    const runtimeNeeded = !client.isRuntimeReady();
+    const modelNeeded = !client.isModelLoaded(modelId);
+    setProgress({
+      runtime: runtimeNeeded
+        ? { phase: 'manifest', loaded: 0, total: 0, ready: false }
+        : { phase: 'ready', loaded: 1, total: 1, ready: true },
+      model: modelNeeded
+        ? {
+            loaded: 0,
+            total: spec.bytes,
+            cached: cached[modelId] === true,
+            partsDone: 0,
+            partsTotal: spec.parts.length,
+            ready: false,
+          }
+        : {
+            loaded: spec.bytes,
+            total: spec.bytes,
+            cached: true,
+            partsDone: spec.parts.length,
+            partsTotal: spec.parts.length,
+            ready: true,
           },
-        });
-        if (runSeqRef.current !== seq) return;
-        setProgress({ stage: 'initialize' });
-        await client.loadModel(modelId, buffer, (event) => {
+      stage: null,
+    });
+
+    try {
+      // Prepare the self-hosted runtime and load/cache the model in parallel.
+      const runtimeTask = runtimeNeeded
+        ? client
+            .prepareRuntime((event) => {
+              if (runSeqRef.current !== seq || event.kind !== 'runtime-progress') return;
+              setProgress((current) =>
+                current
+                  ? {
+                      ...current,
+                      runtime: {
+                        phase: event.phase,
+                        loaded: event.loaded,
+                        total: event.total,
+                        ready: false,
+                      },
+                    }
+                  : current,
+              );
+            })
+            .then(() => {
+              if (runSeqRef.current !== seq) return;
+              setProgress((current) => {
+                if (!current) return current;
+                const total = current.runtime?.total || 1;
+                return {
+                  ...current,
+                  runtime: {
+                    phase: current.runtime?.phase ?? 'import',
+                    loaded: total,
+                    total,
+                    ready: true,
+                  },
+                };
+              });
+            })
+        : Promise.resolve();
+
+      const modelTask = modelNeeded
+        ? loadModelBuffer(spec, {
+            signal: controller.signal,
+            onProgress: (download) => {
+              if (runSeqRef.current !== seq) return;
+              setProgress((current) =>
+                current
+                  ? {
+                      ...current,
+                      model: {
+                        loaded: download.loaded,
+                        total: download.total,
+                        cached: download.cached,
+                        partsDone: download.partsDone,
+                        partsTotal: download.partsTotal,
+                        ready: false,
+                      },
+                    }
+                  : current,
+              );
+            },
+          }).then((buffer) => {
+            if (runSeqRef.current !== seq) return null;
+            setCached((current) => ({ ...current, [modelId]: true }));
+            setProgress((current) =>
+              current
+                ? {
+                    ...current,
+                    model: {
+                      loaded: spec.bytes,
+                      total: spec.bytes,
+                      // Keep whether this run read from cache or downloaded so
+                      // the "ready" row reports it accurately.
+                      cached: current.model?.cached ?? false,
+                      partsDone: spec.parts.length,
+                      partsTotal: spec.parts.length,
+                      ready: true,
+                    },
+                  }
+                : current,
+            );
+            return buffer;
+          })
+        : Promise.resolve(null);
+
+      const [, modelBuffer] = await Promise.all([runtimeTask, modelTask]);
+      if (runSeqRef.current !== seq) return;
+
+      setProgress((current) =>
+        current ? { ...current, stage: { stage: 'initialize', done: 0, total: 0 } } : current,
+      );
+      if (modelBuffer) {
+        await client.loadModel(modelId, modelBuffer, (event) => {
           if (runSeqRef.current !== seq) return;
-          if (event.kind === 'stage') setProgress({ stage: 'initialize' });
+          if (event.kind === 'stage') {
+            setProgress((current) =>
+              current
+                ? {
+                    ...current,
+                    stage: {
+                      stage: event.stage,
+                      done: event.tileDone ?? 0,
+                      total: event.tileTotal ?? 0,
+                    },
+                  }
+                : current,
+            );
+          }
         });
         if (runSeqRef.current !== seq) return;
-        setCached((current) => ({ ...current, [modelId]: true }));
       }
 
-      const output = await client.upscale(source.file, modelId, (event) => {
+      const outputResult = await client.upscale(source.file, modelId, (event) => {
         if (runSeqRef.current !== seq) return;
         if (event.kind === 'stage') {
-          setProgress({
-            stage: event.stage,
-            done: event.tileDone,
-            tiles: event.tileTotal,
-          });
-          return;
+          setProgress((current) =>
+            current
+              ? {
+                  ...current,
+                  stage: {
+                    stage: event.stage,
+                    done: event.tileDone ?? 0,
+                    total: event.tileTotal ?? 0,
+                  },
+                }
+              : current,
+          );
+        } else if (event.kind === 'progress') {
+          setProgress((current) =>
+            current
+              ? {
+                  ...current,
+                  stage: { stage: 'process', done: event.done, total: event.total },
+                }
+              : current,
+          );
         }
-        setProgress({
-          stage: 'process',
-          done: event.done,
-          tiles: event.total,
-        });
       });
       if (runSeqRef.current !== seq) return;
-      const url = URL.createObjectURL(output.blob);
+
+      const url = URL.createObjectURL(outputResult.blob);
       if (resultUrlRef.current) URL.revokeObjectURL(resultUrlRef.current);
       resultUrlRef.current = url;
+      hasResultRef.current = true;
+      revealResultRef.current = true;
       setResult({
-        blob: output.blob,
+        blob: outputResult.blob,
         url,
-        width: output.width,
-        height: output.height,
+        width: outputResult.width,
+        height: outputResult.height,
         scale: spec.scale,
       });
       setView('result');
       setProgress(null);
       setPhase('done');
     } catch (startError) {
+      if (runSeqRef.current !== seq) return;
+      controller.abort();
       if (startError instanceof SuperResolutionCancelledError) {
-        if (runSeqRef.current === seq) {
-          setProgress(null);
-          setPhase('ready');
-        }
+        setProgress(null);
+        setPhase(source ? (hasResultRef.current ? 'done' : 'ready') : 'idle');
         return;
       }
-      if (runSeqRef.current !== seq) return;
       setProgress(null);
-      setPhase('ready');
+      setPhase(hasResultRef.current ? 'done' : 'ready');
       setError(errorMessage(startError));
     } finally {
       if (runSeqRef.current === seq) abortRef.current = null;
@@ -408,11 +520,9 @@ export function SuperResolutionTool() {
     toast.push(t(`Downloaded ${filename}`, `已下载 ${filename}`), 'success');
   };
 
-  const displayImage = result && view === 'result' ? result.url : source?.thumbnail ?? null;
+  const displayImage = result && view === 'result' ? result.url : (source?.thumbnail ?? null);
   const displayAlt =
-    result && view === 'result'
-      ? t('Upscaled result', '放大结果')
-      : t('Source image', '原始图片');
+    result && view === 'result' ? t('Upscaled result', '放大结果') : t('Source image', '原始图片');
 
   if (!source) {
     return (
@@ -448,37 +558,27 @@ export function SuperResolutionTool() {
           <FileDropzone
             onFiles={(files) => void handleFiles(files)}
             multiple={false}
-            disabled={phase === 'probing'}
-            hint={t('One image · drag, click or paste', '单张图片 · 拖拽、点击或粘贴')}
+            disabled={isProbing}
+            title={t('Drop one image here, or click to choose', '拖入一张图片，或点击选择')}
+            hint={t('One image per run · drag, click or paste', '每次一张图片 · 拖拽、点击或粘贴')}
+            showPaste={gpu === 'ready'}
             formats="PNG · JPG · WEBP · HEIC · AVIF · JXL"
           />
         )}
 
-        {phase === 'probing' ? (
-          <p className="flex items-center justify-center gap-2 text-[10.5px] text-muted" role="status">
+        {isProbing ? (
+          <p
+            className="flex items-center justify-center gap-2 text-[10.5px] text-muted"
+            role="status"
+          >
             <SpinnerIcon size={12} />
             {t('Reading image…', '正在读取图片…')}
           </p>
         ) : null}
 
-        {error ? (
-          <p
-            className="flex items-start gap-2 rounded-xl border border-danger/20 bg-danger/5 px-3.5 py-3 text-[11px] leading-relaxed text-danger"
-            role="alert"
-          >
-            <AlertIcon size={13} className="mt-px shrink-0" />
-            {error}
-          </p>
-        ) : null}
+        {notice ? <NoticeBanner message={notice} onDismiss={() => setNotice(null)} /> : null}
 
-        {gpu !== 'unsupported' ? (
-          <p className="text-center text-[10px] leading-relaxed text-faint">
-            {t(
-              'Photo 2× and anime 4×. Models download on first use and are cached in this browser. Images never leave your device.',
-              '照片 2×、动漫 4×。模型首次使用时下载并缓存在浏览器中，图片不会离开本机。',
-            )}
-          </p>
-        ) : null}
+        {error ? <ErrorBanner message={error} /> : null}
       </div>
     );
   }
@@ -491,12 +591,24 @@ export function SuperResolutionTool() {
             compact
             onFiles={(files) => void handleFiles(files)}
             multiple={false}
-            disabled={isWorking}
+            disabled={isWorking || isProbing || gpu === 'unsupported'}
             hint={t('Replace the current image', '更换当前图片')}
             formats="PNG · JPG · WEBP · HEIC · AVIF · JXL"
           />
 
-          <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
+          {isProbing ? (
+            <p className="flex items-center gap-2 text-[10.5px] text-muted" role="status">
+              <SpinnerIcon size={12} />
+              {t('Reading new image…', '正在读取新图片…')}
+            </p>
+          ) : null}
+
+          {notice ? <NoticeBanner message={notice} onDismiss={() => setNotice(null)} /> : null}
+
+          <section
+            className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel"
+            aria-busy={isWorking || undefined}
+          >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
               <div className="min-w-0">
                 <p className="truncate text-[12.5px] font-medium text-ink" title={source.file.name}>
@@ -517,17 +629,19 @@ export function SuperResolutionTool() {
                   aria-label={t('Preview', '预览')}
                   className="flex items-center gap-0.5 rounded-full border border-line bg-surface/70 p-0.5"
                 >
-                  {([
-                    ['source', t('Source', '原图')],
-                    ['result', t('Result', '结果')],
-                  ] as const).map(([id, label]) => (
+                  {(
+                    [
+                      ['source', t('Source', '原图')],
+                      ['result', t('Result', '结果')],
+                    ] as const
+                  ).map(([id, label]) => (
                     <button
                       key={id}
                       type="button"
                       aria-pressed={view === id}
                       onClick={() => setView(id)}
                       className={cn(
-                        'h-7 rounded-full px-2.5 text-[10px] transition-colors',
+                        'h-9 rounded-full px-3 text-[10.5px] transition-colors',
                         view === id ? 'bg-ink text-paper' : 'text-muted hover:text-ink',
                       )}
                     >
@@ -553,49 +667,24 @@ export function SuperResolutionTool() {
                 ) : (
                   <div className="flex flex-col items-center gap-2 text-faint">
                     <ImageIcon size={24} />
-                    <span className="text-[10.5px]">
-                      {t('Preview unavailable', '无法预览')}
-                    </span>
+                    <span className="text-[10.5px]">{t('Preview unavailable', '无法预览')}</span>
                   </div>
                 )}
               </div>
 
-              {isWorking && progress ? (
-                <div
-                  className="mt-3 rounded-xl border border-line bg-sunken/30 px-3.5 py-3"
-                  aria-live="polite"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="flex items-center gap-1.5 text-[11px] font-medium text-ink">
-                      <SpinnerIcon size={12} className="text-muted" />
-                      {stageLabel(progress)}
-                    </span>
-                    <span className="font-mono text-[10px] tabular-nums text-muted">
-                      {percent === null ? '—' : `${Math.round(percent)}%`}
-                    </span>
-                  </div>
-                  <ProgressBar
-                    className="mt-2"
-                    value={percent ?? 0}
-                    indeterminate={percent === null}
-                    label={t('Upscaling progress', '放大进度')}
-                  />
-                  <div className="mt-2 flex items-center justify-between gap-3 text-[10px] text-faint">
-                    <span className="tabular-nums">{stageDetail(progress)}</span>
-                    <button
-                      type="button"
-                      onClick={cancel}
-                      className="shrink-0 underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink"
-                    >
-                      {t('Cancel', '取消')}
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-
               {phase === 'done' && result ? (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+                <div
+                  ref={resultElementRef}
+                  tabIndex={-1}
+                  role="status"
+                  aria-live="polite"
+                  className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border-t border-line pt-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+                >
                   <p className="text-[10.5px] text-muted">
+                    <span className="font-medium text-ink">
+                      {t('Upscaling complete', '放大完成')}
+                    </span>
+                    <span aria-hidden="true"> · </span>
                     <span className="tabular-nums">
                       {formatDimensions(result.width, result.height)}
                     </span>
@@ -605,7 +694,7 @@ export function SuperResolutionTool() {
                     PNG
                   </p>
                   <Button
-                    variant="secondary"
+                    variant="primary"
                     size="sm"
                     icon={<DownloadIcon size={13} />}
                     onClick={handleDownload}
@@ -617,15 +706,7 @@ export function SuperResolutionTool() {
             </div>
           </section>
 
-          {error ? (
-            <p
-              className="flex items-start gap-2 rounded-xl border border-danger/20 bg-danger/5 px-3.5 py-3 text-[11px] leading-relaxed text-danger"
-              role="alert"
-            >
-              <AlertIcon size={13} className="mt-px shrink-0" />
-              {error}
-            </p>
-          ) : null}
+          {error ? <ErrorBanner message={error} /> : null}
         </div>
 
         <aside className="min-w-0 lg:sticky lg:top-24">
@@ -637,31 +718,12 @@ export function SuperResolutionTool() {
               <span className="font-mono text-[9px] text-faint">{spec.scale}×</span>
             </div>
 
-            <div className="mt-4">
-              <p className="text-[11px] font-medium text-ink">{t('Model', '模型')}</p>
-              <div className="mt-2 grid gap-2">
-                {SUPER_RESOLUTION_MODEL_LIST.map((model) => (
-                  <ModelOption
-                    key={model.id}
-                    model={model}
-                    selected={model.id === modelId}
-                    disabled={isWorking}
-                    onSelect={() => selectModel(model.id)}
-                  />
-                ))}
-              </div>
-              <p className="mt-2 text-[10px] leading-relaxed text-faint">
-                {cached[modelId] === true
-                  ? t('Model cached on this device.', '模型已缓存在本机。')
-                  : cached[modelId] === false
-                    ? t(
-                        `First use downloads ${formatBytes(spec.bytes)}.`,
-                        `首次使用需下载 ${formatBytes(spec.bytes)}。`,
-                      )
-                    : t('Checking model cache…', '正在检查模型缓存…')}
-              </p>
-
-            </div>
+            <ModelPicker
+              modelId={modelId}
+              onSelect={selectModel}
+              disabled={isWorking || isProbing || gpu === 'unsupported'}
+              cached={cached}
+            />
 
             <dl className="mt-4 space-y-1.5 border-t border-line pt-4 text-[10.5px]">
               <div className="flex items-center justify-between gap-3">
@@ -669,10 +731,6 @@ export function SuperResolutionTool() {
                 <dd className="font-mono tabular-nums text-ink">
                   {output ? formatDimensions(output.width, output.height) : '—'}
                 </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-faint">{t('Model file', '模型文件')}</dt>
-                <dd className="font-mono tabular-nums text-ink">{formatBytes(spec.bytes)}</dd>
               </div>
             </dl>
 
@@ -695,21 +753,24 @@ export function SuperResolutionTool() {
 
             <Button
               className="mt-4 w-full"
+              variant={phase === 'done' ? 'secondary' : 'primary'}
               onClick={() => void handleStart()}
               disabled={!canStart}
+              loading={isWorking}
             >
-              {phase === 'done'
-                ? t('Run again', '重新放大')
-                : isWorking
-                  ? t('Working…', '处理中…')
+              {isWorking
+                ? t('Working…', '处理中…')
+                : phase === 'done'
+                  ? t('Run again', '重新放大')
                   : t('Start upscaling', '开始放大')}
             </Button>
 
+            {isWorking && progress ? (
+              <ProgressPanel className="mt-3" progress={progress} onCancel={cancel} />
+            ) : null}
+
             <p className="mt-3 text-[9.5px] leading-relaxed text-faint">
-              {t(
-                'Images are processed locally and never uploaded.',
-                '图片在本地处理，不会上传。',
-              )}
+              {t('Images are processed locally and never uploaded.', '图片在本地处理，不会上传。')}
             </p>
             <p className="mt-2 text-[9.5px] leading-relaxed text-faint">
               <a

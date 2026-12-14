@@ -60,8 +60,10 @@ export function InputCard({
                 aria-pressed={active}
                 onClick={() => onKindChange(kind.id)}
                 className={cn(
-                  'h-7 rounded-md px-3 text-[11.5px] transition-colors',
-                  active ? 'bg-surface font-medium text-ink shadow-sm' : 'text-muted hover:text-ink',
+                  'h-9 rounded-md px-3.5 text-[12px] transition-colors',
+                  active
+                    ? 'bg-surface font-medium text-ink shadow-sm'
+                    : 'text-muted hover:text-ink',
                 )}
               >
                 {t(kind.label[0], kind.label[1])}
@@ -81,7 +83,7 @@ export function InputCard({
             spellCheck={false}
             className="min-h-[200px] w-full resize-y border-0 bg-transparent px-5 py-4 font-mono text-[12.5px] leading-relaxed text-ink outline-none placeholder:font-sans placeholder:text-faint"
           />
-          <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-2.5 text-[10.5px] text-faint">
+          <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-2 text-[11px] text-faint">
             <span className="tabular-nums">
               {text.length.toLocaleString()}{' '}
               {t(text.length === 1 ? 'character' : 'characters', '字符')}
@@ -90,7 +92,7 @@ export function InputCard({
               <button
                 type="button"
                 onClick={() => onTextChange('')}
-                className="transition-colors hover:text-ink"
+                className="inline-flex h-9 items-center rounded-full px-2.5 transition-colors hover:bg-sunken hover:text-ink"
               >
                 {t('Clear', '清空')}
               </button>
@@ -105,7 +107,7 @@ export function InputCard({
                 {image.previewable ? (
                   <img src={image.url} alt="" className="size-full object-cover" />
                 ) : (
-                  <span className="font-mono text-[9px] tracking-[0.06em] text-faint">
+                  <span className="font-mono text-[10px] tracking-[0.06em] text-faint">
                     {image.label}
                   </span>
                 )}
@@ -114,7 +116,7 @@ export function InputCard({
                 <p className="truncate text-[12.5px] font-medium text-ink" title={image.file.name}>
                   {image.file.name}
                 </p>
-                <p className="mt-0.5 font-mono text-[10px] text-faint">
+                <p className="mt-0.5 font-mono text-[10.5px] text-faint">
                   {image.label} · {formatBytes(image.size)}
                 </p>
               </div>
@@ -122,11 +124,15 @@ export function InputCard({
                 <button
                   type="button"
                   onClick={() => replaceRef.current?.click()}
-                  className="rounded-full border border-line px-3 py-1.5 text-[11px] text-muted transition-colors hover:border-line-strong hover:text-ink"
+                  className="inline-flex h-9 items-center rounded-full border border-line px-3.5 text-[11.5px] text-muted transition-colors hover:border-line-strong hover:text-ink"
                 >
                   {t('Replace', '更换')}
                 </button>
-                <IconButton label={t('Remove image', '移除图片')} onClick={onRemoveImage} tone="danger">
+                <IconButton
+                  label={t('Remove image', '移除图片')}
+                  onClick={onRemoveImage}
+                  tone="danger"
+                >
                   <CloseIcon size={15} />
                 </IconButton>
               </div>

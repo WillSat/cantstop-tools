@@ -5,6 +5,19 @@ dist
 .vite
 
 *.tsbuildinfo
+.tmp-*
 
 .wrangler
 .dev.vars
+
+# Test and tooling artifacts
+coverage
+playwright-report
+test-results
+blob-report
+playwright/.cache
+
+# Generated ONNX Runtime Web assets (copied from node_modules by
+# scripts/prepare-ort-assets.mjs). Committed model weights live under
+# public/ai/models/ and are intentionally NOT ignored.
+public/ai/ort/

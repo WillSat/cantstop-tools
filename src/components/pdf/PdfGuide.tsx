@@ -91,10 +91,7 @@ export function PdfGuide({ active }: { active: PdfTab }) {
       <ul className="mt-3 space-y-1.5 text-[11px] leading-relaxed text-muted">
         {guide.items.map((item) => (
           <li key={item[0]} className="flex gap-2">
-            <span
-              className="mt-[7px] size-1 shrink-0 rounded-full bg-faint"
-              aria-hidden="true"
-            />
+            <span className="mt-[7px] size-1 shrink-0 rounded-full bg-faint" aria-hidden="true" />
             <span>{t(...item)}</span>
           </li>
         ))}

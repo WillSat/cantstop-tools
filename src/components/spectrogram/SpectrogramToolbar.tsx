@@ -1,11 +1,6 @@
 import { cn } from '../../lib/utils';
 import { t } from '../../lib/i18n';
-import {
-  CameraIcon,
-  MicIcon,
-  SlidersIcon,
-  UploadIcon,
-} from '../icons';
+import { CameraIcon, MicIcon, SlidersIcon, UploadIcon } from '../icons';
 
 interface SpectrogramToolbarProps {
   micOn: boolean;
@@ -17,7 +12,7 @@ interface SpectrogramToolbarProps {
 }
 
 const buttonBase =
-  'flex h-8.5 shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-[11.5px] text-white/62 transition-colors hover:bg-white/8 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 disabled:pointer-events-none disabled:opacity-40';
+  'flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-[11.5px] text-white/80 transition-colors hover:bg-white/8 hover:text-white disabled:pointer-events-none disabled:opacity-40';
 
 export function SpectrogramToolbar({
   micOn,
@@ -34,11 +29,16 @@ export function SpectrogramToolbar({
           type="button"
           onClick={onToggleMic}
           aria-pressed={micOn}
+          aria-label={
+            micOn ? t('Turn off microphone', '关闭麦克风') : t('Turn on microphone', '打开麦克风')
+          }
           className={cn(
             buttonBase,
             micOn && 'bg-[#223d34] text-[#9fe0bc] hover:bg-[#29493e] hover:text-[#b7f0cf]',
           )}
-          title={micOn ? t('Turn off microphone', '关闭麦克风') : t('Turn on microphone', '打开麦克风')}
+          title={
+            micOn ? t('Turn off microphone', '关闭麦克风') : t('Turn on microphone', '打开麦克风')
+          }
         >
           <MicIcon size={15} />
           <span className="hidden md:inline">
@@ -51,6 +51,7 @@ export function SpectrogramToolbar({
         <button
           type="button"
           onClick={onImport}
+          aria-label={t('Import audio file', '导入音频文件')}
           className={buttonBase}
           title={t('Import audio file', '导入音频文件')}
         >
@@ -63,6 +64,7 @@ export function SpectrogramToolbar({
         <button
           type="button"
           onClick={onScreenshot}
+          aria-label={t('Save screenshot as PNG', '保存截图 PNG')}
           className={buttonBase}
           title={t('Save screenshot as PNG', '保存截图 PNG')}
         >
@@ -74,6 +76,7 @@ export function SpectrogramToolbar({
           type="button"
           onClick={onToggleSettings}
           aria-pressed={settingsOpen}
+          aria-label={t('Spectrogram settings', '声谱图设置')}
           className={cn(buttonBase, settingsOpen && 'bg-white/10 text-white hover:bg-white/12')}
           title={t('Spectrogram settings', '声谱图设置')}
         >

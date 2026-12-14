@@ -58,10 +58,7 @@ export function bytesToHex(bytes: Uint8Array): string {
 }
 
 export function hexToBytes(input: string): Uint8Array {
-  const value = input
-    .trim()
-    .replace(/^0x/i, '')
-    .replace(/\s+/g, '');
+  const value = input.trim().replace(/^0x/i, '').replace(/\s+/g, '');
   if (!value) throw new Error(t('No Hex content to decode.', '没有可解码的 Hex 内容。'));
   if (value.length % 2 !== 0 || /[^0-9a-f]/i.test(value)) {
     throw new Error(

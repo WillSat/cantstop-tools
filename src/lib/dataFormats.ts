@@ -356,9 +356,7 @@ function parseCsv(
 
 function normalizeCsvRows(
   value: unknown,
-):
-  | { ok: true; rows: unknown[] }
-  | { ok: false; error: DataMessage } {
+): { ok: true; rows: unknown[] } | { ok: false; error: DataMessage } {
   if (isRecord(value)) {
     return { ok: true, rows: [value] };
   }

@@ -8,6 +8,7 @@ import { STATE } from 'mathjax-full/js/core/MathItem.js';
 import { SerializedMmlVisitor } from 'mathjax-full/js/core/MmlTree/SerializedMmlVisitor.js';
 import type { LiteElement } from 'mathjax-full/js/adaptors/lite/Element.js';
 import type { MmlNode } from 'mathjax-full/js/core/MmlTree/MmlNode.js';
+import { sanitizeSvgMarkup } from './svgSanitize';
 
 const adaptor = liteAdaptor();
 RegisterHTMLHandler(adaptor);
@@ -70,20 +71,16 @@ export function renderLatexToSvg(latex: string): LatexRenderResult {
   const opening = svgMatch[0].match(/<svg[^>]*>/)?.[0] ?? '';
   const { width, height } = dimensions(opening);
   let markup = svgMatch[0];
-  markup = markup.replace(
-    /<svg([^>]*)>/,
-    (_match, attributes: string) => {
-      let next = attributes
-        .replace(/\s(width|height|style)="[^"]*"/g, '')
-        .replace(/\s(role|focusable)="[^"]*"/g, '');
-      next += ` width="${width}" height="${height}" style="color:#000000;max-width:100%;height:auto"`;
-      if (!/\bxmlns=/.test(next)) next += ' xmlns="http://www.w3.org/2000/svg"';
-      return `<svg${next}>`;
-    },
-  );
-  return { svg: markup, width, height };
+  markup = markup.replace(/<svg([^>]*)>/, (_match, attributes: string) => {
+    let next = attributes
+      .replace(/\s(width|height|style)="[^"]*"/g, '')
+      .replace(/\s(role|focusable)="[^"]*"/g, '');
+    next += ` width="${width}" height="${height}" style="color:#000000;max-width:100%;height:auto"`;
+    if (!/\bxmlns=/.test(next)) next += ' xmlns="http://www.w3.org/2000/svg"';
+    return `<svg${next}>`;
+  });
+  return { svg: sanitizeSvgMarkup(markup), width, height };
 }
-
 
 /**
  * Render an inline formula to SVG. Width and height stay in ex units so the
@@ -104,13 +101,14 @@ export function renderLatexToInlineSvg(latex: string): string {
   }
   const svg = output.match(/<svg[\s\S]*?<\/svg>/)?.[0];
   if (!svg) throw new Error('Could not render this formula');
-  return svg.replace(/<svg([^>]*)>/, (_match, attributes: string) => {
+  const markup = svg.replace(/<svg([^>]*)>/, (_match, attributes: string) => {
     const style = attributes.match(/\sstyle="([^"]*)"/)?.[1] ?? '';
     let next = attributes.replace(/\s(style|role|focusable)="[^"]*"/g, '');
     next += ` style="${style};color:inherit;display:inline-block;max-width:100%;height:auto"`;
     if (!/\bxmlns=/.test(next)) next += ' xmlns="http://www.w3.org/2000/svg"';
     return `<svg${next}>`;
   });
+  return sanitizeSvgMarkup(markup);
 }
 
 function elementChildren(element: Element): Element[] {
@@ -148,7 +146,9 @@ function sanitizeMathML(mathml: string): string {
   const math = document.documentElement;
 
   Array.from(math.querySelectorAll('semantics')).forEach(unwrap);
-  Array.from(math.querySelectorAll('annotation')).forEach((node) => node.parentNode?.removeChild(node));
+  Array.from(math.querySelectorAll('annotation')).forEach((node) =>
+    node.parentNode?.removeChild(node),
+  );
 
   Array.from(math.querySelectorAll('msub, msup, msubsup')).forEach((script) => {
     const children = elementChildren(script);
@@ -167,10 +167,16 @@ function sanitizeMathML(mathml: string): string {
     script.parentNode?.replaceChild(replacement, script);
   });
 
-  let padded: Element | null = null;
-  while ((padded = math.querySelector('mpadded'))) unwrap(padded);
-  let phantom: Element | null = null;
-  while ((phantom = math.querySelector('mphantom'))) phantom.parentNode?.removeChild(phantom);
+  let padded = math.querySelector('mpadded');
+  while (padded) {
+    unwrap(padded);
+    padded = math.querySelector('mpadded');
+  }
+  let phantom = math.querySelector('mphantom');
+  while (phantom) {
+    phantom.parentNode?.removeChild(phantom);
+    phantom = math.querySelector('mphantom');
+  }
 
   return new XMLSerializer().serializeToString(math);
 }

@@ -42,7 +42,10 @@ export function SymbolsPage() {
   const copySymbol = async (symbol: string, categoryId: string) => {
     const ok = await copyText(symbol);
     const label = symbolAriaLabel(categoryId, symbol);
-    toast.push(ok ? t(`Copied ${label}`, `已复制 ${label}`) : copyFailedMessage(), ok ? 'success' : 'error');
+    toast.push(
+      ok ? t(`Copied ${label}`, `已复制 ${label}`) : copyFailedMessage(),
+      ok ? 'success' : 'error',
+    );
   };
 
   const copyCategory = async () => {
@@ -65,7 +68,11 @@ export function SymbolsPage() {
 
       <section className="mt-8 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
         <div className="border-b border-line p-4 sm:p-5">
-          <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-wrap lg:overflow-visible">
+          <div
+            className="flex flex-wrap gap-1.5"
+            role="group"
+            aria-label={t('Symbol categories', '符号分类')}
+          >
             {SYMBOL_CATEGORIES.map((category) => {
               const active = category.id === selected.id;
               return (
@@ -74,7 +81,7 @@ export function SymbolsPage() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setSelectedId(category.id)}
-                  className={`h-8 shrink-0 rounded-full border px-3 text-[10.5px] transition-colors ${
+                  className={`h-9 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[11.5px] transition-colors ${
                     active
                       ? 'border-accent/50 bg-accent-soft font-medium text-ink'
                       : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink'
@@ -94,16 +101,17 @@ export function SymbolsPage() {
                 aria-checked={showGuides}
                 aria-label={t('Show character guides', '显示字符参考线')}
                 onClick={() => setShowGuides((visible) => !visible)}
-                className="flex items-center gap-2 text-[8.5px] text-faint transition-colors hover:text-ink"
+                className="flex min-h-9 items-center gap-2 text-[11px] text-muted transition-colors hover:text-ink"
               >
                 <span
-                  className={`relative h-4 w-7 rounded-full transition-colors ${
+                  className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
                     showGuides ? 'bg-accent/70' : 'bg-line-strong/50'
                   }`}
+                  aria-hidden="true"
                 >
                   <span
-                    className={`absolute left-0.5 top-0.5 size-3 rounded-full bg-white shadow-sm transition-transform ${
-                      showGuides ? 'translate-x-3' : 'translate-x-0'
+                    className={`absolute left-0.5 top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform ${
+                      showGuides ? 'translate-x-4' : 'translate-x-0'
                     }`}
                   />
                 </span>
@@ -112,7 +120,7 @@ export function SymbolsPage() {
 
               {showGuides ? (
                 <div
-                  className="flex flex-wrap items-center gap-3 text-[8.5px] text-faint"
+                  className="flex flex-wrap items-center gap-3 text-[10.5px] text-muted"
                   aria-hidden="true"
                 >
                   <span className="flex items-center gap-1.5">
@@ -132,27 +140,31 @@ export function SymbolsPage() {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-[8.5px] text-faint">{t('Size', '显示')}</span>
+              <span className="text-[10.5px] text-faint">{t('Size', '显示')}</span>
               <div
                 className="flex gap-0.5 rounded-md bg-sunken p-0.5"
                 role="group"
                 aria-label={t('Symbol size', '符号显示大小')}
               >
-                {([
-                  { id: 'small', label: t('Small', '小') },
-                  { id: 'large', label: t('Large', '大') },
-                ] as const).map((item) => (
+                {(
+                  [
+                    { id: 'small', label: t('Small', '小') },
+                    { id: 'large', label: t('Large', '大') },
+                  ] as const
+                ).map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     aria-pressed={symbolSize === item.id}
                     onClick={() => setSymbolSize(item.id)}
-                    className={`h-6 rounded px-2 text-[9.5px] transition-colors ${
+                    className={`h-9 min-w-9 rounded-md px-2.5 text-[11px] transition-colors ${
                       symbolSize === item.id
                         ? 'bg-surface font-medium text-ink shadow-sm'
                         : 'text-muted hover:text-ink'
                     }`}
-                    title={item.id === 'small' ? t('Small size', '小模式') : t('Large size', '大模式')}
+                    title={
+                      item.id === 'small' ? t('Small size', '小模式') : t('Large size', '大模式')
+                    }
                   >
                     {item.label}
                   </button>
@@ -167,7 +179,7 @@ export function SymbolsPage() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
                 <h2 className="text-[14px] font-medium text-ink">{categoryLabel(selected)}</h2>
-                <span className="font-mono text-[9.5px] text-faint">
+                <span className="font-mono text-[10.5px] text-faint">
                   {t(
                     `${selected.symbols.length.toLocaleString()} ${
                       selected.symbols.length === 1 ? 'symbol' : 'symbols'
@@ -177,15 +189,17 @@ export function SymbolsPage() {
                 </span>
               </div>
               {note ? (
-                <p className="mt-1.5 max-w-[720px] text-[10px] leading-relaxed text-faint">{note}</p>
+                <p className="mt-1.5 max-w-[720px] text-[10.5px] leading-relaxed text-faint">
+                  {note}
+                </p>
               ) : null}
             </div>
             <button
               type="button"
               onClick={() => void copyCategory()}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-[10.5px] text-muted transition-colors hover:border-line-strong hover:text-ink"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line px-3.5 text-[11.5px] text-muted transition-colors hover:border-line-strong hover:text-ink"
             >
-              <CopyIcon size={12} />
+              <CopyIcon size={13} />
               {t('Copy all', '复制本类')}
             </button>
           </div>

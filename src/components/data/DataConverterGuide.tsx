@@ -40,8 +40,8 @@ export function DataConverterGuide() {
             </Bullet>
             <Bullet>
               {t(
-                'JSON, YAML and Properties keep their nesting when converted between each other.',
-                'JSON、YAML 与 Properties 之间互相转换时会保留嵌套结构。',
+                'JSON and YAML keep their nesting when converted between each other; Properties uses flat keys.',
+                'JSON 与 YAML 之间互相转换时会保留嵌套结构；Properties 使用扁平键。',
               )}
             </Bullet>
             <Bullet>
@@ -54,7 +54,9 @@ export function DataConverterGuide() {
         </div>
 
         <div>
-          <h3 className="text-[12px] font-medium text-ink">{t('Files and shortcuts', '文件与操作')}</h3>
+          <h3 className="text-[12px] font-medium text-ink">
+            {t('Files and output', '文件与结果')}
+          </h3>
           <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-muted">
             <Bullet>
               {t(
@@ -70,25 +72,16 @@ export function DataConverterGuide() {
             </Bullet>
             <Bullet>
               {t(
-                'Swap formats to convert the output back; CSV header and delimiter settings follow automatically.',
-                '使用交换按钮可反向转换；CSV 的表头与分隔符设置会自动匹配。',
-              )}
-            </Bullet>
-            <Bullet>
-              {t(
-                'Press Ctrl/⌘ + Enter to convert, and use the delimiter and header controls when reading CSV.',
-                '按 Ctrl/⌘ + Enter 转换；读取 CSV 时可调整分隔符与表头选项。',
+                'Swap formats to convert the output back and carry over the CSV header setting. CSV output uses commas; the delimiter and header options apply when reading CSV.',
+                '使用交换按钮可反向转换并沿用 CSV 表头设置。CSV 输出固定使用逗号分隔；分隔符与表头选项仅在读取 CSV 时生效。',
               )}
             </Bullet>
           </ul>
         </div>
       </div>
 
-      <p className="mt-4 text-[10px] leading-relaxed text-faint">
-        {t(
-          'The input limit is 2,000,000 characters. No data leaves your browser.',
-          '输入上限为 2,000,000 字符，数据不会离开浏览器。',
-        )}
+      <p className="mt-4 text-[10.5px] leading-relaxed text-faint">
+        {t('The input limit is 2,000,000 characters.', '输入上限为 2,000,000 字符。')}
       </p>
     </section>
   );

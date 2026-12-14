@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDownIcon } from '../icons';
 import { StaticMath } from './StaticMath';
@@ -25,12 +25,7 @@ interface PaletteEntry {
   options?: PaletteOption[];
 }
 
-function option(
-  id: string,
-  display: string,
-  insert: string,
-  label: Copy,
-): PaletteOption {
+function option(id: string, display: string, insert: string, label: Copy): PaletteOption {
   return { id, display, insert, label };
 }
 
@@ -56,9 +51,20 @@ const ITEMS: PaletteEntry[] = [
     display: String.raw`\sqrt{a}`,
     label: ['Roots', '根号'],
     options: [
-      option('sqrt', String.raw`\sqrt{a}`, String.raw`\sqrt{\placeholder{}}`, ['Square root', '平方根']),
-      option('cbrt', String.raw`\sqrt[3]{a}`, String.raw`\sqrt[3]{\placeholder{}}`, ['Cube root', '立方根']),
-      option('nth-root', String.raw`\sqrt[n]{a}`, String.raw`\sqrt[\placeholder{}]{\placeholder{}}`, ['Nth root', 'n 次方根']),
+      option('sqrt', String.raw`\sqrt{a}`, String.raw`\sqrt{\placeholder{}}`, [
+        'Square root',
+        '平方根',
+      ]),
+      option('cbrt', String.raw`\sqrt[3]{a}`, String.raw`\sqrt[3]{\placeholder{}}`, [
+        'Cube root',
+        '立方根',
+      ]),
+      option(
+        'nth-root',
+        String.raw`\sqrt[n]{a}`,
+        String.raw`\sqrt[\placeholder{}]{\placeholder{}}`,
+        ['Nth root', 'n 次方根'],
+      ),
     ],
   },
   {
@@ -108,12 +114,30 @@ const ITEMS: PaletteEntry[] = [
     display: String.raw`\sin`,
     label: ['Trigonometric functions', '三角函数'],
     options: [
-      option('sin', String.raw`\sin`, String.raw`\sin\left(\placeholder{}\right)`, ['Sine', '正弦']),
-      option('cos', String.raw`\cos`, String.raw`\cos\left(\placeholder{}\right)`, ['Cosine', '余弦']),
-      option('tan', String.raw`\tan`, String.raw`\tan\left(\placeholder{}\right)`, ['Tangent', '正切']),
-      option('cot', String.raw`\cot`, String.raw`\cot\left(\placeholder{}\right)`, ['Cotangent', '余切']),
-      option('sec', String.raw`\sec`, String.raw`\sec\left(\placeholder{}\right)`, ['Secant', '正割']),
-      option('csc', String.raw`\csc`, String.raw`\csc\left(\placeholder{}\right)`, ['Cosecant', '余割']),
+      option('sin', String.raw`\sin`, String.raw`\sin\left(\placeholder{}\right)`, [
+        'Sine',
+        '正弦',
+      ]),
+      option('cos', String.raw`\cos`, String.raw`\cos\left(\placeholder{}\right)`, [
+        'Cosine',
+        '余弦',
+      ]),
+      option('tan', String.raw`\tan`, String.raw`\tan\left(\placeholder{}\right)`, [
+        'Tangent',
+        '正切',
+      ]),
+      option('cot', String.raw`\cot`, String.raw`\cot\left(\placeholder{}\right)`, [
+        'Cotangent',
+        '余切',
+      ]),
+      option('sec', String.raw`\sec`, String.raw`\sec\left(\placeholder{}\right)`, [
+        'Secant',
+        '正割',
+      ]),
+      option('csc', String.raw`\csc`, String.raw`\csc\left(\placeholder{}\right)`, [
+        'Cosecant',
+        '余割',
+      ]),
     ],
   },
   {
@@ -121,10 +145,24 @@ const ITEMS: PaletteEntry[] = [
     display: String.raw`\sin^{-1}`,
     label: ['Inverse trigonometric functions', '反三角函数'],
     options: [
-      option('arcsin', String.raw`\arcsin`, String.raw`\arcsin\left(\placeholder{}\right)`, ['Arcsine', '反正弦']),
-      option('arccos', String.raw`\arccos`, String.raw`\arccos\left(\placeholder{}\right)`, ['Arccosine', '反余弦']),
-      option('arctan', String.raw`\arctan`, String.raw`\arctan\left(\placeholder{}\right)`, ['Arctangent', '反正切']),
-      option('arccot', String.raw`\operatorname{arccot}`, String.raw`\operatorname{arccot}\left(\placeholder{}\right)`, ['Arccotangent', '反余切']),
+      option('arcsin', String.raw`\arcsin`, String.raw`\arcsin\left(\placeholder{}\right)`, [
+        'Arcsine',
+        '反正弦',
+      ]),
+      option('arccos', String.raw`\arccos`, String.raw`\arccos\left(\placeholder{}\right)`, [
+        'Arccosine',
+        '反余弦',
+      ]),
+      option('arctan', String.raw`\arctan`, String.raw`\arctan\left(\placeholder{}\right)`, [
+        'Arctangent',
+        '反正切',
+      ]),
+      option(
+        'arccot',
+        String.raw`\operatorname{arccot}`,
+        String.raw`\operatorname{arccot}\left(\placeholder{}\right)`,
+        ['Arccotangent', '反余切'],
+      ),
     ],
   },
   {
@@ -132,12 +170,34 @@ const ITEMS: PaletteEntry[] = [
     display: String.raw`\sinh`,
     label: ['Hyperbolic functions', '双曲函数'],
     options: [
-      option('sinh', String.raw`\sinh`, String.raw`\sinh\left(\placeholder{}\right)`, ['Hyperbolic sine', '双曲正弦']),
-      option('cosh', String.raw`\cosh`, String.raw`\cosh\left(\placeholder{}\right)`, ['Hyperbolic cosine', '双曲余弦']),
-      option('tanh', String.raw`\tanh`, String.raw`\tanh\left(\placeholder{}\right)`, ['Hyperbolic tangent', '双曲正切']),
-      option('coth', String.raw`\coth`, String.raw`\coth\left(\placeholder{}\right)`, ['Hyperbolic cotangent', '双曲余切']),
-      option('sech', String.raw`\operatorname{sech}`, String.raw`\operatorname{sech}\left(\placeholder{}\right)`, ['Hyperbolic secant', '双曲正割']),
-      option('csch', String.raw`\operatorname{csch}`, String.raw`\operatorname{csch}\left(\placeholder{}\right)`, ['Hyperbolic cosecant', '双曲余割']),
+      option('sinh', String.raw`\sinh`, String.raw`\sinh\left(\placeholder{}\right)`, [
+        'Hyperbolic sine',
+        '双曲正弦',
+      ]),
+      option('cosh', String.raw`\cosh`, String.raw`\cosh\left(\placeholder{}\right)`, [
+        'Hyperbolic cosine',
+        '双曲余弦',
+      ]),
+      option('tanh', String.raw`\tanh`, String.raw`\tanh\left(\placeholder{}\right)`, [
+        'Hyperbolic tangent',
+        '双曲正切',
+      ]),
+      option('coth', String.raw`\coth`, String.raw`\coth\left(\placeholder{}\right)`, [
+        'Hyperbolic cotangent',
+        '双曲余切',
+      ]),
+      option(
+        'sech',
+        String.raw`\operatorname{sech}`,
+        String.raw`\operatorname{sech}\left(\placeholder{}\right)`,
+        ['Hyperbolic secant', '双曲正割'],
+      ),
+      option(
+        'csch',
+        String.raw`\operatorname{csch}`,
+        String.raw`\operatorname{csch}\left(\placeholder{}\right)`,
+        ['Hyperbolic cosecant', '双曲余割'],
+      ),
     ],
   },
   {
@@ -145,9 +205,20 @@ const ITEMS: PaletteEntry[] = [
     display: String.raw`\log`,
     label: ['Logarithms', '对数'],
     options: [
-      option('ln', String.raw`\ln`, String.raw`\ln\left(\placeholder{}\right)`, ['Natural logarithm', '自然对数']),
-      option('log10', String.raw`\log`, String.raw`\log\left(\placeholder{}\right)`, ['Common logarithm', '常用对数']),
-      option('log-base', String.raw`\log_{b}`, String.raw`\log_{\placeholder{}}\left(\placeholder{}\right)`, ['Logarithm with base', '任意底数对数']),
+      option('ln', String.raw`\ln`, String.raw`\ln\left(\placeholder{}\right)`, [
+        'Natural logarithm',
+        '自然对数',
+      ]),
+      option('log10', String.raw`\log`, String.raw`\log\left(\placeholder{}\right)`, [
+        'Common logarithm',
+        '常用对数',
+      ]),
+      option(
+        'log-base',
+        String.raw`\log_{b}`,
+        String.raw`\log_{\placeholder{}}\left(\placeholder{}\right)`,
+        ['Logarithm with base', '任意底数对数'],
+      ),
     ],
   },
   {
@@ -165,8 +236,16 @@ const ITEMS: PaletteEntry[] = [
     display: String.raw`\int`,
     label: ['Integrals', '积分'],
     options: [
-      option('indefinite-integral', String.raw`\int`, String.raw`\int\placeholder{}\,\mathrm{d}x`, ['Indefinite integral', '不定积分']),
-      option('definite-integral', String.raw`\int_{a}^{b}`, String.raw`\int_{\placeholder{}}^{\placeholder{}}\placeholder{}\,\mathrm{d}x`, ['Definite integral', '定积分']),
+      option('indefinite-integral', String.raw`\int`, String.raw`\int\placeholder{}\,\mathrm{d}x`, [
+        'Indefinite integral',
+        '不定积分',
+      ]),
+      option(
+        'definite-integral',
+        String.raw`\int_{a}^{b}`,
+        String.raw`\int_{\placeholder{}}^{\placeholder{}}\placeholder{}\,\mathrm{d}x`,
+        ['Definite integral', '定积分'],
+      ),
     ],
   },
   {
@@ -192,7 +271,12 @@ const ITEMS: PaletteEntry[] = [
 const OPERATOR_ITEMS: PaletteEntry[] = [
   { id: 'plus', display: '+', insert: '+', label: ['Add', '加'] },
   { id: 'minus', display: '−', insert: '-', label: ['Subtract', '减'] },
-  { id: 'multiply', display: String.raw`\times`, insert: String.raw`\times`, label: ['Multiply', '乘'] },
+  {
+    id: 'multiply',
+    display: String.raw`\times`,
+    insert: String.raw`\times`,
+    label: ['Multiply', '乘'],
+  },
   { id: 'divide', display: String.raw`\div`, insert: String.raw`\div`, label: ['Divide', '除'] },
   { id: 'equals', display: '=', insert: '=', label: ['Equals', '等号'] },
 ];
@@ -202,7 +286,8 @@ const ITEM_BY_ID = new Map(ITEMS.map((item) => [item.id, item]));
 /**
  * Five rows, five columns. Row one is the operator capsule row; rows two to
  * four are compact rectangles; the final row keeps the larger square keys.
- * Fraction → derivative slot, derivative → limit slot, limit → row-two slot.
+ * The RAD/DEG switch shares the larger final row so both halves stay at least
+ * 36 × 36 px even at 320 px viewport width.
  */
 const ORDERED_ITEMS: PaletteEntry[] = [
   'limit',
@@ -219,12 +304,12 @@ const ORDERED_ITEMS: PaletteEntry[] = [
   'inverse-trig',
   'hyperbolic',
   'log',
-  'angle',
+  'derivative',
   'fraction',
   'integral',
   'sum',
   'product',
-  'derivative',
+  'angle',
 ]
   .map((id) => ITEM_BY_ID.get(id))
   .filter((item): item is PaletteEntry => Boolean(item));
@@ -237,7 +322,7 @@ interface PaletteButtonProps {
   shapeClass: string;
   angleMode: 'rad' | 'deg';
   onInsert: (latex: string) => void;
-  onOpenGroup: (id: string, anchor: DOMRect) => void;
+  onOpenGroup: (id: string, anchor: DOMRect, trigger: HTMLButtonElement) => void;
   onSetAngleMode: (mode: 'rad' | 'deg') => void;
 }
 
@@ -258,19 +343,23 @@ function PaletteButton({
         aria-label={t('Angle unit', '角度单位')}
         className={`flex w-full items-center justify-center bg-surface p-1 ${shapeClass}`}
       >
-        <div className="flex h-full w-full min-w-0 items-center gap-0.5 rounded-md bg-sunken p-0.5">
+        <div className="flex h-full w-full min-w-0 flex-col gap-0.5">
           {(['rad', 'deg'] as const).map((mode) => {
             const active = angleMode === mode;
+            const label = mode === 'rad' ? t('Radians', '弧度') : t('Degrees', '角度');
             return (
               <button
                 key={mode}
                 type="button"
                 aria-pressed={active}
-                aria-label={mode === 'rad' ? t('Radians', '弧度') : t('Degrees', '角度')}
-                title={mode === 'rad' ? t('Radians', '弧度') : t('Degrees', '角度')}
+                aria-label={label}
+                title={label}
                 onClick={() => onSetAngleMode(mode)}
-                className={`flex h-full min-w-0 flex-1 items-center justify-center rounded-[5px] px-0.5 font-mono text-[8.5px] font-semibold tracking-[0.04em] transition-colors ${
-                  active ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'
+                style={{ outlineOffset: '-3px' }}
+                className={`flex min-h-9 min-w-0 flex-1 items-center justify-center rounded-[6px] px-1 font-mono text-[10.5px] font-semibold tracking-[0.04em] transition-colors ${
+                  active
+                    ? 'bg-sunken text-ink shadow-sm'
+                    : 'text-muted hover:bg-sunken/60 hover:text-ink'
                 }`}
               >
                 {mode === 'rad' ? 'RAD' : 'DEG'}
@@ -293,9 +382,11 @@ function PaletteButton({
       aria-haspopup={hasOptions ? 'menu' : undefined}
       aria-expanded={hasOptions ? active : undefined}
       onClick={(event) => {
-        if (hasOptions) onOpenGroup(entry.id, event.currentTarget.getBoundingClientRect());
-        else if (entry.insert) onInsert(entry.insert);
+        if (hasOptions) {
+          onOpenGroup(entry.id, event.currentTarget.getBoundingClientRect(), event.currentTarget);
+        } else if (entry.insert) onInsert(entry.insert);
       }}
+      style={{ outlineOffset: '-3px' }}
       className={`relative flex min-w-0 items-center justify-center bg-surface p-0.5 text-ink transition-colors hover:bg-sunken/50 active:translate-y-px ${
         active ? 'ring-1 ring-inset ring-accent/60' : ''
       } ${shapeClass}`}
@@ -310,7 +401,6 @@ function PaletteButton({
   );
 }
 
-
 interface SymbolPaletteProps {
   angleMode: 'rad' | 'deg';
   onInsert: (latex: string) => void;
@@ -321,10 +411,27 @@ export function SymbolPalette({ angleMode, onInsert, onSetAngleMode }: SymbolPal
   const [openGroup, setOpenGroup] = useState<{ id: string; anchor: DOMRect } | null>(null);
   const [menuStyle, setMenuStyle] = useState<CSSProperties>({ visibility: 'hidden' });
   const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const focusPendingRef = useRef(false);
   const activeEntry = openGroup ? ITEM_BY_ID.get(openGroup.id) : undefined;
 
-  const handleGroup = (id: string, anchor: DOMRect) => {
-    setOpenGroup((current) => (current?.id === id ? null : { id, anchor }));
+  const closeMenu = useCallback((restoreFocus: boolean) => {
+    focusPendingRef.current = false;
+    setOpenGroup(null);
+    if (restoreFocus) {
+      window.requestAnimationFrame(() => triggerRef.current?.focus({ preventScroll: true }));
+    }
+  }, []);
+
+  const handleGroup = (id: string, anchor: DOMRect, trigger: HTMLButtonElement) => {
+    if (openGroup?.id === id) {
+      setOpenGroup(null);
+      return;
+    }
+    triggerRef.current = trigger;
+    focusPendingRef.current = true;
+    setMenuStyle({ visibility: 'hidden' });
+    setOpenGroup({ id, anchor });
   };
 
   const insertOption = (latex: string) => {
@@ -378,6 +485,50 @@ export function SymbolPalette({ angleMode, onInsert, onSetAngleMode }: SymbolPal
     return () => observer.disconnect();
   }, [openGroup]);
 
+  // Focus the first item only once the popup is visible: a `visibility: hidden`
+  // element cannot receive focus, so this runs after positionMenu has flipped
+  // the style to visible.
+  useLayoutEffect(() => {
+    if (!openGroup || menuStyle.visibility !== 'visible' || !focusPendingRef.current) return;
+    const menu = menuRef.current;
+    if (!menu) return;
+    focusPendingRef.current = false;
+    // Keyboard and pointer users both land inside the menu; Escape or Tab
+    // returns focus to the palette trigger.
+    menu.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus({ preventScroll: true });
+  }, [openGroup, menuStyle]);
+
+  const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeMenu(true);
+      return;
+    }
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      closeMenu(true);
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {
+      return;
+    }
+    const items = Array.from(
+      menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [],
+    );
+    if (items.length === 0) return;
+    event.preventDefault();
+    const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement);
+    let nextIndex: number;
+    if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = items.length - 1;
+    else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+      nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % items.length;
+    } else {
+      nextIndex = currentIndex <= 0 ? items.length - 1 : currentIndex - 1;
+    }
+    items[nextIndex]?.focus();
+  };
+
   return (
     <div className="mt-2 rounded-xl bg-sunken p-1">
       <div
@@ -386,8 +537,7 @@ export function SymbolPalette({ angleMode, onInsert, onSetAngleMode }: SymbolPal
         className="grid grid-cols-5 gap-px overflow-hidden rounded-xl border border-line bg-line"
       >
         {ALL_ITEMS.map((entry, index) => {
-          const shapeClass =
-            index < 5 ? 'h-10' : index < 20 ? 'h-[52px]' : 'h-[72px]';
+          const shapeClass = index < 5 ? 'h-10' : index < 20 ? 'h-[52px]' : 'h-[84px]';
           return (
             <PaletteButton
               key={entry.id}
@@ -409,13 +559,14 @@ export function SymbolPalette({ angleMode, onInsert, onSetAngleMode }: SymbolPal
               <div
                 className="fixed inset-0 z-40"
                 aria-hidden="true"
-                onPointerDown={() => setOpenGroup(null)}
+                onPointerDown={() => closeMenu(false)}
               />
               <div
                 ref={menuRef}
                 role="menu"
                 aria-label={t(activeEntry.label[0], activeEntry.label[1])}
                 style={menuStyle}
+                onKeyDown={handleMenuKeyDown}
                 className="fixed z-50 flex max-w-[calc(100vw-24px)] flex-wrap items-center gap-1.5 rounded-2xl border border-line bg-surface p-2 shadow-float"
               >
                 {activeEntry.options.map((item) => {

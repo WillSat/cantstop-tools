@@ -391,9 +391,7 @@ export function CharacterSphere() {
     const lineEndLoc = lineProgram ? gl.getAttribLocation(lineProgram, 'aEnd') : -1;
     const lineTLoc = lineProgram ? gl.getAttribLocation(lineProgram, 'aT') : -1;
     const lineSideLoc = lineProgram ? gl.getAttribLocation(lineProgram, 'aSide') : -1;
-    const lineStartTimeLoc = lineProgram
-      ? gl.getAttribLocation(lineProgram, 'aLineStart')
-      : -1;
+    const lineStartTimeLoc = lineProgram ? gl.getAttribLocation(lineProgram, 'aLineStart') : -1;
     const lineResolutionLoc = lineProgram
       ? gl.getUniformLocation(lineProgram, 'uResolution')
       : null;

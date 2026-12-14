@@ -33,13 +33,10 @@ export function SoundPicker({ sound, onSelect }: SoundPickerProps) {
               <span className="flex w-full items-center justify-between gap-2">
                 <span className="text-[12.5px] font-medium">{t(preset.labelEn, preset.label)}</span>
                 <span
-                  className={cn(
-                    'size-1.5 rounded-full',
-                    selected ? 'bg-accent' : 'bg-line-strong',
-                  )}
+                  className={cn('size-1.5 rounded-full', selected ? 'bg-accent' : 'bg-line-strong')}
                 />
               </span>
-              <span className="text-[9.5px] text-faint">
+              <span className="text-[10.5px] text-faint">
                 {t(preset.descriptionEn, preset.description)}
               </span>
             </button>

@@ -54,17 +54,19 @@ export function TempoControl({
           role="group"
           aria-label={t('Tempo unit', '速度单位')}
         >
-          {([
-            { id: 'bpm', label: 'BPM' },
-            { id: 'seconds', label: t('Seconds', '秒') },
-          ] as const).map((item) => (
+          {(
+            [
+              { id: 'bpm', label: 'BPM' },
+              { id: 'seconds', label: t('Seconds', '秒') },
+            ] as const
+          ).map((item) => (
             <button
               key={item.id}
               type="button"
               aria-pressed={unit === item.id}
               onClick={() => onUnitChange(item.id)}
               className={cn(
-                'h-7 rounded-md px-3 text-[11px] transition-colors',
+                'h-9 rounded-md px-3 text-[11.5px] transition-colors',
                 unit === item.id
                   ? 'bg-surface font-medium text-ink shadow-sm'
                   : 'text-muted hover:text-ink',
@@ -103,7 +105,11 @@ export function TempoControl({
               if (event.key === 'Enter') event.currentTarget.blur();
             }}
             inputMode="decimal"
-            aria-label={unit === 'bpm' ? t('Beats per minute (BPM)', '每分钟拍数 BPM') : t('Seconds per beat', '每拍秒数')}
+            aria-label={
+              unit === 'bpm'
+                ? t('Beats per minute (BPM)', '每分钟拍数 BPM')
+                : t('Seconds per beat', '每拍秒数')
+            }
             className="w-[4.4ch] min-w-0 bg-transparent text-center text-[clamp(3.6rem,12vw,5.6rem)] font-medium tabular-nums leading-none tracking-[-0.065em] text-ink outline-none focus-visible:rounded-xl focus-visible:ring-2 focus-visible:ring-accent/20"
           />
           <span className="mt-2 shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-faint">
@@ -128,7 +134,11 @@ export function TempoControl({
           max={unit === 'bpm' ? bpmMax : secondsMax}
           step={unit === 'bpm' ? 1 : 0.01}
           value={unit === 'bpm' ? bpm : seconds}
-          aria-label={unit === 'bpm' ? t('BPM slider', 'BPM 滑杆') : t('Seconds per beat slider', '每拍秒数滑杆')}
+          aria-label={
+            unit === 'bpm'
+              ? t('BPM slider', 'BPM 滑杆')
+              : t('Seconds per beat slider', '每拍秒数滑杆')
+          }
           onChange={(event) => {
             const value = Number(event.target.value);
             if (unit === 'bpm') onBpmChange(value);

@@ -29,7 +29,7 @@ export function SpectrogramStatusBar({
   const progress = duration > 0 ? Math.min(1, status.currentTime / duration) : 0;
 
   return (
-    <div className="mt-3 px-1.5 text-[10.5px] text-white/48">
+    <div className="mt-3 px-1.5 text-[10.5px] text-white/70">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex shrink-0 items-center gap-2">
           <span
@@ -38,7 +38,7 @@ export function SpectrogramStatusBar({
                 ? 'size-1.5 rounded-full bg-[#82d7a9]'
                 : isFile && status.playing
                   ? 'size-1.5 rounded-full bg-[#ffd166]'
-                  : 'size-1.5 rounded-full bg-white/25'
+                  : 'size-1.5 rounded-full bg-white/40'
             }
           />
           <span>
@@ -55,21 +55,23 @@ export function SpectrogramStatusBar({
             <button
               type="button"
               onClick={onTogglePlayback}
-              aria-label={status.playing ? t('Pause playback', '暂停播放') : t('Play audio', '播放音频')}
-              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/8 text-white/75 transition-colors hover:bg-white/14 hover:text-white"
+              aria-label={
+                status.playing ? t('Pause playback', '暂停播放') : t('Play audio', '播放音频')
+              }
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/85 transition-colors hover:bg-white/16 hover:text-white"
             >
               {status.playing ? <PauseIcon size={12} /> : <PlayIcon size={12} />}
             </button>
-            <span className="min-w-0 flex-1 truncate text-white/62" title={status.fileName ?? ''}>
+            <span className="min-w-0 flex-1 truncate text-white/80" title={status.fileName ?? ''}>
               {status.fileName}
             </span>
-            <span className="shrink-0 font-mono text-[9.5px] tabular-nums text-white/38">
+            <span className="shrink-0 font-mono text-[10px] tabular-nums text-white/70">
               {formatClock(status.currentTime)} / {formatClock(duration)}
             </span>
           </div>
         ) : null}
 
-        <div className="ml-auto flex shrink-0 items-center gap-3 font-mono text-[9px] text-white/28">
+        <div className="ml-auto flex shrink-0 items-center gap-3 font-mono text-[10px] text-white/65">
           {status.sampleRate > 0 ? (
             <span className="hidden sm:inline">
               FFT {settings.fftSize} · {(status.sampleRate / 1000).toFixed(1)} kHz

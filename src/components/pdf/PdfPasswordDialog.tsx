@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
+import { Dialog } from '../ui/Dialog';
 import { IconButton } from '../ui/IconButton';
 import { CloseIcon, LockIcon } from '../icons';
 import { t } from '../../lib/i18n';
@@ -21,39 +22,23 @@ export function PdfPasswordDialog({
 }: PdfPasswordDialogProps) {
   const [password, setPassword] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const onCloseRef = useRef(onClose);
-  const busyRef = useRef(busy);
-  onCloseRef.current = onClose;
-  busyRef.current = busy;
 
   useEffect(() => {
     if (!open) return;
     setPassword('');
-    const timer = window.setTimeout(() => inputRef.current?.focus(), 0);
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busyRef.current) onCloseRef.current();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('keydown', onKeyDown);
-    };
   }, [open]);
 
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-[96] flex items-end justify-center bg-ink/25 p-4 backdrop-blur-sm sm:items-center"
-      onPointerDown={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose();
-      }}
+    <Dialog
+      open={open}
+      onClose={onClose}
+      labelledBy="pdf-password-title"
+      initialFocusRef={inputRef}
+      closeOnEscape={!busy}
+      dismissOnBackdrop={!busy}
+      className="max-w-sm"
     >
       <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pdf-password-title"
-        className="w-full max-w-sm rounded-2xl border border-line bg-surface p-5 text-left shadow-float"
         onSubmit={(event) => {
           event.preventDefault();
           if (!busy && password) onSubmit(password);
@@ -68,12 +53,7 @@ export function PdfPasswordDialog({
               {t('This PDF is encrypted', '此 PDF 已加密')}
             </h2>
           </div>
-          <IconButton
-            label={t('Close', '关闭')}
-            size="sm"
-            disabled={busy}
-            onClick={onClose}
-          >
+          <IconButton label={t('Close', '关闭')} size="sm" disabled={busy} onClick={onClose}>
             <CloseIcon size={14} />
           </IconButton>
         </div>
@@ -85,7 +65,10 @@ export function PdfPasswordDialog({
           )}
         </p>
 
-        <label htmlFor="pdf-password" className="mt-4 block font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
+        <label
+          htmlFor="pdf-password"
+          className="mt-4 block font-mono text-[9px] uppercase tracking-[0.14em] text-faint"
+        >
           {t('Password', '密码')}
         </label>
         <input
@@ -113,6 +96,6 @@ export function PdfPasswordDialog({
           </Button>
         </div>
       </form>
-    </div>
+    </Dialog>
   );
 }

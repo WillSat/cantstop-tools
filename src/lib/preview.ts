@@ -9,7 +9,10 @@ export interface NativePreview {
  * Returns null when the browser cannot decode the file (e.g. HEIC / JXL),
  * in which case the caller falls back to the WASM worker.
  */
-export async function createNativePreview(file: File, maxSize = 360): Promise<NativePreview | null> {
+export async function createNativePreview(
+  file: File,
+  maxSize = 360,
+): Promise<NativePreview | null> {
   let bitmap: ImageBitmap | null = null;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });

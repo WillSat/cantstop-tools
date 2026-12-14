@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { CACHE_PREFIX, PWA_CACHE_CLEARED_EVENT, hasOfflineShell } from './pwaState';
 
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -28,10 +29,23 @@ export interface PwaCacheInfo {
   groups: PwaCacheGroup[];
 }
 
+export interface PwaCacheClearResult {
+  /** Cache deletion finished without errors. */
+  ok: boolean;
+  /** The current app shell was rebuilt from the network after clearing. */
+  rebuilt: boolean;
+  /** Number of `cantstop-*` caches removed. */
+  cleared: number;
+  /** True when the service worker handled the clear; false for the page fallback. */
+  viaServiceWorker: boolean;
+}
+
 interface PwaContextValue {
   online: boolean;
   supported: boolean;
   controlled: boolean;
+  /** Derived from the actual shell cache, not from service worker control alone. */
+  offlineReady: boolean;
   updateReady: boolean;
   canInstall: boolean;
   checking: boolean;
@@ -41,10 +55,11 @@ interface PwaContextValue {
   dismissUpdate: () => void;
   checkForUpdate: () => Promise<void>;
   refreshCacheInfo: () => Promise<void>;
-  clearCaches: () => Promise<void>;
+  clearCaches: () => Promise<PwaCacheClearResult>;
 }
 
-const CACHE_PREFIX = 'cantstop-';
+const SW_CLEAR_ACK_TIMEOUT = 1500;
+const SW_CLEAR_TIMEOUT = 30_000;
 const PwaContext = createContext<PwaContextValue | null>(null);
 
 /** Cache Storage has no size metadata, so sum the decoded response bodies. */
@@ -69,12 +84,112 @@ async function measureCache(name: string): Promise<PwaCacheGroup> {
   return group;
 }
 
+interface ClearReplyData {
+  type?: string;
+  ok?: boolean;
+  rebuilt?: boolean;
+  cleared?: number;
+}
+
+/**
+ * Ask the service worker to clear `cantstop-*` caches and rebuild the shell.
+ *
+ * Returns `null` when the worker does not acknowledge the protocol (for
+ * example a worker from an older deployment); the caller then falls back to
+ * clearing caches from the page.
+ */
+function requestServiceWorkerClear(worker: ServiceWorker): Promise<PwaCacheClearResult | null> {
+  return new Promise((resolve) => {
+    if (typeof MessageChannel === 'undefined') {
+      resolve(null);
+      return;
+    }
+
+    const channel = new MessageChannel();
+    let settled = false;
+    let ackTimer: number | undefined;
+    let resultTimer: number | undefined;
+
+    const finish = (result: PwaCacheClearResult | null) => {
+      if (settled) return;
+      settled = true;
+      if (ackTimer !== undefined) window.clearTimeout(ackTimer);
+      if (resultTimer !== undefined) window.clearTimeout(resultTimer);
+      channel.port1.onmessage = null;
+      channel.port1.close();
+      resolve(result);
+    };
+
+    const finishWithResult = (data: ClearReplyData) => {
+      finish({
+        ok: Boolean(data.ok),
+        rebuilt: Boolean(data.rebuilt),
+        cleared: typeof data.cleared === 'number' ? data.cleared : 0,
+        viaServiceWorker: true,
+      });
+    };
+
+    channel.port1.onmessage = (event: MessageEvent) => {
+      const data = event.data as ClearReplyData | null;
+      if (!data || typeof data !== 'object') return;
+
+      if (data.type === 'CLEAR_CACHES_ACK') {
+        if (ackTimer !== undefined) {
+          window.clearTimeout(ackTimer);
+          ackTimer = undefined;
+        }
+        if (resultTimer === undefined) {
+          resultTimer = window.setTimeout(
+            () => finish({ ok: false, rebuilt: false, cleared: 0, viaServiceWorker: true }),
+            SW_CLEAR_TIMEOUT,
+          );
+        }
+        return;
+      }
+
+      if (data.type === 'CLEAR_CACHES_RESULT') {
+        finishWithResult(data);
+      }
+    };
+
+    ackTimer = window.setTimeout(() => finish(null), SW_CLEAR_ACK_TIMEOUT);
+    try {
+      worker.postMessage({ type: 'CLEAR_CACHES' }, [channel.port2]);
+    } catch {
+      finish(null);
+    }
+  });
+}
+
+async function clearCachesFromPage(): Promise<PwaCacheClearResult> {
+  if (typeof caches === 'undefined') {
+    return { ok: false, rebuilt: false, cleared: 0, viaServiceWorker: false };
+  }
+  try {
+    const keys = (await caches.keys()).filter((key) => key.startsWith(CACHE_PREFIX));
+    const results = await Promise.allSettled(keys.map((key) => caches.delete(key)));
+    const cleared = results.filter(
+      (result) => result.status === 'fulfilled' && result.value,
+    ).length;
+    const ok = results.every((result) => result.status === 'fulfilled');
+    return { ok, rebuilt: false, cleared, viaServiceWorker: false };
+  } catch {
+    return { ok: false, rebuilt: false, cleared: 0, viaServiceWorker: false };
+  }
+}
+
+function findActiveWorker(registration: ServiceWorkerRegistration | null): ServiceWorker | null {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return null;
+  return navigator.serviceWorker.controller ?? registration?.active ?? null;
+}
+
 export function PwaProvider({ children }: { children: ReactNode }) {
   const [online, setOnline] = useState(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine,
   );
   const [supported, setSupported] = useState(false);
   const [controlled, setControlled] = useState(false);
+  const [offlineReady, setOfflineReady] = useState(false);
   const [updateReady, setUpdateReady] = useState(false);
   const [canInstall, setCanInstall] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -84,6 +199,7 @@ export function PwaProvider({ children }: { children: ReactNode }) {
   const installPromptRef = useRef<InstallPromptEvent | null>(null);
   const reloadingRef = useRef(false);
   const warmedRef = useRef(false);
+  const updateFallbackTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const onOnline = () => setOnline(true);
@@ -111,39 +227,76 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // The shell cache can outlive or disappear independently of the service
+  // worker, so derive offline readiness from Cache Storage itself.
+  useEffect(() => {
+    let cancelled = false;
+    void hasOfflineShell().then((ready) => {
+      if (!cancelled) setOfflineReady(ready);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (updateFallbackTimerRef.current !== null) {
+        window.clearTimeout(updateFallbackTimerRef.current);
+        updateFallbackTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const refreshOfflineReady = useCallback(async () => {
+    const ready = await hasOfflineShell();
+    setOfflineReady(ready);
+    return ready;
+  }, []);
+
+  const warmLoadedAssets = useCallback(() => {
+    if (warmedRef.current) return false;
+    const controller = findActiveWorker(registrationRef.current);
+    if (!controller) return false;
+
+    const origin = window.location.origin;
+    const urls = performance
+      .getEntriesByType('resource')
+      .map((entry) => entry.name)
+      .filter((name) => name.startsWith(`${origin}/assets/`));
+    if (urls.length === 0) return false;
+
+    warmedRef.current = true;
+    controller.postMessage({ type: 'CACHE_URLS', urls });
+    return true;
+  }, []);
+
   useEffect(() => {
     if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return;
 
     setSupported(true);
     let cancelled = false;
-
-    const warmLoadedAssets = () => {
-      if (warmedRef.current) return;
-      const controller = navigator.serviceWorker.controller;
-      if (!controller) return;
-      warmedRef.current = true;
-
-      const urls = performance
-        .getEntriesByType('resource')
-        .map((entry) => entry.name)
-        .filter((name) => name.startsWith(`${window.location.origin}/assets/`));
-
-      if (urls.length > 0) {
-        controller.postMessage({ type: 'CACHE_URLS', urls });
-      }
-    };
+    const cleanups: Array<() => void> = [];
 
     const onControllerChange = () => {
       setControlled(true);
       if (reloadingRef.current) {
         reloadingRef.current = false;
+        if (updateFallbackTimerRef.current !== null) {
+          window.clearTimeout(updateFallbackTimerRef.current);
+          updateFallbackTimerRef.current = null;
+        }
         window.location.reload();
         return;
       }
+      void refreshOfflineReady();
       warmLoadedAssets();
     };
 
     navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+    cleanups.push(() =>
+      navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange),
+    );
 
     const register = async () => {
       try {
@@ -156,6 +309,7 @@ export function PwaProvider({ children }: { children: ReactNode }) {
 
         if (navigator.serviceWorker.controller) {
           setControlled(true);
+          void refreshOfflineReady();
           warmLoadedAssets();
         }
 
@@ -163,15 +317,27 @@ export function PwaProvider({ children }: { children: ReactNode }) {
           setUpdateReady(true);
         }
 
-        registration.addEventListener('updatefound', () => {
-          const installing = registration.installing;
-          if (!installing) return;
-          installing.addEventListener('statechange', () => {
-            if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+        const watchedWorkers = new WeakSet<ServiceWorker>();
+        const watchInstalling = (worker: ServiceWorker | null) => {
+          if (!worker || watchedWorkers.has(worker)) return;
+          watchedWorkers.add(worker);
+          const onStateChange = () => {
+            if (cancelled) return;
+            if (worker.state === 'installed' && navigator.serviceWorker.controller) {
               setUpdateReady(true);
             }
-          });
-        });
+          };
+          worker.addEventListener('statechange', onStateChange);
+          cleanups.push(() => worker.removeEventListener('statechange', onStateChange));
+          onStateChange();
+        };
+
+        const onUpdateFound = () => {
+          watchInstalling(registration.installing);
+        };
+        registration.addEventListener('updatefound', onUpdateFound);
+        cleanups.push(() => registration.removeEventListener('updatefound', onUpdateFound));
+        if (registration.installing) watchInstalling(registration.installing);
 
         // Check once per page load. The updatefound listener handles the rest.
         void registration.update().catch(() => undefined);
@@ -193,9 +359,10 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
       window.removeEventListener('load', onLoad);
-      navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+      for (const cleanup of cleanups) cleanup();
+      cleanups.length = 0;
     };
-  }, []);
+  }, [refreshOfflineReady, warmLoadedAssets]);
 
   const install = useCallback(async () => {
     const prompt = installPromptRef.current;
@@ -221,8 +388,12 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     reloadingRef.current = true;
     waiting.postMessage({ type: 'SKIP_WAITING' });
 
+    if (updateFallbackTimerRef.current !== null) {
+      window.clearTimeout(updateFallbackTimerRef.current);
+    }
     // Fallback for browsers that do not fire controllerchange promptly.
-    window.setTimeout(() => {
+    updateFallbackTimerRef.current = window.setTimeout(() => {
+      updateFallbackTimerRef.current = null;
       if (reloadingRef.current) {
         reloadingRef.current = false;
         window.location.reload();
@@ -252,14 +423,19 @@ export function PwaProvider({ children }: { children: ReactNode }) {
   const refreshCacheInfo = useCallback(async () => {
     if (typeof caches === 'undefined') {
       setCacheInfo(null);
+      setOfflineReady(false);
       return;
     }
     try {
       const keys = (await caches.keys()).filter((key) => key.startsWith(CACHE_PREFIX));
-      const [estimate, groups] = await Promise.all([
-        navigator.storage?.estimate ? navigator.storage.estimate() : Promise.resolve(null),
+      const [estimate, groups, ready] = await Promise.all([
+        navigator.storage?.estimate
+          ? navigator.storage.estimate().catch(() => null)
+          : Promise.resolve(null),
         Promise.all(keys.map(measureCache)),
+        hasOfflineShell(),
       ]);
+      setOfflineReady(ready);
       setCacheInfo({
         usage: estimate?.usage ?? 0,
         quota: estimate?.quota ?? 0,
@@ -269,26 +445,35 @@ export function PwaProvider({ children }: { children: ReactNode }) {
       });
     } catch {
       setCacheInfo(null);
+      setOfflineReady(await hasOfflineShell());
     }
   }, []);
 
-  const clearCaches = useCallback(async () => {
-    if (typeof caches === 'undefined') return;
-    try {
-      const keys = (await caches.keys()).filter((key) => key.startsWith(CACHE_PREFIX));
-      await Promise.all(keys.map((key) => caches.delete(key)));
-    } catch {
-      // Cache storage can be unavailable in private modes.
-    } finally {
-      await refreshCacheInfo();
+  const clearCaches = useCallback(async (): Promise<PwaCacheClearResult> => {
+    const worker = findActiveWorker(registrationRef.current);
+    let result = worker ? await requestServiceWorkerClear(worker) : null;
+    if (!result) {
+      // No active worker yet, or an older worker that ignores CLEAR_CACHES.
+      result = await clearCachesFromPage();
     }
-  }, [refreshCacheInfo]);
+
+    warmedRef.current = false;
+    window.dispatchEvent(
+      new CustomEvent(PWA_CACHE_CLEARED_EVENT, {
+        detail: { ok: result.ok, rebuilt: result.rebuilt, cleared: result.cleared },
+      }),
+    );
+    await refreshCacheInfo();
+    if (result.rebuilt) warmLoadedAssets();
+    return result;
+  }, [refreshCacheInfo, warmLoadedAssets]);
 
   const value = useMemo<PwaContextValue>(
     () => ({
       online,
       supported,
       controlled,
+      offlineReady,
       updateReady,
       canInstall,
       checking,
@@ -304,6 +489,7 @@ export function PwaProvider({ children }: { children: ReactNode }) {
       online,
       supported,
       controlled,
+      offlineReady,
       updateReady,
       canInstall,
       checking,

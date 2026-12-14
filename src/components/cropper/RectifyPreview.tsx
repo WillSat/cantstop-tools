@@ -74,6 +74,7 @@ export function RectifyPreview({
       {valid && sourceReady ? (
         <canvas
           ref={canvasRef}
+          role="img"
           className="block h-auto max-h-[152px] w-auto max-w-full"
           aria-label={t('Perspective correction preview', '透视校正预览')}
         />

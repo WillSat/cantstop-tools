@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { FileDropzone } from '../common/FileDropzone';
-import { PdfDropzone } from './PdfDropzone';
 import { PdfPasswordDialog } from './PdfPasswordDialog';
 import { useToast } from '../ui/Toast';
 import {
@@ -10,7 +9,6 @@ import {
   CloseIcon,
   DownloadIcon,
   FileTextIcon,
-  ImagePlusIcon,
   SpinnerIcon,
   TrashIcon,
 } from '../icons';
@@ -259,7 +257,11 @@ export function PdfImagesPanel() {
                   className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-2 py-1.5"
                 >
                   <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-sunken/40">
-                    <img src={image.thumbnailUrl} alt="" className="max-h-full max-w-full object-contain" />
+                    <img
+                      src={image.thumbnailUrl}
+                      alt=""
+                      className="max-h-full max-w-full object-contain"
+                    />
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[10.5px] text-ink" title={image.name}>
@@ -316,13 +318,20 @@ export function PdfImagesPanel() {
           </>
         )}
         {imagesProgress ? (
-          <p className="mt-2 flex items-center gap-2 text-[10px] text-muted">
+          <p
+            role="status"
+            aria-live="polite"
+            className="mt-2 flex items-center gap-2 text-[10px] text-muted"
+          >
             <SpinnerIcon size={12} className="text-accent" />
             {imagesProgress}
           </p>
         ) : null}
         {imagesError ? (
-          <p role="alert" className="mt-2 rounded-xl border border-danger/20 bg-danger/5 px-3 py-2 text-[10.5px] leading-relaxed text-danger">
+          <p
+            role="alert"
+            className="mt-2 rounded-xl border border-danger/20 bg-danger/5 px-3 py-2 text-[10.5px] leading-relaxed text-danger"
+          >
             {imagesError}
           </p>
         ) : null}
@@ -335,58 +344,76 @@ export function PdfImagesPanel() {
           '把每一页渲染为 PNG 图片，并打包为 ZIP 下载。',
         )}
       >
-        <PdfDropzone
+        <FileDropzone
           compact
+          accept="application/pdf,.pdf"
+          multiple={false}
+          showPaste={false}
+          icon={<FileTextIcon size={15} />}
+          title={t('Choose a PDF', '选择 PDF 文件')}
+          draggingTitle={t('Drop the PDF here', '松开以读取 PDF')}
+          chooseLabel={t('Choose a PDF', '选择 PDF')}
+          hint={t('Drag or click to choose', '拖拽或点击选择')}
           disabled={pdfBusy}
-          onFile={(file) => void loadPdfFile(file)}
+          onFiles={(files) => {
+            const file = files[0];
+            if (file) void loadPdfFile(file);
+          }}
         />
         {pdfInfo ? (
-          <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-line bg-surface px-2.5 py-2">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-ink">
-              <FileTextIcon size={16} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[10.5px] text-ink" title={pdfInfo.fileName}>
-                {pdfInfo.fileName}
-              </p>
-              <p className="font-mono text-[8.5px] text-faint">
-                {pdfInfo.pageCount} {t('pages', '页')} · {formatBytes(pdfInfo.fileSize)}
-              </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2.5 rounded-xl border border-line bg-surface px-2.5 py-2">
+            <div className="flex min-w-[130px] flex-1 items-center gap-2.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-ink">
+                <FileTextIcon size={16} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[10.5px] text-ink" title={pdfInfo.fileName}>
+                  {pdfInfo.fileName}
+                </p>
+                <p className="font-mono text-[8.5px] whitespace-nowrap text-faint">
+                  {pdfInfo.pageCount} {t('pages', '页')} · {formatBytes(pdfInfo.fileSize)}
+                </p>
+              </div>
             </div>
-            <Button
-              size="sm"
-              icon={<DownloadIcon size={13} />}
-              loading={pdfBusy}
-              onClick={() => void exportPdfImages()}
-              disabled={pdfBusy}
-            >
-              {t('Export PNGs', '导出 PNG')}
-            </Button>
-            <IconButton
-              label={t('Remove PDF', '移除 PDF')}
-              size="sm"
-              disabled={pdfBusy}
-              onClick={resetPdf}
-            >
-              <CloseIcon size={13} />
-            </IconButton>
+            <div className="ml-auto flex shrink-0 items-center gap-1.5">
+              <Button
+                size="sm"
+                icon={<DownloadIcon size={13} />}
+                loading={pdfBusy}
+                onClick={() => void exportPdfImages()}
+                disabled={pdfBusy}
+              >
+                {t('Export PNGs', '导出 PNG')}
+              </Button>
+              <IconButton
+                label={t('Remove PDF', '移除 PDF')}
+                size="sm"
+                disabled={pdfBusy}
+                onClick={resetPdf}
+              >
+                <CloseIcon size={13} />
+              </IconButton>
+            </div>
           </div>
         ) : null}
         {pdfProgress ? (
-          <p className="mt-2 flex items-center gap-2 text-[10px] text-muted">
+          <p
+            role="status"
+            aria-live="polite"
+            className="mt-2 flex items-center gap-2 text-[10px] text-muted"
+          >
             <SpinnerIcon size={12} className="text-accent" />
             {pdfProgress}
           </p>
         ) : null}
         {pdfError ? (
-          <p role="alert" className="mt-2 rounded-xl border border-danger/20 bg-danger/5 px-3 py-2 text-[10.5px] leading-relaxed text-danger">
+          <p
+            role="alert"
+            className="mt-2 rounded-xl border border-danger/20 bg-danger/5 px-3 py-2 text-[10.5px] leading-relaxed text-danger"
+          >
             {pdfError}
           </p>
         ) : null}
-        <p className="mt-3 flex items-center gap-1.5 text-[10px] text-faint">
-          <ImagePlusIcon size={12} className="text-accent" />
-          {t('PNG · one file per page · ZIP download', 'PNG · 每页一个文件 · ZIP 下载')}
-        </p>
       </Panel>
 
       <PdfPasswordDialog

@@ -269,13 +269,7 @@ export function MathFieldEditor({
     // Created once: callbacks, label and initial value are read through refs.
   }, []);
 
-  return (
-    <div
-      ref={hostRef}
-      className={className}
-      onClick={() => fieldRef.current?.focus()}
-    />
-  );
+  return <div ref={hostRef} className={className} onClick={() => fieldRef.current?.focus()} />;
 }
 
 /**

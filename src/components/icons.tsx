@@ -204,6 +204,15 @@ export const LayersIcon = (props: IconProps) => (
   </Icon>
 );
 
+export const GridIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
+    <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" />
+    <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" />
+    <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" />
+  </Icon>
+);
+
 export const SlidersIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M5 6.5h6M15 6.5h4M5 12h2M11 12h8M5 17.5h8M17 17.5h2" />
@@ -292,4 +301,3 @@ export const PasteIcon = (props: IconProps) => (
     <path d="M9.5 4.5v-1a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1M9.5 8h5M9.5 11.5h5M9.5 15h3" />
   </Icon>
 );
-

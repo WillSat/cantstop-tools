@@ -24,7 +24,7 @@ export function OutputCard({ result, error, className, onCopy, onDownload }: Out
         <div className="flex min-w-0 items-baseline gap-2">
           <h2 className="shrink-0 text-[13px] font-medium text-ink">{t('Output', '输出')}</h2>
           {result ? (
-            <span className="truncate font-mono text-[9.5px] text-faint">{result.detail}</span>
+            <span className="truncate font-mono text-[10.5px] text-faint">{result.detail}</span>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
@@ -41,9 +41,19 @@ export function OutputCard({ result, error, className, onCopy, onDownload }: Out
         </div>
       </div>
 
-      <div aria-live="polite">
+      <div>
+        <p className="sr-only" role="status">
+          {result
+            ? t('Output updated', '结果已更新')
+            : error
+              ? t('Operation failed', '操作失败')
+              : ''}
+        </p>
         {error ? (
-          <div className="flex min-h-[200px] items-start gap-2.5 px-5 py-4 text-[11.5px] leading-relaxed text-danger">
+          <div
+            role="alert"
+            className="flex min-h-[200px] items-start gap-2.5 px-5 py-4 text-[12px] leading-relaxed text-danger"
+          >
             <AlertIcon size={14} className="mt-0.5 shrink-0" />
             {error}
           </div>
@@ -67,15 +77,20 @@ export function OutputCard({ result, error, className, onCopy, onDownload }: Out
           ) : (
             <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 px-5 py-8 text-center">
               <ImageIcon size={22} className="text-faint" />
-              <p className="text-[11.5px] text-muted">{result.mimeType}</p>
-              <p className="text-[10.5px] text-faint">
-                {t('This format can\'t be previewed. Download it instead.', '该格式无法预览，请直接下载。')}
+              <p className="text-[12px] text-muted">{result.mimeType}</p>
+              <p className="text-[11px] text-faint">
+                {t(
+                  "This format can't be previewed. Download it instead.",
+                  '该格式无法预览，请直接下载。',
+                )}
               </p>
             </div>
           )
         ) : (
           <div className="flex min-h-[200px] items-center justify-center px-5 py-8">
-            <p className="text-[11px] text-faint">{t('Result will appear here', '结果会显示在这里')}</p>
+            <p className="text-[11.5px] text-faint">
+              {t('Result will appear here', '结果会显示在这里')}
+            </p>
           </div>
         )}
       </div>

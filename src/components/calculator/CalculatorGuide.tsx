@@ -12,11 +12,13 @@ function Bullet({ children }: { children: string }) {
 export function CalculatorGuide() {
   return (
     <section className="mt-4 rounded-[24px] border border-line bg-surface/60 p-5 sm:p-6">
-      <h2 className="text-[13px] font-medium text-ink">{t('About the calculator', '关于高级计算')}</h2>
+      <h2 className="text-[13px] font-medium text-ink">
+        {t('About the calculator', '关于高级计算')}
+      </h2>
       <p className="mt-2 max-w-[760px] text-[11.5px] leading-relaxed text-muted">
         {t(
-          'Edit a formula directly, insert symbols when needed, and calculate exact or high-precision results. Equations are solved automatically, all in your browser.',
-          '直接编辑公式、按需插入符号，并得到精确或高精度结果。包含等式的公式会自动求解，全部在浏览器本地完成。',
+          'Edit a formula directly, insert symbols when needed, and calculate exact or high-precision results. Equations are solved automatically.',
+          '直接编辑公式、按需插入符号，并得到精确或高精度结果。包含等式的公式会自动求解。',
         )}
       </p>
 
@@ -31,10 +33,7 @@ export function CalculatorGuide() {
               )}
             </Bullet>
             <Bullet>
-              {t(
-                'Press Enter or Ctrl/⌘ + Enter to calculate.',
-                '按回车或 Ctrl/⌘ + Enter 计算。',
-              )}
+              {t('Press Enter or Ctrl/⌘ + Enter to calculate.', '按回车或 Ctrl/⌘ + Enter 计算。')}
             </Bullet>
             <Bullet>
               {t(
@@ -55,10 +54,7 @@ export function CalculatorGuide() {
               )}
             </Bullet>
             <Bullet>
-              {t(
-                'Trigonometric equations return principal solutions.',
-                '三角方程返回主值解。',
-              )}
+              {t('Trigonometric equations return principal solutions.', '三角方程返回主值解。')}
             </Bullet>
             <Bullet>
               {t(
@@ -88,7 +84,7 @@ export function CalculatorGuide() {
         </div>
       </div>
 
-      <p className="mt-4 text-[10px] leading-relaxed text-faint">
+      <p className="mt-4 text-[10.5px] leading-relaxed text-faint">
         {t(
           'Calculations run locally; nothing is sent to a server.',
           '计算在浏览器本地完成，不会发送到服务器。',

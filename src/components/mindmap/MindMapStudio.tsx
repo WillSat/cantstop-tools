@@ -1,63 +1,79 @@
 import {
-  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
-  type ReactNode,
 } from 'react';
-import { createPortal } from 'react-dom';
 import { t } from '../../lib/i18n';
 import { useTheme, type ResolvedTheme, type ThemePreference } from '../../hooks/useTheme';
 import {
   ArrowLeftIcon,
-  ArrowRightIcon,
   ChevronDownIcon,
-  CopyIcon,
   DownloadIcon,
   LockIcon,
-  PasteIcon,
   PlusIcon,
-  TrashIcon,
   UnlockIcon,
 } from '../icons';
 import { useToast } from '../ui/Toast';
 import { clamp, cn, uid } from '../../lib/utils';
 import { MM_GLASS as GLASS } from './mindmapStyles';
-import { MindMapOverview } from './MindMapOverview';
-import { InlineLatex } from './InlineLatex';
+import { MindMapOverview, type MindMapOverviewActionError } from './MindMapOverview';
 import {
   MINDMAP_IMAGE_PADDING,
   downloadBlobFile,
+  exportMindMap,
+  exportMindMapBackup,
   renderMindMapImage,
 } from '../../lib/mindmapExport';
 import { subscribeLatexMetrics } from '../../lib/latexMetrics';
 import { MindMapThemeToggle } from './MindMapThemeToggle';
 import { MindMapOutline } from './MindMapOutline';
+import { MindMapSettingsPanel, type ZoomMode } from './MindMapSettingsPanel';
+import { NodeCard } from './MindMapNodeCard';
+import { CanvasViewIcon, MoreIcon, OutlineViewIcon } from './MindMapIcons';
+import { MindMapNodeMenu } from './MindMapNodeMenu';
+import { MindMapExportMenu, MindMapRootPagesMenu } from './MindMapMenus';
+import { MindMapZoomControls } from './MindMapZoomControls';
+import { CanvasPattern } from './MindMapCanvasPattern';
 import {
-  CANVAS_BACKGROUNDS,
-  CANVAS_PATTERNS,
+  IS_SAFARI,
+  VIEW_MODE_KEY,
+  ZOOM_MODE_KEY,
+  browserTopBarColor,
+  readViewMode,
+  readZoomMode,
+  themeHue,
+  type ViewMode,
+} from './mindmapEditorChrome';
+import {
+  buildNodeClipboardPayload,
+  materializeClipboardPayload,
+  parseNodeClipboard,
+  readTextFromClipboard,
+  writeTextToClipboard,
+  type NodeClipboardPayload,
+} from './mindmapNodeClipboard';
+import {
+  MindMapErrorBanner,
+  MindMapErrorScreen,
+  MindMapLoadingState,
+  MindMapSaveStatus,
+} from './MindMapStorageUi';
+import { useMindMapPersistence } from './useMindMapPersistence';
+import {
   DEFAULT_APPEARANCE,
-  MINDMAP_FONTS,
   MINDMAP_THEMES,
   canvasBackgroundColor,
   canvasFontFamily,
-  createMindMapFile,
   descendantCounts,
   descendantsOf,
-  exportMindMap,
-  listMindMapFiles,
-  loadMindMapFile,
   rootOf,
-  saveMindMapFile,
-  splitNodeTextLines,
-  type MindMapFileRecord,
-  type CanvasPatternId,
+  summarizeMindMapFile,
   type MindMapAppearance,
+  type MindMapFileRecord,
   type MindMapFileSummary,
   type MindMapNode,
   type PositionedNode,
@@ -68,912 +84,31 @@ import {
   classifyMindMapSharedNodes,
   layoutMindMapPage,
 } from '../../lib/mindmapPage';
-
-type SaveState = 'saved' | 'saving' | 'error';
-
-type ZoomMode = 'transform' | 'css-zoom';
-type ViewMode = 'canvas' | 'outline';
-const TOP_BAR_GLASS_ALPHA = 0.72;
-
-function hexToRgb(hex: string): [number, number, number] | null {
-  let value = hex.trim().replace(/^#/, '');
-  if (value.length === 3) {
-    value = value
-      .split('')
-      .map((character) => character + character)
-      .join('');
-  }
-  if (!/^[0-9a-f]{6}$/i.test(value)) return null;
-  return [
-    Number.parseInt(value.slice(0, 2), 16),
-    Number.parseInt(value.slice(2, 4), 16),
-    Number.parseInt(value.slice(4, 6), 16),
-  ];
-}
-
-function browserTopBarColor(canvasColor: string, dark: boolean): string {
-  const canvas = hexToRgb(canvasColor);
-  if (!canvas) return canvasColor;
-  const glass = dark ? [24, 26, 23] : [255, 255, 255];
-  const channels = glass.map((channel, index) =>
-    Math.round(
-      channel * TOP_BAR_GLASS_ALPHA + canvas[index] * (1 - TOP_BAR_GLASS_ALPHA),
-    ),
-  );
-  return `#${channels
-    .map((channel) => channel.toString(16).padStart(2, '0'))
-    .join('')}`;
-}
-
-const ZOOM_MODE_KEY = 'cantstop-mindmap-zoom-mode-v2';
-const VIEW_MODE_KEY = 'cantstop-mindmap-view-mode';
-const IS_MAC_PLATFORM =
-  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
-const MOD_LABEL = IS_MAC_PLATFORM ? '⌘' : 'Ctrl+';
-const COPY_SHORTCUT = `${MOD_LABEL}C`;
-const PASTE_SHORTCUT = `${MOD_LABEL}V`;
-
-function readZoomMode(): ZoomMode {
-  try {
-    return localStorage.getItem(ZOOM_MODE_KEY) === 'css-zoom' ? 'css-zoom' : 'transform';
-  } catch {
-    return 'transform';
-  }
-}
-
-function readViewMode(): ViewMode {
-  try {
-    return localStorage.getItem(VIEW_MODE_KEY) === 'outline' ? 'outline' : 'canvas';
-  } catch {
-    return 'canvas';
-  }
-}
-
-
+import {
+  classifyStorageError,
+  createMindMapFile,
+  deleteMindMapFile,
+  estimateMindMapStorage,
+  getMindMapStorageInfo,
+  importMindMapEntries,
+  initializeMindMapStorage,
+  listMindMapFiles,
+  loadMindMapFile,
+  mergePendingJournalRecord,
+  readMindMapPendingJournal,
+  renameMindMapFile,
+  repairMindMapIndex,
+  setMindMapFileLocked,
+  type MindMapStorageError,
+  type MindMapStorageEstimate,
+  type MindMapStorageInitResult,
+} from '../../lib/mindmapStorage';
+import { parseMindMapImport, type MindMapImportFile } from '../../lib/mindmapDocument';
 
 interface SafariGestureEvent extends Event {
   readonly scale: number;
   readonly clientX?: number;
   readonly clientY?: number;
-}
-
-interface NodeClipboardPayload {
-  app: 'cantstop-mindmap-clipboard';
-  version: 1;
-  rootId: string;
-  nodes: MindMapNode[];
-}
-
-const NODE_CLIPBOARD_APP = 'cantstop-mindmap-clipboard';
-
-function parseNodeClipboard(value: unknown): NodeClipboardPayload | null {
-  if (!value || typeof value !== 'object') return null;
-  const raw = value as Record<string, unknown>;
-  if (raw.app !== NODE_CLIPBOARD_APP || raw.version !== 1) return null;
-  if (typeof raw.rootId !== 'string' || !Array.isArray(raw.nodes)) return null;
-  if (raw.nodes.length === 0 || raw.nodes.length > 5000) return null;
-
-  const nodes: MindMapNode[] = [];
-  const seen = new Set<string>();
-  for (const entry of raw.nodes) {
-    if (!entry || typeof entry !== 'object') continue;
-    const record = entry as Record<string, unknown>;
-    if (typeof record.id !== 'string' || !record.id || seen.has(record.id)) continue;
-    if (record.parentId !== null && typeof record.parentId !== 'string') continue;
-    if (typeof record.text !== 'string') continue;
-    seen.add(record.id);
-    const extraParentIds = Array.isArray(record.extraParentIds)
-      ? record.extraParentIds.filter(
-          (id): id is string => typeof id === 'string' && id !== record.id,
-        )
-      : undefined;
-    nodes.push({
-      id: record.id,
-      parentId: (record.parentId as string | null | undefined) ?? null,
-      rootId: typeof record.rootId === 'string' ? record.rootId : record.id,
-      text: record.text.slice(0, 2000),
-      collapsed: record.collapsed === true,
-      ...(record.highlighted === true ? { highlighted: true } : {}),
-      ...(extraParentIds && extraParentIds.length > 0
-        ? { extraParentIds: Array.from(new Set(extraParentIds)) }
-        : {}),
-      ...(typeof record.x === 'number' && Number.isFinite(record.x) ? { x: record.x } : {}),
-      ...(typeof record.y === 'number' && Number.isFinite(record.y) ? { y: record.y } : {}),
-      ...(typeof record.theme === 'number' && Number.isFinite(record.theme)
-        ? { theme: Math.max(0, Math.min(MINDMAP_THEMES.length - 1, Math.round(record.theme))) }
-        : {}),
-    });
-  }
-
-  const byId = new Map(nodes.map((node) => [node.id, node]));
-  const root = byId.get(raw.rootId);
-  if (!root) return null;
-  const children = new Map<string, MindMapNode[]>();
-  for (const node of nodes) {
-    if (node.id === root.id) continue;
-    if (!node.parentId || !byId.has(node.parentId)) return null;
-    const list = children.get(node.parentId) ?? [];
-    list.push(node);
-    children.set(node.parentId, list);
-  }
-  const reachable = new Set<string>([root.id]);
-  const queue = [root.id];
-  while (queue.length > 0) {
-    const current = queue.pop()!;
-    for (const child of children.get(current) ?? []) {
-      if (!reachable.has(child.id)) {
-        reachable.add(child.id);
-        queue.push(child.id);
-      }
-    }
-  }
-  if (reachable.size !== nodes.length) return null;
-  return { app: NODE_CLIPBOARD_APP, version: 1, rootId: root.id, nodes };
-}
-
-function buildNodeClipboardPayload(
-  nodes: MindMapNode[],
-  rootId: string,
-): NodeClipboardPayload | null {
-  const ids = descendantsOf(nodes, rootId);
-  if (!ids.has(rootId)) return null;
-  const subtree = nodes.filter((node) => ids.has(node.id));
-  return {
-    app: NODE_CLIPBOARD_APP,
-    version: 1,
-    rootId,
-    nodes: subtree,
-  };
-}
-
-function materializeClipboardPayload(
-  payload: NodeClipboardPayload,
-  destinationParent: MindMapNode | null,
-  destinationRootId: string,
-  rootPosition?: { x: number; y: number },
-): { nodes: MindMapNode[]; newRootId: string } {
-  const idMap = new Map(payload.nodes.map((node) => [node.id, uid()]));
-  const newRootId = idMap.get(payload.rootId)!;
-  const destinationParentId = destinationParent?.id ?? null;
-  const nodes = payload.nodes.map((node) => {
-    const isSourceRoot = node.id === payload.rootId;
-    const newId = idMap.get(node.id)!;
-    const parentId = isSourceRoot
-      ? destinationParentId
-      : node.parentId
-        ? (idMap.get(node.parentId) ?? null)
-        : null;
-    const rootId = destinationParent ? destinationRootId : newRootId;
-    const extraParentIds = node.extraParentIds
-      ?.map((id) => idMap.get(id))
-      .filter((id): id is string => Boolean(id) && id !== newId && id !== parentId);
-    const next: MindMapNode = {
-      id: newId,
-      parentId,
-      rootId,
-      text: node.text,
-      ...(node.collapsed ? { collapsed: true } : {}),
-      ...(node.highlighted ? { highlighted: true } : {}),
-      ...(extraParentIds && extraParentIds.length > 0
-        ? { extraParentIds: Array.from(new Set(extraParentIds)) }
-        : {}),
-    };
-    if (!destinationParent && isSourceRoot) {
-      next.theme = node.theme ?? 0;
-      next.x = rootPosition?.x ?? node.x ?? 0;
-      next.y = rootPosition?.y ?? node.y ?? 0;
-    }
-    return next;
-  });
-  return { nodes, newRootId };
-}
-
-async function writeTextToClipboard(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    /* fall through to the legacy path */
-  }
-  try {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.setAttribute('readonly', 'true');
-    area.style.position = 'fixed';
-    area.style.left = '-100000px';
-    document.body.appendChild(area);
-    area.select();
-    const copied = document.execCommand('copy');
-    area.remove();
-    return copied;
-  } catch {
-    return false;
-  }
-}
-
-async function readTextFromClipboard(): Promise<string | null> {
-  try {
-    if (navigator.clipboard?.readText) return await navigator.clipboard.readText();
-  } catch {
-    /* permission denied */
-  }
-  return null;
-}
-
-const IS_SAFARI = (() => {
-  if (typeof navigator === 'undefined') return false;
-  const ua = navigator.userAgent;
-  return (
-    (/Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\/|OPR\//.test(ua)) ||
-    /CriOS\/|FxiOS\//.test(ua)
-  );
-})();
-
-function themeHue(index: number): number {
-  return MINDMAP_THEMES[Math.max(0, Math.min(MINDMAP_THEMES.length - 1, index))]?.hue ?? 201;
-}
-
-function OutlineViewIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M4 6h3M10 6h10M4 12h3M10 12h10M4 18h3M10 18h7" />
-      <circle cx="4" cy="6" r="0.6" fill="currentColor" />
-      <circle cx="4" cy="12" r="0.6" fill="currentColor" />
-      <circle cx="4" cy="18" r="0.6" fill="currentColor" />
-    </svg>
-  );
-}
-
-function CanvasViewIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="2.5" y="8.5" width="6" height="7" rx="2" />
-      <rect x="15.5" y="2.5" width="6" height="5" rx="1.5" />
-      <rect x="15.5" y="9.5" width="6" height="5" rx="1.5" />
-      <rect x="15.5" y="16.5" width="6" height="5" rx="1.5" />
-      <path d="M8.5 12h2.5M11 5v14M11 5h4.5M11 12h4.5M11 19h4.5" />
-    </svg>
-  );
-}
-
-function themeLabel(index: number): string {
-  const theme = MINDMAP_THEMES[Math.max(0, Math.min(MINDMAP_THEMES.length - 1, index))] ?? MINDMAP_THEMES[0];
-  return t(theme.name[0], theme.name[1]);
-}
-
-function formatFileDate(iso: string): string {
-  const date = new Date(iso);
-  if (!Number.isFinite(date.getTime())) return '—';
-  return date.toLocaleDateString();
-}
-
-function patternPreview(pattern: string): CSSProperties {
-  const line = 'rgba(30, 34, 28, 0.3)';
-  if (pattern === 'dots') {
-    return {
-      backgroundImage: `radial-gradient(circle, ${line} 1px, transparent 1.2px)`,
-      backgroundSize: '6px 6px',
-    };
-  }
-  if (pattern === 'horizontal') {
-    return {
-      backgroundImage: `repeating-linear-gradient(0deg, ${line} 0 1px, transparent 1px 5px)`,
-    };
-  }
-  if (pattern === 'diagonal') {
-    return {
-      backgroundImage: `repeating-linear-gradient(45deg, ${line} 0 1px, transparent 1px 5px)`,
-    };
-  }
-  if (pattern === 'grid') {
-    return {
-      backgroundImage: `linear-gradient(0deg, ${line} 1px, transparent 1px), linear-gradient(90deg, ${line} 1px, transparent 1px)`,
-      backgroundSize: '6px 6px',
-    };
-  }
-  return {};
-}
-
-function CanvasPattern({ pattern, dark }: { pattern: CanvasPatternId; dark: boolean }) {
-  if (pattern === 'none') return null;
-  const id = `mm-canvas-${pattern}`;
-  const dot = dark ? 'rgba(236,233,224,0.2)' : 'rgba(30,34,28,0.2)';
-  const line = dark ? 'rgba(236,233,224,0.14)' : 'rgba(30,34,28,0.14)';
-  return (
-    <svg
-      className="mm-canvas-pattern pointer-events-none absolute left-0 top-0 overflow-visible"
-      width="1"
-      height="1"
-      aria-hidden="true"
-    >
-      <defs>
-        {pattern === 'dots' ? (
-          <pattern id={id} width="30" height="30" patternUnits="userSpaceOnUse">
-            <circle cx="1" cy="1" r="1" fill={dot} />
-          </pattern>
-        ) : null}
-        {pattern === 'horizontal' ? (
-          <pattern id={id} width="16" height="16" patternUnits="userSpaceOnUse">
-            <path d="M0 0H16" stroke={line} strokeWidth="1" fill="none" />
-          </pattern>
-        ) : null}
-        {pattern === 'diagonal' ? (
-          <pattern id={id} width="16" height="16" patternUnits="userSpaceOnUse">
-            <path d="M0 16 16 0" stroke={line} strokeWidth="1" fill="none" />
-          </pattern>
-        ) : null}
-        {pattern === 'grid' ? (
-          <pattern id={id} width="28" height="28" patternUnits="userSpaceOnUse">
-            <path d="M0 0H28M0 0V28" stroke={line} strokeWidth="1" fill="none" />
-          </pattern>
-        ) : null}
-      </defs>
-      <rect x="-50000" y="-50000" width="100000" height="100000" fill={`url(#${id})`} />
-    </svg>
-  );
-}
-
-function rootVisual(hue: number): CSSProperties {
-  return {
-    background: `hsl(${hue} 44% 42%)`,
-    color: '#fffdf5',
-    boxShadow: `0 32px 76px hsl(${hue} 24% 16% / 0.2)`,
-  };
-}
-
-function childVisual(hue: number, depth: number, dark: boolean): CSSProperties {
-  const step = Math.min(3, Math.max(0, depth - 1));
-  if (dark) {
-    return {
-      background: `hsl(${hue} 30% ${20 + step * 2}%)`,
-      border: `2px solid hsl(${hue} 40% 60% / 0.30)`,
-      color: `hsl(${hue} 35% 88%)`,
-      boxShadow: '0 20px 48px rgba(0, 0, 0, 0.32)',
-    };
-  }
-  return {
-    background: `hsl(${hue} 34% ${85 + step * 3}%)`,
-    border: `2px solid hsl(${hue} 30% 32% / 0.24)`,
-    color: `hsl(${hue} 30% 18%)`,
-    boxShadow: '0 20px 48px rgba(24, 27, 22, 0.1)',
-  };
-}
-
-function sharedNodeVisual(depth: number, dark: boolean): CSSProperties {
-  const step = Math.min(3, Math.max(0, depth - 1));
-  if (dark) {
-    return {
-      background: `hsl(${MINDMAP_SHARED_HUE} 24% ${24 - step * 2}%)`,
-      border: `2px solid hsl(${MINDMAP_SHARED_HUE} 45% 65% / 0.38)`,
-      color: `hsl(${MINDMAP_SHARED_HUE} 50% 88%)`,
-      boxShadow: '0 20px 48px rgba(0, 0, 0, 0.32)',
-    };
-  }
-  return {
-    background: `hsl(${MINDMAP_SHARED_HUE} 34% ${87 - step * 2}%)`,
-    border: `2px solid hsl(${MINDMAP_SHARED_HUE} 34% 38% / 0.28)`,
-    color: `hsl(${MINDMAP_SHARED_HUE} 34% 20%)`,
-    boxShadow: '0 20px 48px rgba(24, 27, 22, 0.1)',
-  };
-}
-
-function nodeTextStyle(depth: number, fontFamily: string): CSSProperties {
-  return {
-    fontFamily,
-    fontSize: depth === 0 ? 32 : 25,
-    fontWeight: depth === 0 ? 600 : 500,
-    lineHeight: depth === 0 ? 1.25 : 1.3,
-  };
-}
-
-function RichText({ text }: { text: string }) {
-  const parts = text.split(/(\$[^$\n]+\$)/g);
-  return (
-    <>
-      {parts.map((part, index) => {
-        if (part.length > 2 && part.startsWith('$') && part.endsWith('$')) {
-          return <InlineLatex key={`${index}-${part}`} source={part.slice(1, -1)} />;
-        }
-        return <span key={`${index}-text`}>{part}</span>;
-      })}
-    </>
-  );
-}
-
-interface NodeCardProps {
-  item: PositionedNode;
-  selected: boolean;
-  editing: boolean;
-  onSelect: (id: string, additive: boolean) => void;
-  onEdit: (id: string) => void;
-  onTextChange: (id: string, text: string) => void;
-  onCommitEdit: () => void;
-  fontFamily: string;
-  dark: boolean;
-  locked: boolean;
-  minimalZoom: boolean;
-  onFocus: (id: string) => void;
-  onEnterPage: (id: string) => void;
-  onUndo: () => void;
-}
-
-function NodeCard({
-  item,
-  selected,
-  editing,
-  onSelect,
-  onEdit,
-  onTextChange,
-  onCommitEdit,
-  fontFamily,
-  dark,
-  locked,
-  minimalZoom,
-  onFocus,
-  onEnterPage,
-  onUndo,
-}: NodeCardProps) {
-  const root = item.depth === 0;
-  const shared = item.tone === 'shared';
-  const highlighted = !root && item.node.highlighted === true;
-  const baseVisual = root
-    ? rootVisual(item.hue)
-    : shared
-      ? sharedNodeVisual(item.depth, dark)
-      : childVisual(item.hue, item.depth, dark);
-  const visual: CSSProperties = highlighted
-    ? {
-        ...baseVisual,
-        background: 'rgb(var(--mm-highlight-bg))',
-        border: '2px solid rgb(var(--mm-highlight-border) / 0.78)',
-        color: 'rgb(var(--mm-highlight-ink))',
-      }
-    : baseVisual;
-  const surfaceColor = String(visual.background ?? '');
-  const multiline = item.multiline;
-  const displayLines = splitNodeTextLines(item.node.text);
-  const hue = highlighted ? 43 : shared ? MINDMAP_SHARED_HUE : item.hue;
-  const canEnter = item.entry === true && !shared;
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const scrollThumbRef = useRef<HTMLDivElement>(null);
-
-  const updateScrollThumb = useCallback(() => {
-    const scroller = scrollerRef.current;
-    const thumb = scrollThumbRef.current;
-    if (!scroller || !thumb) return;
-    const overflow = scroller.scrollHeight - scroller.clientHeight;
-    if (overflow <= 1) {
-      thumb.style.opacity = '0';
-      return;
-    }
-    const rail = Math.max(0, scroller.clientHeight - 16);
-    const height = Math.max(32, (rail * scroller.clientHeight) / scroller.scrollHeight);
-    const top = 8 + (scroller.scrollTop / overflow) * (rail - height);
-    thumb.style.height = `${height}px`;
-    thumb.style.transform = `translateY(${top}px)`;
-    thumb.style.opacity = '1';
-  }, []);
-
-  useLayoutEffect(() => {
-    updateScrollThumb();
-  }, [
-    editing,
-    fontFamily,
-    item.height,
-    item.node.text,
-    item.width,
-    multiline,
-    updateScrollThumb,
-  ]);
-
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scroller) return;
-    const observer = new ResizeObserver(updateScrollThumb);
-    observer.observe(scroller);
-    return () => observer.disconnect();
-  }, [updateScrollThumb]);
-
-  useEffect(() => {
-    if (!editing) return;
-    const element = textareaRef.current;
-    if (!element) return;
-    element.focus({ preventScroll: true });
-    element.select();
-    window.scrollTo(0, 0);
-  }, [editing]);
-
-  useEffect(() => {
-    if (!editing) return;
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (
-        target instanceof Node &&
-        textareaRef.current?.contains(target)
-      ) {
-        return;
-      }
-      onCommitEdit();
-    };
-    const onPointerUp = () => {
-      const element = textareaRef.current;
-      if (element && document.activeElement !== element) {
-        element.focus({ preventScroll: true });
-      }
-    };
-    document.addEventListener('pointerdown', onPointerDown, true);
-    window.addEventListener('pointerup', onPointerUp, true);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown, true);
-      window.removeEventListener('pointerup', onPointerUp, true);
-    };
-  }, [editing, onCommitEdit]);
-
-  const style: CSSProperties = {
-    left: item.x,
-    top: item.y,
-    width: item.width,
-    height: item.height,
-    transform: 'translate(-50%, -50%)',
-    ...visual,
-    ...(item.pageFocus
-      ? {
-          outline: `2px solid hsl(${hue} 38% 46% / 0.30)`,
-          outlineOffset: 5,
-        }
-      : null),
-    ...(selected
-      ? {
-          outline: `4px solid hsl(${hue} 60% 52% / 0.85)`,
-          outlineOffset: 6,
-        }
-      : null),
-    ...(item.pageRole === 'path' ? { opacity: 0.82 } : null),
-  };
-
-  const insertPlainText = (pasted: string) => {
-    const element = textareaRef.current;
-    if (!element || !pasted) return;
-    const start = element.selectionStart ?? element.value.length;
-    const end = element.selectionEnd ?? start;
-    const next = `${element.value.slice(0, start)}${pasted}${element.value.slice(end)}`.slice(
-      0,
-      2000,
-    );
-    const caret = Math.min(next.length, start + pasted.length);
-    const previousScrollTop = element.scrollTop;
-    onTextChange(item.node.id, next);
-    window.requestAnimationFrame(() => {
-      const current = textareaRef.current;
-      if (!current) return;
-      current.setSelectionRange(caret, caret);
-      current.scrollTop = previousScrollTop;
-      window.scrollTo(0, 0);
-    });
-  };
-
-  return (
-    <div
-      data-mm-node
-      data-mm-node-id={item.node.id}
-      data-mm-root={root ? 'true' : undefined}
-      className={cn(
-        'absolute select-none rounded-[32px]',
-        'cursor-default',
-      )}
-      style={style}
-      onPointerDown={(event) => event.stopPropagation()}
-      onClick={(event) => {
-        event.stopPropagation();
-        if (locked || minimalZoom) {
-          onFocus(item.node.id);
-          return;
-        }
-        onSelect(item.node.id, event.metaKey || event.ctrlKey);
-      }}
-      onDoubleClick={(event) => {
-        event.stopPropagation();
-        if (!locked && !minimalZoom) onEdit(item.node.id);
-      }}
-      onContextMenu={(event) => {
-        if (editing) return;
-        event.preventDefault();
-        event.stopPropagation();
-        onFocus(item.node.id);
-      }}
-    >
-      {canEnter ? (
-        <button
-          type="button"
-          aria-label={t('Enter this branch', '进入此分支')}
-          title={t('Enter branch page', '进入分支页面')}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => {
-            event.stopPropagation();
-            onEnterPage(item.node.id);
-          }}
-          className={cn(
-            '-right-9 absolute top-1/2 z-20 flex size-9 -translate-y-1/2 items-center justify-center rounded-full transition-[filter]',
-            dark ? 'hover:brightness-125' : 'hover:brightness-95',
-          )}
-          style={{
-            backgroundColor: highlighted
-              ? 'rgb(var(--mm-highlight-bg))'
-              : dark
-                ? `hsl(${hue} 30% 31%)`
-                : surfaceColor,
-            border: highlighted
-              ? '1.5px solid rgb(var(--mm-highlight-border) / 0.55)'
-              : dark
-                ? `1.5px solid hsl(${hue} 48% 68% / 0.42)`
-                : '1.5px solid rgb(var(--mm-glass-border) / 0.12)',
-            color: highlighted
-              ? 'rgb(var(--mm-highlight-ink))'
-              : dark
-                ? `hsl(${hue} 45% 94%)`
-                : `hsl(${hue} 30% 18%)`,
-            boxShadow: dark
-              ? `0 8px 20px hsl(${hue} 30% 4% / 0.45)`
-              : '0 6px 20px rgba(24, 27, 22, 0.16)',
-          }}
-        >
-          <ArrowRightIcon size={16} strokeWidth={2} />
-        </button>
-      ) : null}
-
-      {root ? (
-        <span
-          className="pointer-events-none absolute right-6 top-5 flex gap-1 opacity-45"
-          aria-hidden="true"
-        >
-          {[0, 1, 2].map((dot) => (
-            <span key={dot} className="size-[6px] rounded-full bg-current" />
-          ))}
-        </span>
-      ) : null}
-
-      <div
-        className={cn(
-          'flex h-full min-w-0 flex-col',
-          root
-            ? multiline
-              ? 'p-4'
-              : item.compact
-                ? 'px-4 pb-5 pt-4'
-                : 'px-8 pb-5 pt-4'
-            : multiline
-              ? 'p-4'
-              : item.compact
-                ? 'px-4 py-4'
-                : 'px-8 py-4',
-        )}
-      >
-        {root ? (
-          <p
-            className="mb-1 shrink-0 text-[16px] font-medium uppercase tracking-[0.18em] opacity-55"
-            style={{ fontFamily }}
-          >
-            {t('Root', '根节点')}
-          </p>
-        ) : null}
-        <div className="relative min-h-0 flex-1">
-          <div
-            ref={scrollerRef}
-            data-mm-scroll
-            onScroll={updateScrollThumb}
-            className={cn(
-              'mm-node-scroll h-full overflow-y-auto touch-pan-y',
-              editing && 'select-text',
-              !editing && 'flex flex-col [justify-content:safe_center]',
-            )}
-          >
-          {editing ? (
-            <textarea
-              ref={textareaRef}
-              value={item.node.text}
-              onChange={(event) => onTextChange(item.node.id, event.target.value)}
-              onPaste={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                insertPlainText(event.clipboardData.getData('text/plain'));
-              }}
-              onPointerDown={(event) => event.stopPropagation()}
-              onClick={(event) => event.stopPropagation()}
-              onDoubleClick={(event) => event.stopPropagation()}
-              onKeyDown={(event) => {
-                event.stopPropagation();
-                if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
-                  event.preventDefault();
-                  onUndo();
-                } else if (event.key === 'Enter' && !event.shiftKey) {
-                  event.preventDefault();
-                  onCommitEdit();
-                } else if (event.key === 'Escape') {
-                  event.preventDefault();
-                  onCommitEdit();
-                }
-              }}
-              rows={1}
-              maxLength={2000}
-              aria-label={t('Node text', '节点文字')}
-              className="block h-full min-h-0 w-full min-w-0 select-text resize-none overflow-y-auto bg-transparent p-0 caret-current outline-none placeholder:text-current/40 [scrollbar-width:thin]"
-              style={nodeTextStyle(item.depth, fontFamily)}
-            />
-          ) : item.node.text.trim() ? (
-            <div
-              className={cn('w-full', multiline ? 'text-left' : 'text-center')}
-              style={nodeTextStyle(item.depth, fontFamily)}
-            >
-              {displayLines.map((line, index) => (
-                <Fragment key={index}>
-                  {index > 0 ? (
-                    <div
-                      className="my-[6px] h-0.5 w-full"
-                      style={{
-                        backgroundColor: root
-                          ? 'hsl(0 0% 100% / 0.22)'
-                          : dark
-                            ? `hsl(${hue} 45% 82% / 0.16)`
-                            : `hsl(${hue} 30% 34% / 0.16)`,
-                      }}
-                      aria-hidden="true"
-                    />
-                  ) : null}
-                  <p className="min-h-[0.9em] whitespace-pre-wrap break-words">
-                    {line ? <RichText text={line} /> : null}
-                  </p>
-                </Fragment>
-              ))}
-            </div>
-          ) : (
-            <p
-              className={multiline ? 'text-left' : 'text-center'}
-              style={nodeTextStyle(item.depth, fontFamily)}
-            >
-              {t('Untitled', '未命名')}
-            </p>
-          )}
-          </div>
-          <div
-            ref={scrollThumbRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute right-1 top-0 w-[4px] rounded-full bg-[rgb(var(--mm-ink)/0.18)] opacity-0 transition-opacity"
-            style={{ height: 0 }}
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ChildIcon({ size = 17 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 4v7a3 3 0 0 0 3 3h8" />
-      <path d="m14 10 4 4-4 4" />
-      <path d="M6 4v4" opacity="0.35" />
-    </svg>
-  );
-}
-
-function SiblingIcon({ size = 17 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 12h6" />
-      <path d="M11 7v10" />
-      <path d="M11 9h6M11 15h6" />
-      <path d="m15 6 3 3-3 3" opacity="0.45" />
-    </svg>
-  );
-}
-
-
-function HighlightIcon({ size = 17 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 3.5 14.4 9.6 20.5 12l-6.1 2.4L12 20.5l-2.4-6.1L3.5 12l6.1-2.4L12 3.5Z" />
-      <path d="M19 4.5v3M17.5 6h3" opacity="0.55" />
-    </svg>
-  );
-}
-
-function MoveUpIcon({ size = 17 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 19V5" />
-      <path d="m6 11 6-6 6 6" />
-    </svg>
-  );
-}
-
-function MoveDownIcon({ size = 17 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 5v14" />
-      <path d="m6 13 6 6 6-6" />
-    </svg>
-  );
-}
-
-function FitViewIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />
-      <path d="m6 6 3 3M18 6l-3 3M6 18l3-3M18 18l-3-3" opacity="0.55" />
-    </svg>
-  );
-}
-
-function MoreIcon() {
-  return (
-    <svg width={16} height={16} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <circle cx="6" cy="12" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="18" cy="12" r="1.6" />
-    </svg>
-  );
-}
-
-function NodeMenuButton({
-  icon,
-  label,
-  shortcut,
-  onClick,
-  disabled,
-  danger,
-}: {
-  icon: ReactNode;
-  label: string;
-  shortcut?: string;
-  onClick: () => void;
-  disabled?: boolean;
-  danger?: boolean;
-}) {
-  const title = shortcut ? `${label} · ${shortcut}` : label;
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      title={title}
-      aria-label={title}
-      className={cn(
-        'flex h-6 w-full select-none items-center gap-1 rounded-md px-1.5 text-[rgb(var(--mm-ink)/0.62)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-30',
-        danger && 'hover:bg-red-500/10 hover:text-red-700',
-      )}
-    >
-      <span className="flex size-[14px] shrink-0 items-center justify-center">{icon}</span>
-      <span className="min-w-0 flex-1 whitespace-nowrap text-left text-[9px] font-medium leading-none">{label}</span>
-      {shortcut ? (
-        <kbd className="rounded border border-[rgb(var(--mm-glass-border)/0.14)] bg-[rgb(var(--mm-glass-bg)/0.45)] px-1 py-0 font-mono text-[6px] leading-[9px] text-[rgb(var(--mm-ink)/0.40)]">
-          {shortcut}
-        </kbd>
-      ) : null}
-    </button>
-  );
 }
 
 interface MindMapEditorProps {
@@ -996,31 +131,20 @@ function MindMapEditor({
   onThemeChange,
 }: MindMapEditorProps) {
   const toast = useToast();
-  // A hot update can remount the editor while the parent still holds the file
-  // snapshot from before the latest autosave. Rehydrate from storage so typed
-  // content is never replaced by that stale snapshot.
-  const initialFileRef = useRef<MindMapFileRecord | null>(null);
-  if (!initialFileRef.current) initialFileRef.current = loadMindMapFile(file.id) ?? file;
-  const initialFile = initialFileRef.current;
-  const firstRootId =
-    initialFile.nodes.find((node) => node.parentId === null)?.id ?? null;
+  // The parent passes the freshest saved snapshot (including after an HMR
+  // remount), so the editor can initialize synchronously from it.
+  const initialFile = file;
+  const firstRootId = initialFile.nodes.find((node) => node.parentId === null)?.id ?? null;
   const [nodes, setNodes] = useState<MindMapNode[]>(initialFile.nodes);
   const [activeRootId, setActiveRootId] = useState<string | null>(firstRootId);
   const [pagePath, setPagePath] = useState<string[]>([]);
   const nodesRef = useRef(nodes);
   nodesRef.current = nodes;
   const undoRef = useRef<MindMapNode[] | null>(initialRootEdit ? initialFile.nodes : null);
-  const fileRef = useRef<MindMapFileRecord>(initialFile);
-  const [fileState, setFileState] = useState<MindMapFileRecord>(initialFile);
 
-  const [selectedId, setSelectedId] = useState<string | null>(
-    initialRootEdit ? firstRootId : null,
-  );
+  const [selectedId, setSelectedId] = useState<string | null>(initialRootEdit ? firstRootId : null);
   const [groupIds, setGroupIds] = useState<string[]>([]);
-  const [editingId, setEditingId] = useState<string | null>(
-    initialRootEdit ? firstRootId : null,
-  );
-  const [saveState, setSaveState] = useState<SaveState>('saved');
+  const [editingId, setEditingId] = useState<string | null>(initialRootEdit ? firstRootId : null);
   const [latexVersion, setLatexVersion] = useState(0);
   const [zoomMode, setZoomMode] = useState<ZoomMode>(readZoomMode);
   const [viewMode, setViewMode] = useState<ViewMode>(readViewMode);
@@ -1030,6 +154,44 @@ function MindMapEditor({
   const [appearance, setAppearance] = useState<MindMapAppearance>(
     initialFile.appearance ?? DEFAULT_APPEARANCE,
   );
+  const appearanceRef = useRef<MindMapAppearance>(appearance);
+  appearanceRef.current = appearance;
+  const viewportRef = useRef({ x: 0, y: 0, z: 1 });
+  const [leaveBlocked, setLeaveBlocked] = useState(false);
+  const [storageInfo, setStorageInfo] = useState<{
+    backend: ReturnType<typeof getMindMapStorageInfo>['backend'];
+    estimate?: MindMapStorageEstimate;
+  }>(() => ({ backend: getMindMapStorageInfo().backend }));
+  const {
+    fileState,
+    saveState,
+    saveError,
+    retrying: retryingSave,
+    updateFile,
+    requestSave,
+    flush,
+    retrySave,
+    discardPending,
+  } = useMindMapPersistence({
+    initialRecord: initialFile,
+    nodesRef,
+    appearanceRef,
+    viewportRef,
+    onSaved: onFileSaved,
+  });
+
+  // Persist content edits (nodes/appearance) through the debounced autosave.
+  const lastWatchedRef = useRef({ nodes, appearance });
+  useEffect(() => {
+    const previous = lastWatchedRef.current;
+    if (previous.nodes === nodes && previous.appearance === appearance) return;
+    lastWatchedRef.current = { nodes, appearance };
+    requestSave();
+  }, [appearance, nodes, requestSave]);
+
+  useEffect(() => {
+    if (saveState === 'saved') setLeaveBlocked(false);
+  }, [saveState]);
 
   const browserTopColor = useMemo(
     () =>
@@ -1045,10 +207,7 @@ function MindMapEditor({
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) return;
-    const timer = window.setTimeout(
-      () => meta.setAttribute('content', browserTopColor),
-      0,
-    );
+    const timer = window.setTimeout(() => meta.setAttribute('content', browserTopColor), 0);
     return () => {
       window.clearTimeout(timer);
       meta.setAttribute('content', resolvedTheme === 'dark' ? '#0e0f0d' : '#f5f2ea');
@@ -1098,7 +257,9 @@ function MindMapEditor({
       const target = event.target;
       if (
         target instanceof Element &&
-        (target.closest('[data-mm-ui]') || target.closest('[data-mm-scroll]') || target.tagName === 'TEXTAREA')
+        (target.closest('[data-mm-ui]') ||
+          target.closest('[data-mm-scroll]') ||
+          target.tagName === 'TEXTAREA')
       ) {
         return;
       }
@@ -1114,44 +275,42 @@ function MindMapEditor({
       visualViewport?.removeEventListener('scroll', resetScroll);
     };
   }, []);
-  const appearanceRef = useRef<MindMapAppearance>(appearance);
-  appearanceRef.current = appearance;
+  useEffect(() => subscribeLatexMetrics(() => setLatexVersion((value) => value + 1)), []);
 
-  useEffect(
-    () => subscribeLatexMetrics(() => setLatexVersion((value) => value + 1)),
-    [],
-  );
-
-  const roots = useMemo(
-    () => nodes.filter((node) => node.parentId === null),
-    [nodes],
-  );
-  const activeRoot =
-    roots.find((node) => node.id === activeRootId) ?? roots[0] ?? null;
+  const roots = useMemo(() => nodes.filter((node) => node.parentId === null), [nodes]);
+  const activeRoot = roots.find((node) => node.id === activeRootId) ?? roots[0] ?? null;
   const activeRootKey = activeRoot?.id ?? '';
 
-  const layout = useMemo(
-    () =>
-      layoutMindMapPage(nodes, {
-        rootId: activeRootKey,
-        path: pagePath,
-        fontFamily: canvasFontFamily(appearance.font),
-        editingId,
-      }),
-    [
-      activeRootKey,
-      appearance.font,
+  const layout = useMemo(() => {
+    // `latexVersion` is an intentional invalidation trigger: formula metrics
+    // arrive asynchronously and must re-run the layout measurement.
+    void latexVersion;
+    return layoutMindMapPage(nodes, {
+      rootId: activeRootKey,
+      path: pagePath,
+      fontFamily: canvasFontFamily(appearance.font),
       editingId,
-      latexVersion,
-      nodes,
-      pagePath,
-    ],
-  );
+    });
+  }, [activeRootKey, appearance.font, editingId, latexVersion, nodes, pagePath]);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  useEffect(() => {
+    if (!settingsOpen) return;
+    let cancelled = false;
+    void estimateMindMapStorage().then((estimate) => {
+      if (!cancelled) {
+        setStorageInfo({ backend: getMindMapStorageInfo().backend, estimate });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [settingsOpen]);
   const [exportOpen, setExportOpen] = useState(false);
   const [rootMenuOpen, setRootMenuOpen] = useState(false);
   const rootMenuButtonRef = useRef<HTMLButtonElement>(null);
-  const [rootMenuPosition, setRootMenuPosition] = useState<{ left: number; top: number } | null>(null);
+  const [rootMenuPosition, setRootMenuPosition] = useState<{ left: number; top: number } | null>(
+    null,
+  );
   const [exporting, setExporting] = useState(false);
   const [renamingTitle, setRenamingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(initialFile.name);
@@ -1160,9 +319,6 @@ function MindMapEditor({
   const worldRef = useRef<HTMLDivElement>(null);
   const zoomLayerRef = useRef<HTMLDivElement>(null);
   const zoomLabelRef = useRef<HTMLSpanElement>(null);
-  const viewportRef = useRef({ x: 0, y: 0, z: 1 });
-  const persistRef = useRef<(list: MindMapNode[]) => void>(() => {});
-  const viewportSaveTimerRef = useRef(0);
   const minimalZoomRef = useRef(false);
   const viewportAnimationRef = useRef(0);
   const rasterTimerRef = useRef(0);
@@ -1264,7 +420,7 @@ function MindMapEditor({
       setPagePath([anchor.id]);
       return true;
     },
-    [activeRootKey, focusPrimaryChain, layout.nodes],
+    [activeRootKey, layout.nodes],
   );
 
   const enterNodePage = useCallback(
@@ -1306,23 +462,11 @@ function MindMapEditor({
     if (expectedFocus && layout.focusId !== expectedFocus) {
       setPagePath([]);
     }
-  }, [
-    activeRootId,
-    layout.focusId,
-    layout.focusPath,
-    layout.large,
-    pagePath,
-    roots,
-  ]);
+  }, [activeRootId, layout.focusId, layout.focusPath, layout.large, pagePath, roots]);
 
-  const siblingNodes = selected
-    ? nodes.filter((node) => node.parentId === selected.parentId)
-    : [];
-  const siblingIndex = selected
-    ? siblingNodes.findIndex((node) => node.id === selected.id)
-    : -1;
-  const canMoveSiblingUp =
-    selected?.parentId !== null && siblingIndex > 0;
+  const siblingNodes = selected ? nodes.filter((node) => node.parentId === selected.parentId) : [];
+  const siblingIndex = selected ? siblingNodes.findIndex((node) => node.id === selected.id) : -1;
+  const canMoveSiblingUp = selected?.parentId !== null && siblingIndex > 0;
   const canMoveSiblingDown =
     selected?.parentId !== null && siblingIndex >= 0 && siblingIndex < siblingNodes.length - 1;
   const selectedNode = layout.nodes.find((entry) => entry.node.id === selectedId) ?? null;
@@ -1354,7 +498,7 @@ function MindMapEditor({
       const exists = base.includes(id);
       const next = exists ? base.filter((entry) => entry !== id) : [...base, id];
       setGroupIds(next);
-      setSelectedId(exists ? next[next.length - 1] ?? id : id);
+      setSelectedId(exists ? (next[next.length - 1] ?? id) : id);
     },
     [groupIds, locked, selectedId],
   );
@@ -1362,9 +506,7 @@ function MindMapEditor({
   const addSharedChildren = useCallback(() => {
     if (locked || groupSelection.length < 2) return;
     const current = nodesRef.current;
-    const parents = groupSelection.filter((id) =>
-      current.some((node) => node.id === id),
-    );
+    const parents = groupSelection.filter((id) => current.some((node) => node.id === id));
     if (parents.length < 2) return;
     const byId = new Map(current.map((node) => [node.id, node]));
     if (parents.some((id) => byId.get(id)?.parentId === null)) {
@@ -1417,9 +559,7 @@ function MindMapEditor({
       extraParentIds: parents.filter((id) => id !== primary.id),
     };
     setNodes((list) => [
-      ...list.map((node) =>
-        node.id === primary.id ? { ...node, collapsed: false } : node,
-      ),
+      ...list.map((node) => (node.id === primary.id ? { ...node, collapsed: false } : node)),
       shared,
     ]);
     setGroupIds([]);
@@ -1477,7 +617,10 @@ function MindMapEditor({
     const rect = trigger.getBoundingClientRect();
     const width = Math.min(window.innerWidth * 0.78, 288);
     setRootMenuPosition({
-      left: Math.max(12, Math.min(window.innerWidth - width - 12, rect.left + rect.width / 2 - width / 2)),
+      left: Math.max(
+        12,
+        Math.min(window.innerWidth - width - 12, rect.left + rect.width / 2 - width / 2),
+      ),
       top: rect.bottom + 8,
     });
   }, []);
@@ -1608,53 +751,57 @@ function MindMapEditor({
     menu.style.top = `${menuTop}px`;
   }, []);
 
-  const applyViewport = useCallback((next: { x: number; y: number; z: number }) => {
-    viewportRef.current = next;
-    const shell = shellRef.current;
-    if (shell) {
-      const hidePattern = next.z < 0.8;
-      const minimal = next.z < 0.4;
-      if (shell.classList.contains('mm-hide-pattern') !== hidePattern) {
-        shell.classList.toggle('mm-hide-pattern', hidePattern);
+  const applyViewport = useCallback(
+    (next: { x: number; y: number; z: number }) => {
+      const previousViewport = viewportRef.current;
+      const viewportChanged =
+        previousViewport.x !== next.x ||
+        previousViewport.y !== next.y ||
+        previousViewport.z !== next.z;
+      viewportRef.current = next;
+      const shell = shellRef.current;
+      if (shell) {
+        const hidePattern = next.z < 0.8;
+        const minimal = next.z < 0.4;
+        if (shell.classList.contains('mm-hide-pattern') !== hidePattern) {
+          shell.classList.toggle('mm-hide-pattern', hidePattern);
+        }
+        if (shell.classList.contains('mm-minimal-zoom') !== minimal) {
+          shell.classList.toggle('mm-minimal-zoom', minimal);
+        }
+        if (minimalZoomRef.current !== minimal) {
+          minimalZoomRef.current = minimal;
+          setMinimalZoom(minimal);
+        }
       }
-      if (shell.classList.contains('mm-minimal-zoom') !== minimal) {
-        shell.classList.toggle('mm-minimal-zoom', minimal);
-      }
-      if (minimalZoomRef.current !== minimal) {
-        minimalZoomRef.current = minimal;
-        setMinimalZoom(minimal);
-      }
-    }
-    if (worldRef.current) {
-      if (zoomMode === 'transform') {
-        worldRef.current.style.transform = `translate(${next.x}px, ${next.y}px) scale(${next.z})`;
-        worldRef.current.style.willChange = 'transform';
-        if (rasterTimerRef.current) window.clearTimeout(rasterTimerRef.current);
-        rasterTimerRef.current = window.setTimeout(() => {
-          const world = worldRef.current;
-          if (world) world.style.willChange = 'auto';
+      if (worldRef.current) {
+        if (zoomMode === 'transform') {
+          worldRef.current.style.transform = `translate(${next.x}px, ${next.y}px) scale(${next.z})`;
+          worldRef.current.style.willChange = 'transform';
+          if (rasterTimerRef.current) window.clearTimeout(rasterTimerRef.current);
+          rasterTimerRef.current = window.setTimeout(() => {
+            const world = worldRef.current;
+            if (world) world.style.willChange = 'auto';
+            rasterTimerRef.current = 0;
+          }, 180);
+        } else {
+          worldRef.current.style.transform = `translate(${next.x}px, ${next.y}px)`;
+          worldRef.current.style.willChange = 'auto';
+          if (rasterTimerRef.current) window.clearTimeout(rasterTimerRef.current);
           rasterTimerRef.current = 0;
-        }, 180);
-      } else {
-        worldRef.current.style.transform = `translate(${next.x}px, ${next.y}px)`;
-        worldRef.current.style.willChange = 'auto';
-        if (rasterTimerRef.current) window.clearTimeout(rasterTimerRef.current);
-        rasterTimerRef.current = 0;
+        }
       }
-    }
-    if (zoomLayerRef.current) {
-      zoomLayerRef.current.style.zoom = zoomMode === 'css-zoom' ? String(next.z) : '1';
-    }
-    if (zoomLabelRef.current) {
-      zoomLabelRef.current.textContent = `${Math.round(next.z * 100)}%`;
-    }
-    if (viewportSaveTimerRef.current) window.clearTimeout(viewportSaveTimerRef.current);
-    viewportSaveTimerRef.current = window.setTimeout(() => {
-      viewportSaveTimerRef.current = 0;
-      persistRef.current(nodesRef.current);
-    }, 450);
-    positionFloatingMenu();
-  }, [positionFloatingMenu, zoomMode]);
+      if (zoomLayerRef.current) {
+        zoomLayerRef.current.style.zoom = zoomMode === 'css-zoom' ? String(next.z) : '1';
+      }
+      if (zoomLabelRef.current) {
+        zoomLabelRef.current.textContent = `${Math.round(next.z * 100)}%`;
+      }
+      if (viewportChanged) requestSave({ delayMs: 450 });
+      positionFloatingMenu();
+    },
+    [positionFloatingMenu, requestSave, zoomMode],
+  );
 
   useEffect(() => {
     try {
@@ -1808,7 +955,10 @@ function MindMapEditor({
 
   const fitLayout = useCallback(
     (
-      nextLayout: { bounds: { minX: number; minY: number; maxX: number; maxY: number }; nodes: unknown[] },
+      nextLayout: {
+        bounds: { minX: number; minY: number; maxX: number; maxY: number };
+        nodes: unknown[];
+      },
       minimumZoom = 0.05,
       animate = true,
     ) => {
@@ -1923,8 +1073,7 @@ function MindMapEditor({
       const scroller = target?.closest<HTMLElement>('[data-mm-scroll]');
       if (scroller && scroller.scrollHeight > scroller.clientHeight) return;
       const now = performance.now();
-      const unit =
-        event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? shell.clientHeight : 1;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? shell.clientHeight : 1;
       const dx = event.deltaX * unit;
       const dy = event.deltaY * unit;
       const gestureActive = safariPinchRef.current?.active === true;
@@ -2029,49 +1178,6 @@ function MindMapEditor({
     };
   }, [applyViewport, cancelViewportAnimation, zoomAt]);
 
-  const persist = useCallback(
-    (list: MindMapNode[], immediateStatus = false) => {
-      const current = fileRef.current;
-      const rootRaw = list.find((node) => node.parentId === null)?.text.trim() ?? '';
-      const rootText = rootRaw.replace(/\$[^$]*\$/g, '').replace(/\s+/g, ' ').trim();
-      const nextName =
-        current.autoName && rootText
-          ? rootText.slice(0, 80)
-          : current.autoName
-            ? t('Untitled map', '未命名导图')
-            : current.name;
-      const next: MindMapFileRecord = {
-        ...current,
-        name: nextName,
-        appearance: appearanceRef.current,
-        nodeCount: list.length,
-        rootCount: list.filter((node) => node.parentId === null).length,
-        updatedAt: new Date().toISOString(),
-        viewport: viewportRef.current,
-        nodes: list,
-      };
-      const saved = saveMindMapFile(next);
-      if (saved) {
-        fileRef.current = saved;
-        setFileState(saved);
-        onFileSaved(saved);
-        if (immediateStatus) setSaveState('saved');
-        return true;
-      }
-      setSaveState('error');
-      return false;
-    },
-    [onFileSaved],
-  );
-  persistRef.current = persist;
-
-  useEffect(
-    () => () => {
-      if (viewportSaveTimerRef.current) window.clearTimeout(viewportSaveTimerRef.current);
-    },
-    [],
-  );
-
   useEffect(() => {
     const shell = shellRef.current;
     if (!shell) return;
@@ -2094,55 +1200,6 @@ function MindMapEditor({
     observer.observe(shell);
     return () => observer.disconnect();
   }, [applyViewport]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const ok = persist(nodes);
-      setSaveState(ok ? 'saved' : 'error');
-    }, 120);
-    return () => window.clearTimeout(timer);
-  }, [nodes, persist]);
-
-  useEffect(() => {
-    return () => {
-      persist(nodesRef.current);
-    };
-  }, [persist]);
-
-  useEffect(() => {
-    const current = fileRef.current;
-    if (current.appearance === appearance) return;
-    const next = {
-      ...current,
-      appearance,
-      viewport: viewportRef.current,
-      nodes: nodesRef.current,
-    };
-    const saved = saveMindMapFile(next);
-    if (saved) {
-      fileRef.current = saved;
-      setFileState(saved);
-      onFileSaved(saved);
-      setSaveState('saved');
-    } else {
-      setSaveState('error');
-    }
-  }, [appearance, onFileSaved]);
-
-  useEffect(() => {
-    const flush = () => {
-      persist(nodesRef.current);
-    };
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') flush();
-    };
-    window.addEventListener('beforeunload', flush);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      window.removeEventListener('beforeunload', flush);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, [persist]);
 
   const worldPointFromClient = useCallback((clientX: number, clientY: number) => {
     const shell = shellRef.current;
@@ -2217,13 +1274,10 @@ function MindMapEditor({
         text: t('New thought', '新想法'),
       };
       const existingNormalChildren = nodesRef.current.filter(
-        (node) =>
-          node.parentId === parent.id && !(node.extraParentIds?.length ?? 0),
+        (node) => node.parentId === parent.id && !(node.extraParentIds?.length ?? 0),
       ).length;
       setNodes((current) => [
-        ...current.map((node) =>
-          node.id === parent.id ? { ...node, collapsed: false } : node,
-        ),
+        ...current.map((node) => (node.id === parent.id ? { ...node, collapsed: false } : node)),
         next,
       ]);
       if (
@@ -2241,15 +1295,7 @@ function MindMapEditor({
       setSelectedId(id);
       setEditingId(id);
     },
-    [
-      focusPrimaryChain,
-      layout.focusId,
-      layout.large,
-      locked,
-      pagePath.length,
-      pushUndo,
-      selectedId,
-    ],
+    [layout.focusId, layout.large, locked, pagePath.length, pushUndo, selectedId],
   );
 
   const addSibling = useCallback(() => {
@@ -2361,14 +1407,17 @@ function MindMapEditor({
     let payload = nodeClipboardRef.current;
     const clipboardText = await readTextFromClipboard();
     if (clipboardText !== null && clipboardText.trim()) {
-      let parsed: NodeClipboardPayload | null = null;
+      let parsed: NodeClipboardPayload | null;
       try {
         parsed = parseNodeClipboard(JSON.parse(clipboardText));
       } catch {
         parsed = null;
       }
       if (!parsed) {
-        toast.push(t('Clipboard does not contain a mind map node.', '剪贴板中没有有效的节点 JSON。'), 'error');
+        toast.push(
+          t('Clipboard does not contain a mind map node.', '剪贴板中没有有效的节点 JSON。'),
+          'error',
+        );
         return;
       }
       payload = parsed;
@@ -2380,16 +1429,17 @@ function MindMapEditor({
 
     const sourceRoot = payload.nodes.find((node) => node.id === payload.rootId);
     if (!sourceRoot || sourceRoot.parentId === null) {
-      toast.push(t('Root nodes cannot be pasted as children.', '根节点不能粘贴为子节点。'), 'error');
+      toast.push(
+        t('Root nodes cannot be pasted as children.', '根节点不能粘贴为子节点。'),
+        'error',
+      );
       return;
     }
 
     const result = materializeClipboardPayload(payload, parent, destinationRoot.id);
     pushUndo();
     setNodes((list) => [
-      ...list.map((node) =>
-        node.id === parent.id ? { ...node, collapsed: false } : node,
-      ),
+      ...list.map((node) => (node.id === parent.id ? { ...node, collapsed: false } : node)),
       ...result.nodes,
     ]);
     setGroupIds([]);
@@ -2413,54 +1463,56 @@ function MindMapEditor({
     setEditingId(null);
   }, [deleteGroup, groupSelection.length, locked, pushUndo, selectedId]);
 
-  const setRootTheme = useCallback((rootId: string, theme: number) => {
-    if (locked) return;
-    pushUndo();
-    setNodes((current) =>
-      current.map((node) => (node.id === rootId ? { ...node, theme } : node)),
-    );
-  }, [locked, pushUndo]);
+  const setRootTheme = useCallback(
+    (rootId: string, theme: number) => {
+      if (locked) return;
+      pushUndo();
+      setNodes((current) =>
+        current.map((node) => (node.id === rootId ? { ...node, theme } : node)),
+      );
+    },
+    [locked, pushUndo],
+  );
 
-  const startEditing = useCallback((id: string | null = selectedId) => {
-    if (locked || !id) return;
-    ensureNodeOnPage(id);
-    ensureNodeVisibleForEditing(id);
-    pushUndo();
-    setGroupIds([]);
-    setSelectedId(id);
-    setEditingId(id);
-    setNodeMenuOpen(false);
-  }, [ensureNodeOnPage, ensureNodeVisibleForEditing, locked, pushUndo, selectedId]);
+  const startEditing = useCallback(
+    (id: string | null = selectedId) => {
+      if (locked || !id) return;
+      ensureNodeOnPage(id);
+      ensureNodeVisibleForEditing(id);
+      pushUndo();
+      setGroupIds([]);
+      setSelectedId(id);
+      setEditingId(id);
+      setNodeMenuOpen(false);
+    },
+    [ensureNodeOnPage, ensureNodeVisibleForEditing, locked, pushUndo, selectedId],
+  );
 
   const commitTitleRename = useCallback(() => {
     if (locked || !renamingTitle) return;
     const clean = titleDraft.trim();
     setRenamingTitle(false);
     if (!clean || clean === fileState.name) return;
-    const next: MindMapFileRecord = {
-      ...fileRef.current,
-      name: clean,
-      autoName: false,
-      updatedAt: new Date().toISOString(),
-      nodes: nodesRef.current,
-      nodeCount: nodesRef.current.length,
-      rootCount: nodesRef.current.filter((node) => node.parentId === null).length,
-    };
-    const saved = saveMindMapFile(next);
-    if (saved) {
-      fileRef.current = saved;
-      setFileState(saved);
-      onFileSaved(saved);
-      setSaveState('saved');
-    } else {
-      setSaveState('error');
-    }
-  }, [fileState.name, locked, nodesRef, onFileSaved, renamingTitle, titleDraft]);
+    // Optimistic: the new name is persisted immediately; a failure keeps the
+    // name dirty so Retry (or Export JSON backup) works from the error banner.
+    updateFile({ name: clean, autoName: false });
+  }, [fileState.name, locked, renamingTitle, titleDraft, updateFile]);
 
-  const handleBack = useCallback(() => {
-    persist(nodesRef.current, true);
+  const handleBack = useCallback(async () => {
+    const saved = await flush();
+    if (saved) {
+      onBack();
+      return;
+    }
+    // Keep the editor open so pending edits are not silently lost; the error
+    // banner offers Export JSON backup, Retry and Leave anyway.
+    setLeaveBlocked(true);
+  }, [flush, onBack]);
+
+  const handleLeaveWithoutSaving = useCallback(() => {
+    discardPending();
     onBack();
-  }, [onBack, persist]);
+  }, [discardPending, onBack]);
 
   const toggleLock = useCallback(() => {
     const nextLocked = !locked;
@@ -2472,41 +1524,26 @@ function MindMapEditor({
       setRenamingTitle(false);
     }
     setLocked(nextLocked);
-    const current = fileRef.current;
-    const next: MindMapFileRecord = {
-      ...current,
-      locked: nextLocked,
-      updatedAt: new Date().toISOString(),
-      nodes: nodesRef.current,
-      nodeCount: nodesRef.current.length,
-      rootCount: nodesRef.current.filter((node) => node.parentId === null).length,
-    };
-    const saved = saveMindMapFile(next);
-    if (saved) {
-      fileRef.current = saved;
-      setFileState(saved);
-      onFileSaved(saved);
-      setSaveState('saved');
-    } else {
-      setSaveState('error');
-    }
-  }, [locked, onFileSaved]);
+    updateFile({ locked: nextLocked });
+  }, [locked, updateFile]);
 
   const exportMap = useCallback(() => {
     exportMindMap({
       app: 'cantstop-mindmap',
       version: 1,
       savedAt: new Date().toISOString(),
-      name: fileRef.current.name,
+      name: fileState.name,
       appearance: appearanceRef.current,
       viewport: viewportRef.current,
       nodes: nodesRef.current,
     });
     toast.push(t('Mind map exported.', '思维导图已导出。'), 'success');
-  }, [toast]);
+  }, [fileState.name, toast]);
 
-  const exportName = () =>
-    (fileRef.current.name || 'mind-map').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'mind-map';
+  const exportName = useCallback(
+    () => (fileState.name || 'mind-map').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'mind-map',
+    [fileState.name],
+  );
 
   const exportJson = useCallback(() => {
     exportMap();
@@ -2530,7 +1567,7 @@ function MindMapEditor({
     } finally {
       setExporting(false);
     }
-  }, [exporting, layout, resolvedTheme, toast]);
+  }, [exportName, exporting, layout, resolvedTheme, toast]);
 
   const exportPdf = useCallback(async () => {
     if (exporting) return;
@@ -2563,15 +1600,11 @@ function MindMapEditor({
       const pageSizes = pageLayouts.map((pageLayout) => {
         const worldWidth = Math.max(
           1,
-          pageLayout.bounds.maxX -
-            pageLayout.bounds.minX +
-            MINDMAP_IMAGE_PADDING * 2,
+          pageLayout.bounds.maxX - pageLayout.bounds.minX + MINDMAP_IMAGE_PADDING * 2,
         );
         const worldHeight = Math.max(
           1,
-          pageLayout.bounds.maxY -
-            pageLayout.bounds.minY +
-            MINDMAP_IMAGE_PADDING * 2,
+          pageLayout.bounds.maxY - pageLayout.bounds.minY + MINDMAP_IMAGE_PADDING * 2,
         );
         return { pageLayout, worldWidth, worldHeight };
       });
@@ -2612,30 +1645,21 @@ function MindMapEditor({
         bytes.byteOffset,
         bytes.byteOffset + bytes.byteLength,
       ) as ArrayBuffer;
-      downloadBlobFile(
-        new Blob([buffer], { type: 'application/pdf' }),
-        exportName(),
-        'pdf',
-      );
-      toast.push(
-        t('PDF exported with all root pages.', '已导出全部根节点页面 PDF。'),
-        'success',
-      );
+      downloadBlobFile(new Blob([buffer], { type: 'application/pdf' }), exportName(), 'pdf');
+      toast.push(t('PDF exported with all root pages.', '已导出全部根节点页面 PDF。'), 'success');
       setExportOpen(false);
     } catch {
       toast.push(t('PDF export failed.', 'PDF 导出失败。'), 'error');
     } finally {
       setExporting(false);
     }
-  }, [exporting, resolvedTheme, toast]);
+  }, [exportName, exporting, resolvedTheme, toast]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (locked || viewMode !== 'canvas' || minimalZoom) return;
       const target = event.target as HTMLElement | null;
-      const editingField = target?.closest(
-        'input, textarea, select, [contenteditable="true"]',
-      );
+      const editingField = target?.closest('input, textarea, select, [contenteditable="true"]');
       if (
         !editingField &&
         (event.metaKey || event.ctrlKey) &&
@@ -2646,11 +1670,7 @@ function MindMapEditor({
         undo();
         return;
       }
-      if (
-        target?.closest(
-          'input, textarea, select, button, a, [contenteditable="true"]',
-        )
-      ) {
+      if (target?.closest('input, textarea, select, button, a, [contenteditable="true"]')) {
         return;
       }
       if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey) {
@@ -2730,7 +1750,16 @@ function MindMapEditor({
 
   useLayoutEffect(() => {
     positionFloatingMenu();
-  }, [positionFloatingMenu, selectedId, editingId, locked, layout, groupIds, viewMode, nodeMenuOpen]);
+  }, [
+    positionFloatingMenu,
+    selectedId,
+    editingId,
+    locked,
+    layout,
+    groupIds,
+    viewMode,
+    nodeMenuOpen,
+  ]);
 
   const onCanvasPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
@@ -2768,7 +1797,6 @@ function MindMapEditor({
     event.currentTarget.style.cursor = 'grab';
   };
 
-  const saveLabel = saveState === 'error' ? t('Storage unavailable', '本地存储不可用') : '';
   const activeRootIndex = Math.max(
     0,
     rootSummary.findIndex((root) => root.id === activeRootSummary?.id),
@@ -2778,9 +1806,7 @@ function MindMapEditor({
   const crumbNodes = new Map(nodes.map((node) => [node.id, node]));
   const activeRootHue = themeHue(activeRootSummary?.theme ?? 0);
   const selectedChildId =
-    selected && selected.parentId !== null && groupIds.length === 0
-      ? selected.id
-      : null;
+    selected && selected.parentId !== null && groupIds.length === 0 ? selected.id : null;
 
   return (
     <div
@@ -2827,12 +1853,14 @@ function MindMapEditor({
         setNodeMenuOpen(false);
       }}
     >
-      <div className="mm-ambient pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div
+        className="mm-ambient pointer-events-none absolute inset-0 overflow-hidden"
+        aria-hidden="true"
+      >
         <div className="absolute -left-40 -top-40 size-[560px] rounded-full bg-[radial-gradient(circle,rgba(64,143,129,0.11),transparent_68%)] blur-3xl" />
         <div className="absolute -bottom-56 right-[-10%] size-[680px] rounded-full bg-[radial-gradient(circle,rgba(187,139,83,0.09),transparent_68%)] blur-3xl" />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.18),rgba(255,255,255,0))]" />
       </div>
-
 
       <div
         ref={worldRef}
@@ -2844,118 +1872,115 @@ function MindMapEditor({
           className="absolute left-0 top-0 origin-top-left"
           style={{ zoom: 1 }}
         >
-        <CanvasPattern pattern={appearance.pattern} dark={resolvedTheme === 'dark'} />
+          <CanvasPattern pattern={appearance.pattern} dark={resolvedTheme === 'dark'} />
 
-        <div key={pageKey} className="mm-page-layer absolute left-0 top-0">
-        <svg
-          className="pointer-events-none absolute left-0 top-0 overflow-visible"
-          width="1"
-          height="1"
-          aria-hidden="true"
-        >
-          {layout.edges.map((edge) => {
-            const connected =
-              selectedChildId !== null &&
-              (edge.from.node.id === selectedChildId ||
-                edge.to.node.id === selectedChildId);
-            const edgeHue =
-              edge.tone === 'shared' ? MINDMAP_SHARED_HUE : edge.hue;
-            const hue = edgeHue;
-            const strong = edge.tone === 'shared';
-            const weak = edge.tone === 'path';
-            const dark = resolvedTheme === 'dark';
-            const selectedGlow = dark
-              ? `hsl(${hue} 88% 66% / 0.52)`
-              : `hsl(${hue} 78% 52% / 0.30)`;
-            const selectedCore = dark
-              ? `hsl(${hue} 90% 80% / 0.98)`
-              : `hsl(${hue} 76% 44% / 0.98)`;
-            return (
-              <g
-                key={edge.key}
-                data-mm-edge
-                data-mm-edge-from={edge.from.node.id}
-                data-mm-edge-to={edge.to.node.id}
-              >
-                <path
-                  d={edge.path}
-                  fill="none"
-                  stroke={
-                    connected
-                      ? selectedGlow
-                      : weak
-                        ? 'hsl(210 10% 52% / 0.22)'
-                        : `hsl(${hue} 55% 60% / ${strong ? 0.24 : 0.28})`
+          <div key={pageKey} className="mm-page-layer absolute left-0 top-0">
+            <svg
+              className="pointer-events-none absolute left-0 top-0 overflow-visible"
+              width="1"
+              height="1"
+              aria-hidden="true"
+            >
+              {layout.edges.map((edge) => {
+                const connected =
+                  selectedChildId !== null &&
+                  (edge.from.node.id === selectedChildId || edge.to.node.id === selectedChildId);
+                const edgeHue = edge.tone === 'shared' ? MINDMAP_SHARED_HUE : edge.hue;
+                const hue = edgeHue;
+                const strong = edge.tone === 'shared';
+                const weak = edge.tone === 'path';
+                const dark = resolvedTheme === 'dark';
+                const selectedGlow = dark
+                  ? `hsl(${hue} 88% 66% / 0.52)`
+                  : `hsl(${hue} 78% 52% / 0.30)`;
+                const selectedCore = dark
+                  ? `hsl(${hue} 90% 80% / 0.98)`
+                  : `hsl(${hue} 76% 44% / 0.98)`;
+                return (
+                  <g
+                    key={edge.key}
+                    data-mm-edge
+                    data-mm-edge-from={edge.from.node.id}
+                    data-mm-edge-to={edge.to.node.id}
+                  >
+                    <path
+                      d={edge.path}
+                      fill="none"
+                      stroke={
+                        connected
+                          ? selectedGlow
+                          : weak
+                            ? 'hsl(210 10% 52% / 0.22)'
+                            : `hsl(${hue} 55% 60% / ${strong ? 0.24 : 0.28})`
+                      }
+                      strokeWidth={weak ? 4.2 : strong ? 5.6 : 6.4}
+                      strokeLinecap="round"
+                      strokeDasharray={edge.dotted ? '7 9' : undefined}
+                    />
+                    <path
+                      d={edge.path}
+                      fill="none"
+                      stroke={
+                        connected
+                          ? selectedCore
+                          : weak
+                            ? 'hsl(210 10% 46% / 0.48)'
+                            : `hsl(${hue} 62% ${strong ? 54 : 72}% / ${strong ? 0.62 : 0.54})`
+                      }
+                      strokeWidth={weak ? (connected ? 2.1 : 1.8) : connected ? 2.6 : 2.3}
+                      strokeLinecap="round"
+                      strokeDasharray={edge.dotted ? '7 9' : undefined}
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+
+            {layout.nodes.map((item) => (
+              <NodeCard
+                key={item.node.id}
+                item={item}
+                selected={selectedId === item.node.id || groupIds.includes(item.node.id)}
+                editing={viewMode === 'canvas' && editingId === item.node.id}
+                onSelect={(id, additive) => {
+                  if (locked) {
+                    const positioned = layout.nodes.find((entry) => entry.node.id === id);
+                    const shell = shellRef.current;
+                    if (!positioned || !shell) return;
+                    const zoom = viewportRef.current.z;
+                    cancelViewportAnimation();
+                    animateViewport({
+                      z: zoom,
+                      x: shell.clientWidth / 2 - positioned.x * zoom,
+                      y: shell.clientHeight / 2 - positioned.y * zoom,
+                    });
+                    setGroupIds([]);
+                    setSelectedId(id);
+                    setNodeMenuOpen(true);
+                    return;
                   }
-                  strokeWidth={weak ? 4.2 : strong ? 5.6 : 6.4}
-                  strokeLinecap="round"
-                  strokeDasharray={edge.dotted ? '7 9' : undefined}
-                />
-                <path
-                  d={edge.path}
-                  fill="none"
-                  stroke={
-                    connected
-                      ? selectedCore
-                      : weak
-                        ? 'hsl(210 10% 46% / 0.48)'
-                        : `hsl(${hue} 62% ${strong ? 54 : 72}% / ${strong ? 0.62 : 0.54})`
-                  }
-                  strokeWidth={weak ? (connected ? 2.1 : 1.8) : connected ? 2.6 : 2.3}
-                  strokeLinecap="round"
-                  strokeDasharray={edge.dotted ? '7 9' : undefined}
-                />
-              </g>
-            );
-          })}
-        </svg>
-
-        {layout.nodes.map((item) => (
-          <NodeCard
-            key={item.node.id}
-            item={item}
-            selected={selectedId === item.node.id || groupIds.includes(item.node.id)}
-            editing={viewMode === 'canvas' && editingId === item.node.id}
-            onSelect={(id, additive) => {
-              if (locked) {
-                const positioned = layout.nodes.find((entry) => entry.node.id === id);
-                const shell = shellRef.current;
-                if (!positioned || !shell) return;
-                const zoom = viewportRef.current.z;
-                cancelViewportAnimation();
-                animateViewport({
-                  z: zoom,
-                  x: shell.clientWidth / 2 - positioned.x * zoom,
-                  y: shell.clientHeight / 2 - positioned.y * zoom,
-                });
-                setGroupIds([]);
-                setSelectedId(id);
-                setNodeMenuOpen(true);
-                return;
-              }
-              selectNode(id, additive);
-              setNodeMenuOpen(true);
-            }}
-            onEdit={(id) => {
-              if (locked) return;
-              ensureNodeVisibleForEditing(id);
-              setGroupIds([]);
-              setSelectedId(id);
-              setEditingId(id);
-            }}
-            onTextChange={updateNodeText}
-            onCommitEdit={finishEditing}
-            fontFamily={canvasFontFamily(appearance.font)}
-            dark={resolvedTheme === 'dark'}
-            locked={locked}
-            minimalZoom={minimalZoom}
-            onFocus={focusNode}
-            onEnterPage={enterNodePage}
-            onUndo={undo}
-          />
-        ))}
-        </div>
-
+                  selectNode(id, additive);
+                  setNodeMenuOpen(true);
+                }}
+                onEdit={(id) => {
+                  if (locked) return;
+                  ensureNodeVisibleForEditing(id);
+                  setGroupIds([]);
+                  setSelectedId(id);
+                  setEditingId(id);
+                }}
+                onTextChange={updateNodeText}
+                onCommitEdit={finishEditing}
+                fontFamily={canvasFontFamily(appearance.font)}
+                dark={resolvedTheme === 'dark'}
+                locked={locked}
+                minimalZoom={minimalZoom}
+                onFocus={focusNode}
+                onEnterPage={enterNodePage}
+                onUndo={undo}
+              />
+            ))}
+          </div>
         </div>
       </div>
 
@@ -2965,116 +1990,115 @@ function MindMapEditor({
       >
         <div className="pointer-events-auto relative w-full">
           <div
-            className={cn(GLASS, 'relative flex min-h-10 w-full flex-wrap items-center gap-1.5 p-0.5 pr-2 !border-0 !shadow-none lg:min-h-10')}
+            className={cn(
+              GLASS,
+              'relative flex min-h-10 w-full flex-wrap items-center gap-1.5 p-0.5 pr-2 !border-0 !shadow-none lg:min-h-10',
+            )}
             style={{ backgroundColor: browserTopColor }}
           >
             <button
               type="button"
               onClick={pagePath.length > 0 ? goBackPage : handleBack}
-            aria-label={
-              pagePath.length > 0
-                ? t('Back to root page', '返回根页面')
-                : t('Back to files', '返回文件列表')
-            }
-            title={
-              pagePath.length > 0
-                ? t('Back to root page', '返回根页面')
-                : t('Back to files', '返回文件列表')
-            }
-            className="flex size-9 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.65)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
-          >
-            <ArrowLeftIcon size={16} />
-          </button>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              {renamingTitle ? (
-                <input
-                  autoFocus
-                  value={titleDraft}
-                  onChange={(event) => setTitleDraft(event.target.value)}
-                  onBlur={commitTitleRename}
-                  onKeyDown={(event) => {
-                    event.stopPropagation();
-                    if (event.key === 'Enter') commitTitleRename();
-                    if (event.key === 'Escape') setRenamingTitle(false);
-                  }}
-                  maxLength={80}
-                  aria-label={t('Rename file', '重命名文件')}
-                  className="w-[150px] rounded-md border border-[rgb(var(--mm-glass-border)/0.15)] bg-[rgb(var(--mm-glass-bg)/0.75)] px-1.5 py-0.5 text-[13px] font-semibold outline-none sm:w-[240px]"
-                />
-              ) : (
-                <button
-                  type="button"
-                  disabled={locked}
-                  onClick={() => {
-                    if (locked) return;
-                    setTitleDraft(fileState.name);
-                    setRenamingTitle(true);
-                  }}
-                  title={t('Click to rename', '点击重命名')}
-                  aria-label={t(`Rename ${fileState.name}`, `重命名 ${fileState.name}`)}
-                  className="max-w-[190px] select-none truncate rounded-md px-1 py-0.5 text-left text-[13px] font-semibold tracking-[-0.01em] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] disabled:pointer-events-none disabled:opacity-60 sm:max-w-[280px]"
-                >
-                  {fileState.name}
-                </button>
-              )}
+              aria-label={
+                pagePath.length > 0
+                  ? t('Back to root page', '返回根页面')
+                  : t('Back to files', '返回文件列表')
+              }
+              title={
+                pagePath.length > 0
+                  ? t('Back to root page', '返回根页面')
+                  : t('Back to files', '返回文件列表')
+              }
+              className="flex size-9 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.65)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
+            >
+              <ArrowLeftIcon size={16} />
+            </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                {renamingTitle ? (
+                  <input
+                    autoFocus
+                    value={titleDraft}
+                    onChange={(event) => setTitleDraft(event.target.value)}
+                    onBlur={commitTitleRename}
+                    onKeyDown={(event) => {
+                      event.stopPropagation();
+                      if (event.key === 'Enter') commitTitleRename();
+                      if (event.key === 'Escape') setRenamingTitle(false);
+                    }}
+                    maxLength={80}
+                    aria-label={t('Rename file', '重命名文件')}
+                    className="w-[150px] rounded-md border border-[rgb(var(--mm-glass-border)/0.15)] bg-[rgb(var(--mm-glass-bg)/0.75)] px-1.5 py-0.5 text-[13px] font-semibold outline-none sm:w-[240px]"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    disabled={locked}
+                    onClick={() => {
+                      if (locked) return;
+                      setTitleDraft(fileState.name);
+                      setRenamingTitle(true);
+                    }}
+                    title={t('Click to rename', '点击重命名')}
+                    aria-label={t(`Rename ${fileState.name}`, `重命名 ${fileState.name}`)}
+                    className="max-w-[190px] select-none truncate rounded-md px-1 py-0.5 text-left text-[13px] font-semibold tracking-[-0.01em] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] disabled:pointer-events-none disabled:opacity-60 sm:max-w-[280px]"
+                  >
+                    {fileState.name}
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-          {saveState === 'error' ? (
-            <span className="ml-1 whitespace-nowrap text-[9px] font-medium text-red-600">
-              {t('Storage unavailable', '本地存储不可用')}
-            </span>
-          ) : null}
-          <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
-          <button
-            type="button"
-            data-mm-export
-            onClick={() => {
-              setExportOpen((current) => !current);
-              setSettingsOpen(false);
-            }}
-            aria-expanded={exportOpen}
-            aria-haspopup="menu"
-            title={t('Export', '导出')}
-            aria-label={t('Export', '导出')}
-            className="flex size-8 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.65)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
-          >
-            <DownloadIcon size={16} />
-          </button>
-          <button
-            type="button"
-            onClick={toggleLock}
-            aria-pressed={locked}
-            title={locked ? t('Unlock editing', '解锁编辑') : t('Lock editing', '锁定编辑')}
-            aria-label={locked ? t('Unlock editing', '解锁编辑') : t('Lock editing', '锁定编辑')}
-            className={cn(
-              'flex size-8 items-center justify-center rounded-xl transition-colors',
-              locked
-                ? 'bg-[rgb(var(--mm-hover)/0.09)] text-[rgb(var(--mm-ink-strong))]'
-                : 'text-[rgb(var(--mm-ink)/0.65)] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]',
-            )}
-          >
-            {locked ? <LockIcon size={16} /> : <UnlockIcon size={16} />}
-          </button>
-          <button
-            type="button"
-            data-mm-settings
-            onClick={() => {
-              setSettingsOpen((current) => !current);
-              setExportOpen(false);
-            }}
-            aria-expanded={settingsOpen}
-            aria-haspopup="dialog"
-            aria-label={t('Canvas settings and file info', '画布设置与文件信息')}
-            title={t('Canvas settings and file info', '画布设置与文件信息')}
-            className={cn(
-              'flex size-8 items-center justify-center rounded-xl transition-colors',
-              settingsOpen
-                ? 'bg-[rgb(var(--mm-hover)/0.09)] text-[rgb(var(--mm-ink-strong))]'
-                : 'text-[rgb(var(--mm-ink)/0.65)] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]',
-            )}
-          >
-            <MoreIcon />
+            <MindMapSaveStatus state={saveState} className="ml-0.5" />
+            <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
+            <button
+              type="button"
+              data-mm-export
+              onClick={() => {
+                setExportOpen((current) => !current);
+                setSettingsOpen(false);
+              }}
+              aria-expanded={exportOpen}
+              aria-haspopup="menu"
+              title={t('Export', '导出')}
+              aria-label={t('Export', '导出')}
+              className="relative flex size-8 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.65)] transition-colors after:absolute after:-inset-0.5 after:content-[''] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
+            >
+              <DownloadIcon size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={toggleLock}
+              aria-pressed={locked}
+              title={locked ? t('Unlock editing', '解锁编辑') : t('Lock editing', '锁定编辑')}
+              aria-label={locked ? t('Unlock editing', '解锁编辑') : t('Lock editing', '锁定编辑')}
+              className={cn(
+                "relative flex size-8 items-center justify-center rounded-xl transition-colors after:absolute after:-inset-0.5 after:content-['']",
+                locked
+                  ? 'bg-[rgb(var(--mm-hover)/0.09)] text-[rgb(var(--mm-ink-strong))]'
+                  : 'text-[rgb(var(--mm-ink)/0.65)] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]',
+              )}
+            >
+              {locked ? <LockIcon size={16} /> : <UnlockIcon size={16} />}
+            </button>
+            <button
+              type="button"
+              data-mm-settings
+              onClick={() => {
+                setSettingsOpen((current) => !current);
+                setExportOpen(false);
+              }}
+              aria-expanded={settingsOpen}
+              aria-haspopup="dialog"
+              aria-label={t('Canvas settings and file info', '画布设置与文件信息')}
+              title={t('Canvas settings and file info', '画布设置与文件信息')}
+              className={cn(
+                "relative flex size-8 items-center justify-center rounded-xl transition-colors after:absolute after:-inset-0.5 after:content-['']",
+                settingsOpen
+                  ? 'bg-[rgb(var(--mm-hover)/0.09)] text-[rgb(var(--mm-ink-strong))]'
+                  : 'text-[rgb(var(--mm-ink)/0.65)] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]',
+              )}
+            >
+              <MoreIcon />
             </button>
             <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
             <MindMapThemeToggle theme={theme} onChange={onThemeChange} />
@@ -3089,12 +2113,10 @@ function MindMapEditor({
                   : t('Switch to canvas view', '切换到画布视图')
               }
               title={
-                viewMode === 'canvas'
-                  ? t('Outline view', '大纲视图')
-                  : t('Canvas view', '画布视图')
+                viewMode === 'canvas' ? t('Outline view', '大纲视图') : t('Canvas view', '画布视图')
               }
               className={cn(
-                'flex size-8 items-center justify-center rounded-xl transition-colors',
+                "relative flex size-8 items-center justify-center rounded-xl transition-colors after:absolute after:-inset-0.5 after:content-['']",
                 viewMode === 'outline'
                   ? 'bg-[rgb(var(--mm-hover)/0.09)] text-[rgb(var(--mm-ink-strong))]'
                   : 'text-[rgb(var(--mm-ink)/0.65)] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]',
@@ -3139,14 +2161,18 @@ function MindMapEditor({
                   <>
                     <span className="shrink-0 text-[10px] text-[rgb(var(--mm-ink)/0.28)]">/</span>
                     <span className="max-w-[100px] truncate text-[10px] font-semibold text-[rgb(var(--mm-ink)/0.78)] sm:max-w-[180px]">
-                      {(crumbNodes.get(layout.focusId)?.text.trim() || t('Untitled', '未命名')).split(/\n/)[0] ||
-                        t('Untitled', '未命名')}
+                      {(
+                        crumbNodes.get(layout.focusId)?.text.trim() || t('Untitled', '未命名')
+                      ).split(/\n/)[0] || t('Untitled', '未命名')}
                     </span>
                   </>
                 ) : null}
               </div>
 
-              <span className="h-4 w-px shrink-0 bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
+              <span
+                className="h-4 w-px shrink-0 bg-[rgb(var(--mm-hover)/0.10)]"
+                aria-hidden="true"
+              />
 
               <button
                 ref={rootMenuButtonRef}
@@ -3161,7 +2187,7 @@ function MindMapEditor({
                 aria-label={t('Pages', '页面')}
                 title={t('Pages', '页面')}
                 data-mm-root-title
-                className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 text-[rgb(var(--mm-ink)/0.55)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
+                className="relative flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 text-[rgb(var(--mm-ink)/0.55)] transition-colors after:absolute after:-inset-0.5 after:content-[''] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
               >
                 <span className="font-mono text-[9px] text-[rgb(var(--mm-ink)/0.40)]">
                   {activePageIndex + 1}/{allPageCount}
@@ -3172,71 +2198,23 @@ function MindMapEditor({
                 />
               </button>
 
-              {rootMenuOpen && rootMenuPosition
-                ? createPortal(
-                    <div
-                      data-mm-root-menu
-                      data-mm-ui
-                                        role="menu"
-                  aria-label={t('Pages', '页面')}
-                  className={cn(
-                    GLASS,
-                    'pointer-events-auto fixed z-[80] max-h-[min(62vh,460px)] w-[min(78vw,288px)] overflow-y-auto rounded-2xl p-1.5 text-[10px]',
-                  )}
-                  style={{ left: rootMenuPosition.left, top: rootMenuPosition.top }}
-                >
-                  <p className="px-2.5 pb-1 pt-1 text-[8px] uppercase tracking-[0.12em] text-[rgb(var(--mm-ink)/0.38)]">
-                    {t('Pages', '页面')}
-                  </p>
-                  {rootSummary.map((root) => (
-                    <button
-                      key={root.id}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        selectRootPage(root.id);
-                        setRootMenuOpen(false);
-                      }}
-                      className={cn(
-                        'flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)]',
-                        root.id === activeRootSummary?.id
-                          ? 'bg-[rgb(var(--mm-hover)/0.07)] text-[rgb(var(--mm-ink-strong))]'
-                          : 'text-[rgb(var(--mm-ink)/0.68)]',
-                      )}
-                    >
-                      <span
-                        className="size-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: `hsl(${themeHue(root.theme)} 46% 46%)` }}
-                      />
-                      <span className="min-w-0 flex-1 truncate">{root.text}</span>
-                      <span className="shrink-0 font-mono text-[8px] text-[rgb(var(--mm-ink)/0.35)]">
-                        {root.descendants + 1}
-                      </span>
-                      {root.large ? (
-                        <span className="shrink-0 rounded-full bg-[rgb(var(--mm-hover)/0.08)] px-1.5 py-0.5 text-[7px] uppercase tracking-[0.08em] text-[rgb(var(--mm-ink)/0.42)]">
-                          {t('paged', '分页')}
-                        </span>
-                      ) : null}
-                    </button>
-                  ))}
-                  <span className="my-1 block h-px bg-[rgb(var(--mm-hover)/0.08)]" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={locked}
-                    onClick={() => {
-                      setRootMenuOpen(false);
-                      addRoot();
-                    }}
-                    className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[rgb(var(--mm-ink)/0.66)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-30"
-                  >
-                    <PlusIcon size={13} />
-                    {t('New root page', '新建根节点页面')}
-                  </button>
-                    </div>,
-                    shellRef.current ?? document.body,
-                  )
-                : null}
+              {rootMenuOpen && rootMenuPosition ? (
+                <MindMapRootPagesMenu
+                  roots={rootSummary}
+                  activeRootId={activeRootSummary?.id ?? null}
+                  position={rootMenuPosition}
+                  locked={locked}
+                  portalTarget={shellRef.current}
+                  onSelect={(rootId) => {
+                    selectRootPage(rootId);
+                    setRootMenuOpen(false);
+                  }}
+                  onAddRoot={() => {
+                    setRootMenuOpen(false);
+                    addRoot();
+                  }}
+                />
+              ) : null}
             </div>
 
             <button
@@ -3248,236 +2226,53 @@ function MindMapEditor({
               }}
               aria-label={t('Add root page', '添加根节点页面')}
               title={t('Add root page', '添加根节点页面')}
-              className="absolute right-2 top-5 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.55)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-30"
+              className="absolute right-2 top-5 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.55)] transition-colors after:absolute after:-inset-0.5 after:content-[''] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-30"
             >
               <PlusIcon size={14} />
             </button>
-
           </div>
 
           {exportOpen ? (
-            <div
-              data-mm-export
-              role="menu"
-              aria-label={t('Export', '导出')}
-              className={cn(
-                GLASS,
-                'pointer-events-auto absolute left-0 top-full z-40 mt-2 w-[192px] rounded-2xl p-1.5 text-[10px]',
-              )}
-            >
-              {[
-                [t('Download JSON', '下载为 JSON'), exportJson],
-                [t('Export image', '导出为图片'), exportWebp],
-                [t('Export PDF', '导出 PDF'), exportPdf],
-              ].map(([label, action]) => (
-                <button
-                  key={String(label)}
-                  type="button"
-                  role="menuitem"
-                  disabled={exporting}
-                  onClick={action as () => void}
-                  className="flex h-8 w-full items-center rounded-lg px-2.5 text-left text-[rgb(var(--mm-ink)/0.68)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-40"
-                >
-                  {label as string}
-                </button>
-              ))}
-              {exporting ? (
-                <p className="px-2.5 pb-1 pt-1 text-[9px] text-[rgb(var(--mm-ink)/0.4)]">
-                  {t('Exporting…', '导出中…')}
-                </p>
-              ) : null}
-            </div>
+            <MindMapExportMenu
+              exporting={exporting}
+              onExportJson={exportJson}
+              onExportImage={() => {
+                void exportWebp();
+              }}
+              onExportPdf={() => {
+                void exportPdf();
+              }}
+            />
           ) : null}
 
           {settingsOpen ? (
-            <div
-              data-mm-settings
-              role="dialog"
-              aria-label={t('Canvas settings and file info', '画布设置与文件信息')}
-              className="mm-glass pointer-events-auto absolute left-0 top-full z-40 mt-2 max-h-[calc(100dvh-96px)] w-[min(88vw,320px)] overflow-y-auto rounded-2xl border border-[rgb(var(--mm-glass-border)/var(--mm-glass-border-alpha))] bg-[rgb(var(--mm-glass-bg)/var(--mm-glass-alpha))] p-4 shadow-[0_24px_70px_rgba(24,27,22,0.18)]"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold">{t('File info', '文件信息')}</p>
-                  <p className="mt-0.5 truncate text-[9px] text-[rgb(var(--mm-ink)/0.45)]">{fileState.name}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSettingsOpen(false)}
-                  aria-label={t('Close', '关闭')}
-                  className="flex size-6 shrink-0 items-center justify-center rounded-lg text-[rgb(var(--mm-ink)/0.45)] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
-                >
-                  ×
-                </button>
-              </div>
-
-              <div className="mt-3 grid grid-cols-2 gap-2 text-[9px]">
-                {[
-                  [t('Nodes', '节点'), String(nodes.length)],
-                  [t('Roots', '根节点'), String(nodes.filter((node) => node.parentId === null).length)],
-                  [t('Created', '创建'), formatFileDate(fileState.createdAt)],
-                  [t('Updated', '更新'), formatFileDate(fileState.updatedAt)],
-                ].map(([label, value]) => (
-                  <div key={label} className="rounded-lg bg-[rgb(var(--mm-hover)/0.035)] px-2 py-1.5">
-                    <p className="text-[8px] uppercase tracking-[0.1em] text-[rgb(var(--mm-ink)/0.38)]">{label}</p>
-                    <p className="mt-0.5 font-mono text-[10px] text-[rgb(var(--mm-ink)/0.75)]">{value}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-4">
-                <p className="text-[9px] font-medium text-[rgb(var(--mm-ink)/0.58)]">{t('Canvas color', '画布颜色')}</p>
-                <div className="mt-2 flex items-center gap-2">
-                  {CANVAS_BACKGROUNDS.map((entry) => (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      onClick={() =>
-                        setAppearance((current) => ({ ...current, background: entry.id }))
-                      }
-                      disabled={locked}
-                      aria-label={t(`Use ${entry.name[0]} canvas`, `使用${entry.name[1]}画布`)}
-                      aria-pressed={appearance.background === entry.id}
-                      title={t(entry.name[0], entry.name[1])}
-                      className={cn(
-                        'size-6 rounded-full border transition-transform hover:scale-110',
-                        appearance.background === entry.id
-                          ? 'border-[rgb(var(--mm-ink)/0.6)]/80 ring-2 ring-black/10'
-                          : 'border-[rgb(var(--mm-glass-border)/0.15)]',
-                        locked && 'pointer-events-none opacity-40',
-                      )}
-                      style={{ backgroundColor: entry.color }}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-4">
-                <p className="text-[9px] font-medium text-[rgb(var(--mm-ink)/0.58)]">{t('Pattern', '纹理')}</p>
-                <div className="mt-2 grid grid-cols-3 gap-1.5">
-                  {CANVAS_PATTERNS.map((entry) => (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      onClick={() =>
-                        setAppearance((current) => ({ ...current, pattern: entry.id }))
-                      }
-                      disabled={locked}
-                      aria-pressed={appearance.pattern === entry.id}
-                      className={cn(
-                        'flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[9px] transition-colors',
-                        appearance.pattern === entry.id
-                          ? 'border-[rgb(var(--mm-ink)/0.6)]/60 bg-[rgb(var(--mm-hover)/0.05)]'
-                          : 'border-[rgb(var(--mm-glass-border)/0.10)] hover:bg-[rgb(var(--mm-hover)/0.04)]',
-                        locked && 'pointer-events-none opacity-40',
-                      )}
-                    >
-                      <span
-                        className="h-5 w-5 shrink-0 rounded border border-[rgb(var(--mm-glass-border)/0.10)] bg-[rgb(var(--mm-glass-bg)/0.70)]"
-                        style={patternPreview(entry.id)}
-                        aria-hidden="true"
-                      />
-                      <span>{t(entry.name[0], entry.name[1])}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-4">
-                <p className="text-[9px] font-medium text-[rgb(var(--mm-ink)/0.58)]">{t('Font', '字体')}</p>
-                <div className="mt-2 grid grid-cols-3 gap-1.5">
-                  {MINDMAP_FONTS.map((entry) => (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      onClick={() =>
-                        setAppearance((current) => ({ ...current, font: entry.id }))
-                      }
-                      disabled={locked}
-                      aria-pressed={appearance.font === entry.id}
-                      title={t(entry.name[0], entry.name[1])}
-                      className={cn(
-                        'flex flex-col items-start gap-1 rounded-lg border px-2 py-1.5 transition-colors',
-                        appearance.font === entry.id
-                          ? 'border-[rgb(var(--mm-ink)/0.6)]/60 bg-[rgb(var(--mm-hover)/0.05)]'
-                          : 'border-[rgb(var(--mm-glass-border)/0.10)] hover:bg-[rgb(var(--mm-hover)/0.04)]',
-                        locked && 'pointer-events-none opacity-40',
-                      )}
-                    >
-                      <span
-                        className="text-[13px] leading-none text-[rgb(var(--mm-ink)/0.80)]"
-                        style={{ fontFamily: entry.family }}
-                      >
-                        Aa 文
-                      </span>
-                      <span
-                        className="text-[8px] text-[rgb(var(--mm-ink)/0.50)]"
-                        style={{ fontFamily: entry.family }}
-                      >
-                        {t(entry.name[0], entry.name[1])}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-4">
-                <p className="text-[9px] font-medium text-[rgb(var(--mm-ink)/0.58)]">
-                  {t('Zoom rendering', '缩放方式')}
-                </p>
-                <div
-                  role="radiogroup"
-                  aria-label={t('Zoom rendering', '缩放方式')}
-                  className="mt-2 grid grid-cols-2 gap-1.5"
-                >
-                  {[
-                    {
-                      id: 'transform' as const,
-                      label: 'Transform',
-                      note: t('Performance first', '性能优先'),
-                    },
-                    {
-                      id: 'css-zoom' as const,
-                      label: 'CSS Zoom',
-                      note: t('Clarity first', '清晰优先'),
-                    },
-                  ].map((option) => {
-                    const active = zoomMode === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        onClick={() => setZoomMode(option.id)}
-                        className={cn(
-                          'flex flex-col items-start rounded-lg border px-2.5 py-2 text-left transition-colors',
-                          active
-                            ? 'border-[rgb(var(--mm-ink)/0.55)] bg-[rgb(var(--mm-hover)/0.06)]'
-                            : 'border-[rgb(var(--mm-glass-border)/0.10)] hover:bg-[rgb(var(--mm-hover)/0.04)]',
-                        )}
-                      >
-                        <span className="text-[9px] font-semibold text-[rgb(var(--mm-ink)/0.78)]">
-                          {option.label}
-                        </span>
-                        <span className="mt-0.5 text-[8px] text-[rgb(var(--mm-ink)/0.42)]">
-                          {option.note}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <p className="mt-3 text-[8px] leading-relaxed text-[rgb(var(--mm-ink)/0.36)]">
-                {t(
-                  'Browser page zoom can be reset with Cmd/Ctrl + 0.',
-                  '浏览器页面被放大后，可按 ⌘/Ctrl + 0 重置页面缩放。',
-                )}
-              </p>
-            </div>
+            <MindMapSettingsPanel
+              file={fileState}
+              nodes={nodes}
+              appearance={appearance}
+              locked={locked}
+              zoomMode={zoomMode}
+              storage={storageInfo}
+              onClose={() => setSettingsOpen(false)}
+              setAppearance={setAppearance}
+              setZoomMode={setZoomMode}
+            />
           ) : null}
         </div>
+
+        {saveError ? (
+          <MindMapErrorBanner
+            error={saveError}
+            variant="overlay"
+            onExportBackup={exportMap}
+            onRetry={() => {
+              void retrySave();
+            }}
+            retrying={retryingSave}
+            onLeave={leaveBlocked ? handleLeaveWithoutSaving : undefined}
+            leaveLabel={t('Leave without saving', '不保存并离开')}
+          />
+        ) : null}
 
         {viewMode === 'canvas' && layout.focusPath.length > 1 ? (
           <div data-mm-ui className="pointer-events-auto ml-2 mt-2">
@@ -3495,7 +2290,6 @@ function MindMapEditor({
             </button>
           </div>
         ) : null}
-
       </div>
 
       {viewMode === 'outline' ? (
@@ -3523,195 +2317,53 @@ function MindMapEditor({
         />
       ) : null}
 
-      {viewMode === 'canvas' && !minimalZoom && nodeMenuOpen && selectedNode && !editingId && !locked ? (
-        <div
-          ref={floatingMenuRef}
-          role="toolbar"
-          aria-label={t('Selected node actions', '选中节点操作')}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => event.stopPropagation()}
-          className="mm-glass pointer-events-auto absolute z-30 flex max-h-[calc(100dvh-112px)] w-[116px] max-w-[calc(100vw-24px)] flex-col items-stretch gap-0 overflow-y-auto rounded-lg bg-[rgb(var(--mm-glass-bg)/var(--mm-glass-alpha))] p-1 shadow-[0_10px_28px_rgba(24,27,22,0.16)]"
-          style={{ left: 0, top: 0 }}
-        >
-          <div style={{ display: isGroupSelection ? 'contents' : 'none' }}>
-            <NodeMenuButton
-              icon={<ChildIcon />}
-              label={t('Shared child', '共子节点')}
-              onClick={addSharedChildren}
-            />
-            <NodeMenuButton
-              icon={<TrashIcon size={17} />}
-              label={t('Delete', '删除')}
-              shortcut="⇧⌫"
-              onClick={deleteGroup}
-              danger
-            />
-          </div>
-          <div style={{ display: isGroupSelection ? 'none' : 'contents' }}>
-          <NodeMenuButton
-            icon={<ChildIcon />}
-            label={t('Child', '子节点')}
-            shortcut="Tab"
-            onClick={() => addChild()}
-          />
-          <NodeMenuButton
-            icon={<SiblingIcon />}
-            label={t('Sibling', '同级')}
-            shortcut="Enter"
-            onClick={addSibling}
-            disabled={selected?.parentId === null}
-          />
-          <span
-            className="h-px w-full shrink-0 bg-[rgb(var(--mm-hover)/0.12)]"
-            aria-hidden="true"
-          />
-          <NodeMenuButton
-            icon={<MoveUpIcon />}
-            label={t('Move up', '上移')}
-            shortcut="Alt+↑"
-            onClick={() => moveSelectedSibling(-1)}
-            disabled={locked || !canMoveSiblingUp}
-          />
-          <NodeMenuButton
-            icon={<MoveDownIcon />}
-            label={t('Move down', '下移')}
-            shortcut="Alt+↓"
-            onClick={() => moveSelectedSibling(1)}
-            disabled={locked || !canMoveSiblingDown}
-          />
-          <NodeMenuButton
-            icon={<CopyIcon size={17} />}
-            label={selected?.parentId === null ? t('Copy root', '复制根') : t('Copy', '复制')}
-            shortcut={COPY_SHORTCUT}
-            onClick={copySelectedNode}
-          />
-          <NodeMenuButton
-            icon={<PasteIcon size={17} />}
-            label={t('Paste', '粘贴')}
-            shortcut={PASTE_SHORTCUT}
-            onClick={pasteNode}
-            disabled={!selected}
-          />
-          {selected?.parentId !== null ? (
-            <NodeMenuButton
-              icon={<HighlightIcon />}
-              label={
-                selected?.highlighted
-                  ? t('Remove highlight', '取消突出')
-                  : t('Highlight', '突出')
-              }
-              shortcut="Alt+H"
-              onClick={toggleSelectedHighlight}
-            />
-          ) : null}
-          <span
-            className="h-px w-full shrink-0 bg-[rgb(var(--mm-hover)/0.12)]"
-            aria-hidden="true"
-          />
-          <NodeMenuButton
-            icon={<TrashIcon size={17} />}
-            label={t('Delete', '删除')}
-            shortcut="⇧⌫"
-            onClick={deleteSelected}
-            danger
-          />
-          </div>
-
-          {selected?.parentId === null && !isGroupSelection ? (
-            <>
-              <span
-                className="h-px w-full shrink-0 bg-[rgb(var(--mm-hover)/0.12)]"
-                aria-hidden="true"
-              />
-              <div className="px-1.5 pb-1.5 pt-1">
-                <p className="mb-1 text-[7px] font-medium uppercase tracking-[0.12em] text-[rgb(var(--mm-ink)/0.38)]">
-                  {t('Theme', '主题')}
-                </p>
-                <div
-                  role="radiogroup"
-                  aria-label={t('Root color theme', '根节点颜色主题')}
-                  className="grid grid-cols-6 gap-1"
-                >
-                  {MINDMAP_THEMES.map((theme, index) => (
-                    <button
-                      key={theme.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={(selected.theme ?? 0) === index}
-                      aria-label={t(`Use ${theme.name[0]} theme`, `使用${theme.name[1]}主题`)}
-                      title={themeLabel(index)}
-                      disabled={locked}
-                      onClick={() => setRootTheme(selected.id, index)}
-                      className={cn(
-                        'aspect-square rounded-full border transition-transform hover:scale-110 disabled:pointer-events-none disabled:opacity-35',
-                        (selected.theme ?? 0) === index
-                          ? 'border-[rgb(var(--mm-ink)/0.6)] ring-2 ring-black/10'
-                          : 'border-[rgb(var(--mm-glass-border)/0.15)]',
-                      )}
-                      style={{ backgroundColor: `hsl(${theme.hue} 56% 48%)` }}
-                    />
-                  ))}
-                </div>
-              </div>
-            </>
-          ) : null}
-        </div>
+      {viewMode === 'canvas' &&
+      !minimalZoom &&
+      nodeMenuOpen &&
+      selectedNode &&
+      !editingId &&
+      !locked ? (
+        <MindMapNodeMenu
+          menuRef={floatingMenuRef}
+          selected={selected}
+          isGroupSelection={isGroupSelection}
+          locked={locked}
+          canMoveSiblingUp={canMoveSiblingUp}
+          canMoveSiblingDown={canMoveSiblingDown}
+          onAddSharedChildren={addSharedChildren}
+          onDeleteGroup={deleteGroup}
+          onAddChild={() => addChild()}
+          onAddSibling={addSibling}
+          onMoveSelectedSibling={moveSelectedSibling}
+          onCopySelectedNode={() => {
+            void copySelectedNode();
+          }}
+          onPasteNode={() => {
+            void pasteNode();
+          }}
+          onToggleSelectedHighlight={toggleSelectedHighlight}
+          onDeleteSelected={deleteSelected}
+          onSetRootTheme={setRootTheme}
+        />
       ) : null}
 
-      <div
-        data-mm-ui
-        className={cn(
-          'mm-safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-30 flex items-end justify-end p-3 sm:p-5',
-          viewMode === 'outline' && 'hidden',
-        )}
-      >
-        <div className={cn(GLASS, 'pointer-events-auto flex w-fit shrink-0 items-center gap-0.5 self-end rounded-2xl p-1.5 sm:self-auto')}>
-          <button
-            type="button"
-            onClick={() => {
-              const shell = shellRef.current;
-              if (!shell) return;
-              const rect = shell.getBoundingClientRect();
-              zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 0.84);
-            }}
-            aria-label={t('Zoom out', '缩小')}
-            title={t('Zoom out', '缩小')}
-            className="flex size-7 items-center justify-center rounded-lg text-[14px] text-[rgb(var(--mm-ink)/0.60)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
-          >
-            −
-          </button>
-          <span
-            ref={zoomLabelRef}
-            className="w-10 text-center font-mono text-[9px] text-[rgb(var(--mm-ink)/0.55)]"
-          >
-            100%
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              const shell = shellRef.current;
-              if (!shell) return;
-              const rect = shell.getBoundingClientRect();
-              zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.18);
-            }}
-            aria-label={t('Zoom in', '放大')}
-            title={t('Zoom in', '放大')}
-            className="flex size-7 items-center justify-center rounded-lg text-[14px] text-[rgb(var(--mm-ink)/0.60)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
-          >
-            +
-          </button>
-          <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
-          <button
-            type="button"
-            onClick={() => fitLayout(layout, 0.05)}
-            aria-label={t('Fit to content', '适应内容')}
-            title={t('Fit to content', '适应内容')}
-            className="flex size-7 items-center justify-center rounded-lg text-[rgb(var(--mm-ink)/0.55)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
-          >
-            <FitViewIcon size={16} />
-          </button>
-        </div>
-      </div>
+      <MindMapZoomControls
+        hidden={viewMode === 'outline'}
+        zoomLabelRef={zoomLabelRef}
+        onZoomOut={() => {
+          const shell = shellRef.current;
+          if (!shell) return;
+          const rect = shell.getBoundingClientRect();
+          zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 0.84);
+        }}
+        onZoomIn={() => {
+          const shell = shellRef.current;
+          if (!shell) return;
+          const rect = shell.getBoundingClientRect();
+          zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.18);
+        }}
+        onFit={() => fitLayout(layout, 0.05)}
+      />
 
       {viewMode === 'canvas' && layout.nodes.length === 0 ? (
         <div
@@ -3738,17 +2390,28 @@ function MindMapEditor({
           </button>
         </div>
       ) : null}
-
-      <div className="sr-only" aria-live="polite">
-        {saveLabel}
-      </div>
     </div>
   );
 }
 
 export function MindMapStudio() {
   const { theme, resolvedTheme, setTheme } = useTheme();
-  const [files, setFiles] = useState<MindMapFileSummary[]>(() => listMindMapFiles());
+  const toast = useToast();
+  const [loadPhase, setLoadPhase] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [loadError, setLoadError] = useState<MindMapStorageError | null>(null);
+  const [files, setFiles] = useState<MindMapFileSummary[]>([]);
+  const filesRef = useRef(files);
+  filesRef.current = files;
+  const [initInfo, setInitInfo] = useState<MindMapStorageInitResult | null>(null);
+  const [activeFile, setActiveFile] = useState<MindMapFileRecord | null>(null);
+  const activeFileRef = useRef<MindMapFileRecord | null>(null);
+  const [editRootOnOpen, setEditRootOnOpen] = useState(false);
+  const [openingId, setOpeningId] = useState<string | null>(null);
+  const openingRef = useRef(false);
+  const [creating, setCreating] = useState(false);
+  const creatingRef = useRef(false);
+  const [repairing, setRepairing] = useState(false);
+  const [actionError, setActionError] = useState<MindMapOverviewActionError | null>(null);
 
   // The canvas implements its own zoom. Prevent the browser from zooming the
   // whole page (keyboard, trackpad pinch, Safari gesture events) underneath it.
@@ -3767,10 +2430,7 @@ export function MindMapStudio() {
       if (event.ctrlKey) event.preventDefault();
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        (event.ctrlKey || event.metaKey) &&
-        ['+', '=', '-', '_'].includes(event.key)
-      ) {
+      if ((event.ctrlKey || event.metaKey) && ['+', '=', '-', '_'].includes(event.key)) {
         event.preventDefault();
       }
     };
@@ -3799,24 +2459,70 @@ export function MindMapStudio() {
       else meta?.setAttribute('content', previousViewport);
     };
   }, []);
-  const [activeFile, setActiveFile] = useState<MindMapFileRecord | null>(null);
-  const [editRootOnOpen, setEditRootOnOpen] = useState(false);
 
-  const refreshFiles = useCallback(() => {
-    setFiles(listMindMapFiles());
+  const refreshFiles = useCallback(async () => {
+    const list = await listMindMapFiles();
+    setFiles(list);
   }, []);
 
+  const refreshFilesSafelyRef = useRef<() => Promise<boolean>>(async () => false);
+  const refreshFilesSafely = useCallback(async (): Promise<boolean> => {
+    try {
+      await refreshFiles();
+      setActionError(null);
+      return true;
+    } catch (error) {
+      setActionError({
+        error: classifyStorageError(error),
+        retry: () => {
+          void refreshFilesSafelyRef.current();
+        },
+      });
+      return false;
+    }
+  }, [refreshFiles]);
+  refreshFilesSafelyRef.current = refreshFilesSafely;
+
+  const runActionRef = useRef<(task: () => Promise<void>) => Promise<void>>(async () => {});
+  const runAction = useCallback(async (task: () => Promise<void>) => {
+    try {
+      await task();
+      setActionError(null);
+    } catch (error) {
+      setActionError({
+        error: classifyStorageError(error),
+        retry: () => {
+          void runActionRef.current(task);
+        },
+      });
+    }
+  }, []);
+  runActionRef.current = runAction;
+
+  const loadInitial = useCallback(async () => {
+    setLoadPhase('loading');
+    setLoadError(null);
+    try {
+      const init = await initializeMindMapStorage();
+      const list = await listMindMapFiles();
+      setInitInfo(init);
+      setFiles(list);
+      setLoadPhase('ready');
+    } catch (error) {
+      setLoadError(classifyStorageError(error));
+      setLoadPhase('error');
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadInitial();
+  }, [loadInitial]);
+
   const handleFileSaved = useCallback((record: MindMapFileRecord) => {
-    const summary: MindMapFileSummary = {
-      id: record.id,
-      name: record.name,
-      createdAt: record.createdAt,
-      updatedAt: record.updatedAt,
-      nodeCount: record.nodeCount,
-      rootCount: record.rootCount,
-      autoName: record.autoName,
-      locked: record.locked,
-    };
+    // Keep the freshest saved snapshot for HMR remounts without re-rendering
+    // the editor tree on every autosave.
+    activeFileRef.current = record;
+    const summary = summarizeMindMapFile(record);
     setFiles((current) =>
       [...current.filter((entry) => entry.id !== summary.id), summary].sort((a, b) =>
         b.updatedAt.localeCompare(a.updatedAt),
@@ -3824,31 +2530,264 @@ export function MindMapStudio() {
     );
   }, []);
 
-  const openFile = useCallback((id: string) => {
-    const record = loadMindMapFile(id);
-    if (!record) return;
-    setActiveFile(record);
-    setEditRootOnOpen(false);
-  }, []);
+  const openFile = useCallback(
+    async (id: string) => {
+      if (openingRef.current) return;
+      openingRef.current = true;
+      setOpeningId(id);
+      try {
+        await runAction(async () => {
+          const record = await loadMindMapFile(id);
+          if (!record) {
+            toast.push(
+              t(
+                'That map could not be found. Refreshing the list.',
+                '找不到该导图，正在刷新列表。',
+              ),
+              'error',
+            );
+            await refreshFiles();
+            return;
+          }
+          activeFileRef.current = record;
+          setActiveFile(record);
+          setEditRootOnOpen(false);
+        });
+      } finally {
+        openingRef.current = false;
+        setOpeningId(null);
+      }
+    },
+    [refreshFiles, runAction, toast],
+  );
 
-  const createFile = useCallback(() => {
-    const record = createMindMapFile();
-    refreshFiles();
-    setActiveFile(record);
-    setEditRootOnOpen(true);
-  }, [refreshFiles]);
+  const createFile = useCallback(async () => {
+    if (creatingRef.current) return;
+    creatingRef.current = true;
+    setCreating(true);
+    try {
+      await runAction(async () => {
+        const record = await createMindMapFile();
+        activeFileRef.current = record;
+        setEditRootOnOpen(true);
+        setActiveFile(record);
+        void refreshFilesSafely();
+      });
+    } finally {
+      creatingRef.current = false;
+      setCreating(false);
+    }
+  }, [refreshFilesSafely, runAction]);
+
+  const importFile = useCallback(
+    async (file: File) => {
+      let parsed: ReturnType<typeof parseMindMapImport>;
+      try {
+        parsed = parseMindMapImport(JSON.parse(await file.text()));
+      } catch {
+        parsed = null;
+      }
+      if (!parsed) {
+        toast.push(t('That file is not a valid mind map.', '该文件不是有效的思维导图。'), 'error');
+        return;
+      }
+      const result = parsed;
+      const entries: MindMapImportFile[] =
+        result.kind === 'backup' ? result.files : [{ document: result.document }];
+      const runImport = async () => {
+        try {
+          await importMindMapEntries(entries);
+        } catch (error) {
+          setActionError({
+            error: classifyStorageError(error),
+            retry: () => {
+              void runImport();
+            },
+          });
+          return;
+        }
+        setActionError(null);
+        toast.push(
+          result.kind === 'backup'
+            ? t(
+                `Imported ${entries.length} ${entries.length === 1 ? 'map' : 'maps'}.`,
+                `已导入 ${entries.length} 份导图。`,
+              )
+            : t('File imported.', '文件已导入。'),
+          'success',
+        );
+        await refreshFilesSafely();
+      };
+      await runImport();
+    },
+    [refreshFilesSafely, toast],
+  );
+
+  const renameFile = useCallback(
+    async (id: string, name: string): Promise<boolean> => {
+      let saved = false;
+      await runAction(async () => {
+        const result = await renameMindMapFile(id, name);
+        if (!result) return;
+        saved = true;
+        await refreshFiles();
+      });
+      return saved;
+    },
+    [refreshFiles, runAction],
+  );
+
+  const toggleFileLock = useCallback(
+    async (id: string, locked: boolean): Promise<MindMapFileSummary | null> => {
+      let result: MindMapFileSummary | null = null;
+      await runAction(async () => {
+        result = await setMindMapFileLocked(id, locked);
+        if (result) await refreshFiles();
+      });
+      return result;
+    },
+    [refreshFiles, runAction],
+  );
+
+  const deleteFile = useCallback(
+    async (id: string): Promise<boolean> => {
+      let removed = false;
+      await runAction(async () => {
+        await deleteMindMapFile(id);
+        removed = true;
+        await refreshFiles();
+      });
+      return removed;
+    },
+    [refreshFiles, runAction],
+  );
+
+  const exportFile = useCallback(
+    async (id: string) => {
+      await runAction(async () => {
+        const loaded = await loadMindMapFile(id);
+        // Include the newest unload-journal snapshot when it is newer than the
+        // committed document (recovery may have failed under quota).
+        const pending = readMindMapPendingJournal();
+        const record =
+          pending &&
+          pending.record.id === id &&
+          (!loaded || pending.record.updatedAt > loaded.updatedAt)
+            ? pending.record
+            : loaded;
+        if (!record) {
+          toast.push(t('That map could not be loaded.', '无法加载该导图。'), 'error');
+          return;
+        }
+        exportMindMap({
+          app: 'cantstop-mindmap',
+          version: 1,
+          savedAt: new Date().toISOString(),
+          name: record.name,
+          appearance: record.appearance,
+          viewport: record.viewport,
+          nodes: record.nodes,
+        });
+        toast.push(t('File exported.', '文件已导出。'), 'success');
+      });
+    },
+    [runAction, toast],
+  );
+
+  const exportBackup = useCallback(async () => {
+    await runAction(async () => {
+      const currentFiles = filesRef.current;
+      const pending = readMindMapPendingJournal();
+      if (currentFiles.length === 0 && !pending) {
+        toast.push(t('No maps to export yet.', '还没有可导出的导图。'), 'info');
+        return;
+      }
+      const loaded: MindMapFileRecord[] = [];
+      let failed = 0;
+      for (const summary of currentFiles) {
+        try {
+          const record = await loadMindMapFile(summary.id);
+          if (record) loaded.push(record);
+          else failed += 1;
+        } catch {
+          failed += 1;
+        }
+      }
+      const records = mergePendingJournalRecord(loaded, pending);
+      if (records.length === 0) {
+        toast.push(t('Could not load any maps to export.', '无法加载任何导图用于导出。'), 'error');
+        return;
+      }
+      exportMindMapBackup(records);
+      toast.push(
+        failed > 0
+          ? t(
+              `Exported ${records.length} maps (${failed} could not be loaded).`,
+              `已导出 ${records.length} 份导图（${failed} 份无法加载）。`,
+            )
+          : t(`Exported ${records.length} maps.`, `已导出 ${records.length} 份导图。`),
+        failed > 0 ? 'error' : 'success',
+      );
+    });
+  }, [runAction, toast]);
+
+  const retryRepair = useCallback(async () => {
+    await runAction(async () => {
+      setRepairing(true);
+      try {
+        const result = await repairMindMapIndex();
+        const info = getMindMapStorageInfo();
+        setInitInfo((current) =>
+          current ? { ...current, repaired: result, warning: info.warning } : current,
+        );
+        await refreshFiles();
+        toast.push(
+          result.persisted
+            ? t('Map index repaired.', '导图索引已修复。')
+            : t('The map index could not be repaired yet.', '导图索引暂时无法修复。'),
+          result.persisted ? 'success' : 'error',
+        );
+      } finally {
+        setRepairing(false);
+      }
+    });
+  }, [refreshFiles, runAction, toast]);
 
   const backToFiles = useCallback(() => {
     setActiveFile(null);
+    activeFileRef.current = null;
     setEditRootOnOpen(false);
-    refreshFiles();
-  }, [refreshFiles]);
+    setActionError(null);
+    void refreshFilesSafely();
+  }, [refreshFilesSafely]);
+
+  const handleDismissError = useCallback(() => setActionError(null), []);
+  const handleRetryError = useCallback(() => {
+    actionError?.retry?.();
+  }, [actionError]);
+
+  if (loadPhase === 'loading') {
+    return <MindMapLoadingState />;
+  }
+
+  if (loadPhase === 'error' && loadError) {
+    return (
+      <MindMapErrorScreen
+        error={loadError}
+        onRetry={() => {
+          void loadInitial();
+        }}
+      />
+    );
+  }
 
   if (activeFile) {
+    const fileForEditor =
+      activeFileRef.current?.id === activeFile.id ? activeFileRef.current : activeFile;
     return (
       <MindMapEditor
         key={activeFile.id}
-        file={activeFile}
+        file={fileForEditor}
         initialRootEdit={editRootOnOpen}
         onBack={backToFiles}
         onFileSaved={handleFileSaved}
@@ -3862,9 +2801,26 @@ export function MindMapStudio() {
   return (
     <MindMapOverview
       files={files}
-      onCreate={createFile}
-      onOpen={openFile}
-      onRefresh={refreshFiles}
+      initInfo={initInfo}
+      openingId={openingId}
+      creating={creating}
+      repairing={repairing}
+      error={actionError}
+      onCreate={() => {
+        void createFile();
+      }}
+      onOpen={(id) => {
+        void openFile(id);
+      }}
+      onImport={importFile}
+      onRename={renameFile}
+      onToggleLock={toggleFileLock}
+      onDelete={deleteFile}
+      onExportFile={exportFile}
+      onExportBackup={exportBackup}
+      onRepair={retryRepair}
+      onDismissError={handleDismissError}
+      onRetryError={handleRetryError}
       theme={theme}
       onThemeChange={setTheme}
     />

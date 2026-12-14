@@ -3,19 +3,35 @@ import { Suspense, useEffect } from 'react';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
 import { RouteErrorBoundary } from './RouteErrorBoundary';
+import { PwaUpdateBanner } from '../pwa/PwaUpdateBanner';
 import { t } from '../../lib/i18n';
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
     if (hash) {
-      const target = document.querySelector(hash);
+      let target: Element | null = null;
+      try {
+        target = document.querySelector(hash);
+      } catch {
+        // Ignore malformed hashes such as `#1abc` and fall back to the top.
+      }
       if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        target.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+          block: 'start',
+        });
         return;
       }
     }
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [pathname, hash]);
   return null;
 }
@@ -46,6 +62,7 @@ export function SiteLayout() {
         {t('Skip to main content', '跳到主要内容')}
       </a>
       <SiteHeader />
+      <PwaUpdateBanner />
       <main id="main-content" className="flex-1">
         <RouteErrorBoundary key={pathname}>
           <Suspense fallback={<RouteFallback />}>

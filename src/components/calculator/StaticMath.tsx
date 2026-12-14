@@ -17,7 +17,12 @@ interface StaticMathProps {
  * MathLive renders asynchronously into the element's shadow root; recreating
  * the element when the LaTeX changes is cheap and avoids stale render state.
  */
-export function StaticMath({ latex, display = false, decorative = false, className }: StaticMathProps) {
+export function StaticMath({
+  latex,
+  display = false,
+  decorative = false,
+  className,
+}: StaticMathProps) {
   const mountRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -38,7 +43,10 @@ export function StaticMath({ latex, display = false, decorative = false, classNa
   }, [latex, display, decorative]);
 
   return (
-    <span ref={mountRef} className={cn('inline-block max-w-full align-middle leading-none', className)}>
+    <span
+      ref={mountRef}
+      className={cn('inline-block max-w-full align-middle leading-none', className)}
+    >
       {/* MathLive mounts the typeset node here. */}
     </span>
   );

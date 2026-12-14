@@ -1,6 +1,7 @@
 import { getLanguage, t } from '../i18n';
 import type { SuperResolutionModelId } from './models';
 import type {
+  RuntimePhase,
   SuperResolutionStage,
   SuperResolutionWorkerRequest,
   SuperResolutionWorkerResponse,
@@ -30,6 +31,12 @@ export type SuperResolutionEvent =
       stage: 'process';
       done: number;
       total: number;
+    }
+  | {
+      kind: 'runtime-progress';
+      phase: RuntimePhase;
+      loaded: number;
+      total: number;
     };
 
 export class SuperResolutionCancelledError extends Error {
@@ -39,7 +46,10 @@ export class SuperResolutionCancelledError extends Error {
   }
 }
 
+type RequestKind = SuperResolutionWorkerRequest['kind'];
+
 interface PendingTask {
+  kind: RequestKind;
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
   onEvent?: (event: SuperResolutionEvent) => void;
@@ -49,11 +59,16 @@ export class SuperResolutionClient {
   private worker: Worker | null = null;
   private pending = new Map<number, PendingTask>();
   private loadedModels = new Set<SuperResolutionModelId>();
+  private runtimeReady = false;
   private id = 0;
   private disposed = false;
 
   isModelLoaded(modelId: SuperResolutionModelId): boolean {
     return this.loadedModels.has(modelId);
+  }
+
+  isRuntimeReady(): boolean {
+    return this.runtimeReady;
   }
 
   private ensureWorker(): Worker {
@@ -89,8 +104,42 @@ export class SuperResolutionClient {
   private handleMessage(message: SuperResolutionWorkerResponse): void {
     const task = this.pending.get(message.id);
     if (!task) return;
-    if (message.kind === 'stage' || message.kind === 'progress') {
-      task.onEvent?.(message);
+    if (
+      message.kind === 'stage' ||
+      message.kind === 'progress' ||
+      message.kind === 'runtime-progress'
+    ) {
+      if (message.kind === 'runtime-progress') {
+        task.onEvent?.({
+          kind: 'runtime-progress',
+          phase: message.phase,
+          loaded: message.loaded,
+          total: message.total,
+        });
+      } else if (message.kind === 'progress') {
+        task.onEvent?.({
+          kind: 'progress',
+          stage: 'process',
+          done: message.done,
+          total: message.total,
+        });
+      } else {
+        task.onEvent?.({
+          kind: 'stage',
+          stage: message.stage,
+          tileDone: message.tileDone,
+          tileTotal: message.tileTotal,
+        });
+      }
+      return;
+    }
+    if (message.kind === 'runtime-ready') {
+      this.runtimeReady = true;
+      // Other in-flight tasks (e.g. load-model) keep waiting for their own result.
+      if (task.kind === 'prepare-runtime') {
+        this.pending.delete(message.id);
+        task.resolve(undefined);
+      }
       return;
     }
     this.pending.delete(message.id);
@@ -99,6 +148,7 @@ export class SuperResolutionClient {
       return;
     }
     if (message.kind === 'model-ready') {
+      this.runtimeReady = true;
       this.loadedModels.add(message.modelId);
       task.resolve(undefined);
       return;
@@ -121,6 +171,7 @@ export class SuperResolutionClient {
   private failAll(message: string): void {
     this.worker?.terminate();
     this.worker = null;
+    this.runtimeReady = false;
     this.loadedModels.clear();
     for (const task of this.pending.values()) {
       task.reject(new Error(message));
@@ -141,6 +192,7 @@ export class SuperResolutionClient {
     const worker = this.ensureWorker();
     return new Promise<T>((resolve, reject) => {
       this.pending.set(request.id, {
+        kind: request.kind,
         resolve: resolve as (value: unknown) => void,
         reject,
         onEvent,
@@ -154,13 +206,29 @@ export class SuperResolutionClient {
     });
   }
 
-  probe(
-    file: File,
-    onEvent?: (event: SuperResolutionEvent) => void,
-  ): Promise<ProbeResult> {
+  probe(file: File, onEvent?: (event: SuperResolutionEvent) => void): Promise<ProbeResult> {
     this.id += 1;
     return this.schedule<ProbeResult>(
       { id: this.id, kind: 'probe', file, language: getLanguage() },
+      [],
+      onEvent,
+    );
+  }
+
+  /**
+   * Load and verify the self-hosted ONNX Runtime Web bundle in the worker.
+   * Safe to call repeatedly; resolves immediately once the runtime is ready.
+   */
+  prepareRuntime(onEvent?: (event: SuperResolutionEvent) => void): Promise<void> {
+    if (this.disposed) {
+      return Promise.reject(
+        new Error(t('The AI processor has been shut down.', 'AI 处理进程已关闭。')),
+      );
+    }
+    if (this.runtimeReady) return Promise.resolve();
+    this.id += 1;
+    return this.schedule<void>(
+      { id: this.id, kind: 'prepare-runtime', language: getLanguage() },
       [],
       onEvent,
     );
@@ -186,9 +254,7 @@ export class SuperResolutionClient {
     onEvent?: (event: SuperResolutionEvent) => void,
   ): Promise<UpscaleResult> {
     if (!this.loadedModels.has(modelId)) {
-      return Promise.reject(
-        new Error(t('The model is not loaded yet.', '模型尚未加载。')),
-      );
+      return Promise.reject(new Error(t('The model is not loaded yet.', '模型尚未加载。')));
     }
     this.id += 1;
     return this.schedule<UpscaleResult>(
@@ -201,6 +267,7 @@ export class SuperResolutionClient {
   cancel(): void {
     this.worker?.terminate();
     this.worker = null;
+    this.runtimeReady = false;
     this.loadedModels.clear();
     for (const task of this.pending.values()) {
       task.reject(new SuperResolutionCancelledError());

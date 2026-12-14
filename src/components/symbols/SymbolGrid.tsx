@@ -43,7 +43,7 @@ export function SymbolGrid({
             className={cn(
               'relative flex aspect-square items-center justify-center border border-line bg-surface leading-none text-ink transition-colors',
               large ? 'rounded-2xl' : 'rounded-xl',
-              'hover:border-accent/50 hover:bg-accent-soft focus-visible:border-accent focus-visible:outline-none',
+              'hover:border-accent/50 hover:bg-accent-soft focus-visible:z-10 focus-visible:border-accent',
             )}
           >
             {showGuides ? (

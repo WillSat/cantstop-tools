@@ -1,0 +1,32 @@
+# Dependencies and build/test output
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.wrangler/
+
+# Lockfile and generated assets
+package-lock.json
+public/ai/
+public/scripts/
+public/sitemap.xml
+
+# Hash-sensitive or generator-owned files:
+# - index.html contains the inline JSON-LD whose SHA-256 is pinned in the CSP
+#   (src/lib/security.ts); reformatting it would invalidate the hash.
+# - public/scripts/*.js are hand-written classic scripts loaded before the app
+#   boots; keep them byte-stable and out of formatter churn.
+# - public/_headers, wrangler.jsonc and the verification file are maintained
+#   alongside the edge security config and checked by scripts/verify-csp.mjs.
+index.html
+public/_headers
+public/baidu_verify_*.html
+wrangler.jsonc
+
+# Local scratch scripts
+.tmp-*
+
+# Legal text is kept verbatim.
+LICENSE.md

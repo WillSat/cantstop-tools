@@ -22,11 +22,7 @@ export interface CronSchedule {
 }
 
 export type CronErrorCode =
-  | 'field-count'
-  | 'field-syntax'
-  | 'field-range'
-  | 'field-range-order'
-  | 'field-step';
+  'field-count' | 'field-syntax' | 'field-range' | 'field-range-order' | 'field-step';
 
 export interface CronError {
   code: CronErrorCode;
@@ -36,7 +32,8 @@ export interface CronError {
   max?: number;
 }
 
-export type CronParseResult = { ok: true; schedule: CronSchedule } | { ok: false; error: CronError };
+export type CronParseResult =
+  { ok: true; schedule: CronSchedule } | { ok: false; error: CronError };
 
 interface FieldSpec {
   min: number;
@@ -85,10 +82,7 @@ const MACROS: Record<string, string> = {
 
 const MAX_SEARCH_DAYS = 366 * 8 + 8;
 
-function readValue(
-  token: string,
-  field: CronFieldKey,
-): { value: number } | { error: CronError } {
+function readValue(token: string, field: CronFieldKey): { value: number } | { error: CronError } {
   const spec = FIELD_SPECS[field];
   const upper = token.toUpperCase();
   const numeric = /^\d{1,2}$/.test(token) ? Number(token) : spec.names?.[upper];
@@ -106,10 +100,7 @@ function normalizeWeekday(value: number): number {
   return value === 7 ? 0 : value;
 }
 
-function parseField(
-  raw: string,
-  field: CronFieldKey,
-): { values: number[] } | { error: CronError } {
+function parseField(raw: string, field: CronFieldKey): { values: number[] } | { error: CronError } {
   const spec = FIELD_SPECS[field];
   const values = new Set<number>();
 

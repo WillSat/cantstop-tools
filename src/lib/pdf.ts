@@ -21,9 +21,7 @@ export interface PdfMessage {
   zh: string;
 }
 
-export type PdfResult<T> =
-  | { ok: true; value: T }
-  | { ok: false; error: PdfMessage };
+export type PdfResult<T> = { ok: true; value: T } | { ok: false; error: PdfMessage };
 
 export interface PdfMetadata {
   title?: string;
@@ -125,10 +123,7 @@ function metadataFromDoc(doc: pdfLib.PDFDocument): PdfMetadata {
   return metadata;
 }
 
-export async function inspectPdf(
-  bytes: Uint8Array,
-  fileName: string,
-): Promise<PdfResult<PdfInfo>> {
+export async function inspectPdf(bytes: Uint8Array, fileName: string): Promise<PdfResult<PdfInfo>> {
   if (bytes.byteLength === 0) {
     return fail('The PDF is empty.', 'PDF 内容为空。');
   }
@@ -254,7 +249,11 @@ function fillWhite(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement)
   context.restore();
 }
 
-async function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality?: number): Promise<Blob> {
+async function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  type: string,
+  quality?: number,
+): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('Canvas encoding failed'))),
@@ -360,17 +359,16 @@ async function processImage(
 ): Promise<PdfImageData> {
   if (!mirrored && !blackWhite) return image;
 
-  const bitmap = await createImageBitmap(new Blob([image.bytes as unknown as BlobPart], { type: image.mime }));
+  const bitmap = await createImageBitmap(
+    new Blob([image.bytes as unknown as BlobPart], { type: image.mime }),
+  );
   const maxDimension = 3200;
   const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
   const canvas = makeCanvas(bitmap.width * scale, bitmap.height * scale);
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Canvas is unavailable');
   fillWhite(context, canvas);
-  context.translate(
-    mirrored ? canvas.width : 0,
-    0,
-  );
+  context.translate(mirrored ? canvas.width : 0, 0);
   context.scale(mirrored ? -1 : 1, 1);
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
@@ -423,7 +421,11 @@ export async function loadImageFile(file: File): Promise<PdfResult<PdfImageFile>
     bitmap.close();
 
     const keepJpeg = file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name);
-    const blob = await canvasToBlob(canvas, keepJpeg ? 'image/jpeg' : 'image/png', keepJpeg ? 0.92 : undefined);
+    const blob = await canvasToBlob(
+      canvas,
+      keepJpeg ? 'image/jpeg' : 'image/png',
+      keepJpeg ? 0.92 : undefined,
+    );
     const thumbScale = Math.min(1, 180 / Math.max(width, height));
     const thumbCanvas = makeCanvas(width * thumbScale, height * thumbScale);
     const thumbContext = thumbCanvas.getContext('2d');

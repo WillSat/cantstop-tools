@@ -75,7 +75,14 @@ export function ImageStage({
   );
   const cropDragRef = useRef<CropDrag | null>(null);
   const cornerDragRef = useRef<CornerDrag | null>(null);
-  const latestRef = useRef({ crop, corners, previewWidth, previewHeight, onCropChange, onCornersChange });
+  const latestRef = useRef({
+    crop,
+    corners,
+    previewWidth,
+    previewHeight,
+    onCropChange,
+    onCornersChange,
+  });
   latestRef.current = { crop, corners, previewWidth, previewHeight, onCropChange, onCornersChange };
 
   useEffect(() => {
@@ -181,19 +188,30 @@ export function ImageStage({
     window.removeEventListener('pointercancel', stopCornerDrag);
   }, []);
 
-  const handleCornerMove = useCallback((event: PointerEvent) => {
-    const drag = cornerDragRef.current;
-    const stage = stageRef.current;
-    if (!drag || !stage) return;
-    event.preventDefault();
-    const rect = stage.getBoundingClientRect();
-    const x = clamp((event.clientX - rect.left - (rect.width - displayWidth) / 2) / displayWidth, 0.01, 0.99);
-    const y = clamp((event.clientY - rect.top - (rect.height - displayHeight) / 2) / displayHeight, 0.01, 0.99);
-    const next = latestRef.current.corners.map((corner, index) =>
-      index === drag.index ? { x, y } : corner,
-    );
-    latestRef.current.onCornersChange(next);
-  }, [displayWidth, displayHeight]);
+  const handleCornerMove = useCallback(
+    (event: PointerEvent) => {
+      const drag = cornerDragRef.current;
+      const stage = stageRef.current;
+      if (!drag || !stage) return;
+      event.preventDefault();
+      const rect = stage.getBoundingClientRect();
+      const x = clamp(
+        (event.clientX - rect.left - (rect.width - displayWidth) / 2) / displayWidth,
+        0.01,
+        0.99,
+      );
+      const y = clamp(
+        (event.clientY - rect.top - (rect.height - displayHeight) / 2) / displayHeight,
+        0.01,
+        0.99,
+      );
+      const next = latestRef.current.corners.map((corner, index) =>
+        index === drag.index ? { x, y } : corner,
+      );
+      latestRef.current.onCornersChange(next);
+    },
+    [displayWidth, displayHeight],
+  );
 
   const startCornerDrag = useCallback(
     (event: ReactPointerEvent, index: number) => {
@@ -221,7 +239,10 @@ export function ImageStage({
   const cropWidth = crop.w * displayWidth;
   const cropHeight = crop.h * displayHeight;
   const quadPoints = corners
-    .map((corner) => `${(corner.x * displayWidth).toFixed(2)},${(corner.y * displayHeight).toFixed(2)}`)
+    .map(
+      (corner) =>
+        `${(corner.x * displayWidth).toFixed(2)},${(corner.y * displayHeight).toFixed(2)}`,
+    )
     .join(' ');
   const quadPath = `M0 0H${displayWidth}V${displayHeight}H0Z M${quadPoints.replaceAll(',', ' ')}Z`;
 
@@ -252,12 +273,7 @@ export function ImageStage({
               preserveAspectRatio="none"
               aria-hidden="true"
             >
-              <path
-                d={quadPath}
-                fill="rgba(10, 10, 8, 0.48)"
-                fillRule="evenodd"
-                stroke="none"
-              />
+              <path d={quadPath} fill="rgba(10, 10, 8, 0.48)" fillRule="evenodd" stroke="none" />
               <polygon
                 points={corners
                   .map(

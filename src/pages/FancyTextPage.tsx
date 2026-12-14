@@ -50,9 +50,7 @@ export function FancyTextPage() {
     const ok = await copyText(body);
     const count = results.length.toLocaleString();
     toast.push(
-      ok
-        ? t(`All ${count} styles copied`, `已复制全部 ${count} 种样式`)
-        : copyFailedMessage(),
+      ok ? t(`All ${count} styles copied`, `已复制全部 ${count} 种样式`) : copyFailedMessage(),
       ok ? 'success' : 'error',
     );
   };

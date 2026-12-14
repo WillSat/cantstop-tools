@@ -7,7 +7,12 @@ interface ProgressBarProps {
   label?: string;
 }
 
-export function ProgressBar({ value = 0, indeterminate = false, className, label }: ProgressBarProps) {
+export function ProgressBar({
+  value = 0,
+  indeterminate = false,
+  className,
+  label,
+}: ProgressBarProps) {
   const clamped = Math.max(0, Math.min(100, value));
   return (
     <div

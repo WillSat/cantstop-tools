@@ -119,8 +119,8 @@ export function BaseConverterPage() {
   usePageMeta(
     t('Base Converter · Cantstop Tools', '进制转换 · Cantstop Tools'),
     t(
-      'Convert integers exactly between binary, octal, decimal, hexadecimal and base 24 with native BigInt. Negative values and arbitrarily long numbers stay precise.',
-      '使用原生 BigInt 在二进制、八进制、十进制、十六进制与二十四进制之间精确互转，支持负数与超长整数，无精度损失。',
+      'Convert integers exactly between binary, octal, decimal, hexadecimal and base 24 with native BigInt. Negative values and numbers up to 10,000 digits stay precise.',
+      '使用原生 BigInt 在二进制、八进制、十进制、十六进制与二十四进制之间精确互转，支持负数与最多 10,000 位数字，无精度损失。',
     ),
   );
 
@@ -178,8 +178,10 @@ export function BaseConverterPage() {
       <section className="mt-8 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
         <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-baseline gap-2.5">
-            <h2 className="shrink-0 text-[13px] font-medium text-ink">{t('Number bases', '数值进制')}</h2>
-            <span className="hidden font-mono text-[9px] tracking-[0.06em] text-faint sm:inline">
+            <h2 className="shrink-0 text-[13px] font-medium text-ink">
+              {t('Number bases', '数值进制')}
+            </h2>
+            <span className="hidden font-mono text-[10px] tracking-[0.06em] text-faint sm:inline">
               2 · 8 · 10 · 16 · 24
             </span>
           </div>
@@ -187,7 +189,7 @@ export function BaseConverterPage() {
             <button
               type="button"
               onClick={loadExample}
-              className="inline-flex h-8 items-center rounded-full border border-line px-3 text-[10.5px] text-muted transition-colors hover:border-line-strong hover:text-ink"
+              className="inline-flex h-9 items-center rounded-full border border-line px-3.5 text-[11.5px] text-muted transition-colors hover:border-line-strong hover:text-ink"
             >
               {t('Example', '示例')}
             </button>
@@ -195,7 +197,7 @@ export function BaseConverterPage() {
               type="button"
               onClick={clear}
               disabled={!hasInput}
-              className="inline-flex h-8 items-center px-2 text-[10.5px] text-muted transition-colors hover:text-ink disabled:pointer-events-none disabled:opacity-40"
+              className="inline-flex h-9 items-center rounded-full px-3 text-[11.5px] text-muted transition-colors hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:opacity-40"
             >
               {t('Clear', '清空')}
             </button>
@@ -226,21 +228,6 @@ export function BaseConverterPage() {
               />
             );
           })}
-        </div>
-
-        <div className="space-y-1.5 border-t border-line px-4 py-3.5 sm:px-5">
-          <p className="text-[10px] leading-relaxed text-faint">
-            {t(
-              'Conversion uses native BigInt, so integers of any length stay exact. Negative values are supported.',
-              '转换全程使用原生 BigInt，任意长度的整数都精确无损，并支持负数。',
-            )}
-          </p>
-          <p className="text-[10px] leading-relaxed text-faint">
-            {t(
-              'Base 24 uses 0–9 then A–N, where A = 10 and N = 23. Lowercase input is accepted.',
-              '二十四进制使用 0–9 与 A–N，A 表示 10、N 表示 23，接受小写输入。',
-            )}
-          </p>
         </div>
       </section>
 

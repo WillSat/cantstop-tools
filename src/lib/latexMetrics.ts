@@ -11,18 +11,11 @@ function cacheKey(source: string, fontSize: number): string {
   return `${fontSize.toFixed(2)}|${source}`;
 }
 
-export function getLatexMetrics(
-  source: string,
-  fontSize: number,
-): LatexMetrics | null {
+export function getLatexMetrics(source: string, fontSize: number): LatexMetrics | null {
   return cache.get(cacheKey(source, fontSize)) ?? null;
 }
 
-export function setLatexMetrics(
-  source: string,
-  fontSize: number,
-  metrics: LatexMetrics,
-): void {
+export function setLatexMetrics(source: string, fontSize: number, metrics: LatexMetrics): void {
   if (!Number.isFinite(metrics.width) || !Number.isFinite(metrics.height)) return;
   if (metrics.width <= 0 || metrics.height <= 0) return;
   const key = cacheKey(source, fontSize);

@@ -1,0 +1,399 @@
+{
+  "categories": [
+    {
+      "id": "documents-images",
+      "category": ["Documents & Images", "文档与图片"],
+      "tools": [
+        {
+          "index": "00",
+          "to": "/mindmap",
+          "title": ["Mind Map", "思维导图"],
+          "description": [
+            "A page-per-root mind map: small trees expand in full, large trees open focused branch pages, with tiered shared-node columns, autosave and JSON import/export.",
+            "每个根节点独立成页的思维导图：小树整页展开，大树进入聚焦分支页面，同树共子节点按级分列，自动保存并支持 JSON 导入导出。"
+          ],
+          "metaDescription": [
+            "A page-per-root mind map. Small trees open in full, large trees expand single-child chains and open one focused branch page, with tiered same-tree shared-node columns. Everything stays local.",
+            "每个根节点独立成页的思维导图。小树整页展开，大树自动展开单链并可进入一个聚焦分支子页面，同树共子节点按级分列展示。所有数据仅保存在本地。"
+          ],
+          "tags": [
+            ["Multiple files", "多文件"],
+            ["Paged layout", "分页布局"],
+            ["Local save", "本地保存"]
+          ],
+          "featured": true
+        },
+        {
+          "index": "01",
+          "to": "/image",
+          "title": ["Image Studio", "图片工作台"],
+          "description": [
+            "Crop by ratio, pixels or perspective, build seamless collages, slice square 2 × 2 / 3 × 3 grids, and batch convert to PNG, JPG, WebP, AVIF or JXL.",
+            "按比例、像素或透视裁剪，无缝拖拽拼图，切出 2 × 2 / 3 × 3 方形宫格，再批量转换为 PNG、JPG、WebP、AVIF 或 JXL。"
+          ],
+          "metaDescription": [
+            "Crop by ratio, pixels or perspective, build drag-and-drop collages, split images into 2 × 2 or 3 × 3 grids, then convert and export as PNG, JPG, WebP, AVIF or JXL. Everything runs locally in your browser.",
+            "按比例、像素或透视裁剪图片，拖拽拼图，切成 2 × 2 或 3 × 3 宫格，再统一转换为 PNG、JPG、WebP、AVIF 或 JXL 导出。全部在浏览器本地完成。"
+          ],
+          "tags": [
+            ["Crop", "裁剪"],
+            ["Collage", "拼图"],
+            ["Slice", "切图"],
+            ["Convert", "格式转换"]
+          ],
+          "featured": true
+        },
+        {
+          "index": "19",
+          "to": "/super-resolution",
+          "title": ["AI Super Resolution", "AI 图片超分辨率"],
+          "description": [
+            "Upscale photos 2× and anime 4× locally with Real-ESRGAN. The runtime and models are self-hosted, downloaded in chunks, SHA-256 verified and cached in the browser; images are never uploaded.",
+            "用 Real-ESRGAN 在本地把照片放大 2×、动漫放大 4×。运行时与模型由本站自托管，分块下载、经 SHA-256 校验并缓存在浏览器中，图片不会上传。"
+          ],
+          "metaDescription": [
+            "Upscale photos 2× and anime 4× locally with Real-ESRGAN and ONNX Runtime Web on WebGPU. The self-hosted runtime and models load from this site in chunks, are SHA-256 verified and cached in your browser. No uploads.",
+            "用 Real-ESRGAN 与 ONNX Runtime Web 在 WebGPU 上本地把照片放大 2×、动漫放大 4×。运行时与模型由本站自托管、分块加载、经 SHA-256 校验并缓存在浏览器中，图片不会上传。"
+          ],
+          "tags": [
+            ["2× / 4×", "2× / 4×"],
+            ["Real-ESRGAN", "Real-ESRGAN"],
+            ["WebGPU", "WebGPU"]
+          ],
+          "featured": true
+        },
+        {
+          "index": "02",
+          "to": "/pdf",
+          "title": ["PDF Toolkit", "PDF 工具"],
+          "description": [
+            "View PDF metadata, add or remove pages, rotate, mirror and black-and-white pages, convert between PDF and images, and add or remove AES-256 passwords.",
+            "查看 PDF 元数据，增删页面，批量旋转、镜像、黑白化，PDF 与图片互转，并支持 AES-256 加解密。"
+          ],
+          "metaDescription": [
+            "View PDF metadata, add or remove pages, rotate, mirror and batch black-and-white pages, merge images into a PDF, split pages into PNG images, and add or remove AES-256 passwords. All processing stays in your browser.",
+            "查看 PDF 元数据，增删页面，批量旋转、镜像与黑白化；多图合并为 PDF、把 PDF 拆分为 PNG，并支持 AES-256 加解密。全部在浏览器本地完成。"
+          ],
+          "tags": [
+            ["Metadata", "元数据"],
+            ["Pages", "页面"],
+            ["Images", "图片"],
+            ["AES-256", "AES-256"]
+          ],
+          "featured": true
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "category": ["Audio", "音频"],
+      "tools": [
+        {
+          "index": "03",
+          "to": "/spectrogram",
+          "title": ["Live Spectrogram", "实时声谱图"],
+          "description": [
+            "Real-time spectrum, peak hold and a scrolling spectrogram.",
+            "实时频谱、峰值保持与滚动声谱图。"
+          ],
+          "metaDescription": [
+            "A live spectrogram in the browser: microphone or imported audio, log frequency, dBFS, peak hold, peak labels and a scrolling spectrogram.",
+            "浏览器本地的实时声谱图：麦克风或导入音频，对数频率、dBFS、峰值保持、峰值标注与滚动声谱图。"
+          ],
+          "tags": [
+            ["Live", "实时"],
+            ["FFT", "FFT"],
+            ["Peaks", "峰值"]
+          ]
+        },
+        {
+          "index": "04",
+          "to": "/metronome",
+          "title": ["Metronome", "节拍器"],
+          "description": [
+            "BPM or seconds per beat, with three preset sounds.",
+            "BPM 或秒 / 拍，三种预设音效。"
+          ],
+          "metaDescription": [
+            "A metronome in the browser: BPM or seconds per beat, three preset sounds and steady Web Audio timing.",
+            "浏览器本地节拍器：BPM 或秒 / 拍两种单位，三种预设音效，基于 Web Audio 的稳定节拍。"
+          ],
+          "tags": [
+            ["BPM", "BPM"],
+            ["Seconds / beat", "秒 / 拍"],
+            ["Sounds", "音效"]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "text-time",
+      "category": ["Text & Time", "文本与时间"],
+      "tools": [
+        {
+          "index": "05",
+          "to": "/encoder",
+          "title": ["Encode & Encrypt", "编码与加密"],
+          "description": ["Base64, hashing and AES encryption.", "Base64、哈希与 AES 加解密。"],
+          "metaDescription": [
+            "Base64, URL and Hex encoding, MD5 / SHA hashing and AES-256-GCM encryption — all in the browser. Text and image input supported.",
+            "在浏览器本地完成 Base64、URL、Hex 编解码，MD5 / SHA 哈希计算，以及 AES-256-GCM 加解密。支持文本与图片输入。"
+          ],
+          "tags": [
+            ["Base64", "Base64"],
+            ["Hash", "哈希"],
+            ["AES", "AES"]
+          ]
+        },
+        {
+          "index": "06",
+          "to": "/timestamp",
+          "title": ["Timestamp Converter", "时间戳转换"],
+          "description": [
+            "Convert Unix timestamps to standard date formats.",
+            "Unix 时间戳与标准日期格式互转。"
+          ],
+          "metaDescription": [
+            "Convert Unix timestamps to and from ISO 8601, local time, RFC 2822 and other standard date formats, in seconds or milliseconds.",
+            "Unix 时间戳与 ISO 8601、本地时间、RFC 2822 等标准日期格式互相转换，支持秒与毫秒。"
+          ],
+          "tags": [
+            ["Seconds / ms", "秒 / 毫秒"],
+            ["ISO 8601", "ISO 8601"],
+            ["Local time", "本地时间"]
+          ]
+        },
+        {
+          "index": "07",
+          "to": "/symbols",
+          "title": ["Special Symbols", "特殊符号"],
+          "description": [
+            "Browse Unicode symbols by category and copy in one click.",
+            "分类浏览 Unicode 符号并一键复制。"
+          ],
+          "metaDescription": [
+            "A browser-native Unicode symbol reference: punctuation, math, arrows, shapes, currency, letters, music, emoji and more. Click any symbol to copy it.",
+            "浏览器本地特殊符号分类浏览：标点、数学、箭头、图形、货币、字母、音乐、表情等 Unicode 符号，点击即可复制。"
+          ],
+          "tags": [
+            ["Unicode", "Unicode"],
+            ["Categories", "分类"],
+            ["Copy", "复制"]
+          ]
+        },
+        {
+          "index": "08",
+          "to": "/regex",
+          "title": ["Regex Tester", "正则表达式测试"],
+          "description": [
+            "Worker-based matching with highlights and capture groups.",
+            "后台线程匹配，高亮结果与捕获组。"
+          ],
+          "metaDescription": [
+            "A browser-native regex tester: Worker-based matching, flag toggles, highlighted previews and capture groups.",
+            "浏览器本地正则表达式测试工具：后台线程执行匹配、标志切换、高亮预览与捕获组查看。"
+          ],
+          "tags": [
+            ["Worker", "Worker"],
+            ["Highlight", "高亮"],
+            ["Groups", "捕获组"]
+          ]
+        },
+        {
+          "index": "09",
+          "to": "/fancy-text",
+          "title": ["Fancy Text Generator", "特殊字体生成器"],
+          "description": [
+            "Turn plain letters into Unicode math, script and styled alphabets.",
+            "把普通字母转换成 Unicode 数学字母、手写体等特殊字体。"
+          ],
+          "metaDescription": [
+            "Turn A–Z into 13 Unicode styles — bold, italic, script, fraktur, double-struck, monospace, circled and more. Copy any style, or copy them all.",
+            "把 A–Z 转换成 13 种 Unicode 风格：粗体、斜体、手写、哥特、空心、等宽、圆圈等，可单独或一次复制全部。"
+          ],
+          "tags": [
+            ["Unicode", "Unicode"],
+            ["Alphabets", "字母样式"],
+            ["Copy", "复制"]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "human-benchmark",
+      "category": ["Human Benchmark", "人类测试"],
+      "tools": [
+        {
+          "index": "10",
+          "to": "/reaction-test",
+          "title": ["Reaction Time Test", "反应速度测试"],
+          "description": [
+            "Measure your visual reaction time over several rounds.",
+            "通过多轮测试测量你的视觉反应速度。"
+          ],
+          "metaDescription": [
+            "Measure your visual reaction time in milliseconds: several rounds, false-start detection, plus fastest, slowest and average results. Everything runs locally in your browser.",
+            "测量你的视觉反应时间（毫秒）：多轮测试、抢跑判定，并给出最快、最慢与平均成绩，全部在浏览器本地完成。"
+          ],
+          "tags": [
+            ["Milliseconds", "毫秒"],
+            ["Rounds", "多轮"],
+            ["Space", "空格键"]
+          ]
+        },
+        {
+          "index": "11",
+          "to": "/schulte-table",
+          "title": ["Schulte Table", "舒尔特方格"],
+          "description": [
+            "Find shuffled numbers in order as fast as you can.",
+            "按顺序尽快找出打乱的数字，测试注意力与视觉搜索。"
+          ],
+          "metaDescription": [
+            "A Schulte table attention test: find shuffled numbers in order as fast as you can, with a timer, mistake counter and pass / excellent reference times. Everything runs locally in your browser and no results are stored.",
+            "舒尔特方格注意力测试：按顺序尽快找出打乱的数字，记录用时与失误，并给出及格 / 优秀参考评级；全部在浏览器本地完成，不保存任何成绩。"
+          ],
+          "tags": [
+            ["Attention", "注意力"],
+            ["Timer", "计时"],
+            ["Grades", "评级"]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "calculation-data",
+      "category": ["Calculation & Data", "计算与数据"],
+      "tools": [
+        {
+          "index": "12",
+          "to": "/chmod",
+          "title": ["Chmod Calculator", "Chmod 权限计算"],
+          "description": [
+            "Translate Unix file permissions between octal, symbolic and checkboxes.",
+            "在八进制、符号权限与勾选项之间换算 Unix 文件权限。"
+          ],
+          "metaDescription": [
+            "Build Unix file permissions visually and convert between octal, symbolic and checkbox form. Copy a ready-to-run chmod command.",
+            "可视化设置 Unix 文件权限，在八进制、符号表示与勾选之间同步转换，并复制可直接执行的 chmod 命令。"
+          ],
+          "tags": [
+            ["Octal", "八进制"],
+            ["rwx", "rwx"],
+            ["Unix", "Unix"]
+          ]
+        },
+        {
+          "index": "13",
+          "to": "/base-converter",
+          "title": ["Base Converter", "进制转换"],
+          "description": [
+            "Convert exactly between binary, octal, decimal, hex and base 24.",
+            "在二进制、八进制、十进制、十六进制与二十四进制之间精确转换。"
+          ],
+          "metaDescription": [
+            "Convert integers exactly between binary, octal, decimal, hexadecimal and base 24 with native BigInt. Negative values and numbers up to 10,000 digits stay precise.",
+            "使用原生 BigInt 在二进制、八进制、十进制、十六进制与二十四进制之间精确互转，支持负数与最多 10,000 位数字，无精度损失。"
+          ],
+          "tags": [
+            ["BigInt", "BigInt"],
+            ["2 / 8 / 10 / 16", "2 / 8 / 10 / 16"],
+            ["Base 24", "24 进制"]
+          ]
+        },
+        {
+          "index": "14",
+          "to": "/data-converter",
+          "title": ["Data Format Converter", "数据格式转换"],
+          "description": [
+            "Convert between CSV, JSON, YAML and Java properties files.",
+            "在 CSV、JSON、YAML 与 Java Properties 之间互相转换。"
+          ],
+          "metaDescription": [
+            "Convert between CSV, JSON, YAML and Java properties in the browser. Paste text or upload a file, with delimiter and header controls, copy and download, and no uploads.",
+            "在 CSV、JSON、YAML 与 Java Properties 之间互相转换。可粘贴文本或上传文件，支持分隔符与表头选项、一键复制与下载，全部在浏览器本地完成。"
+          ],
+          "tags": [
+            ["CSV", "CSV"],
+            ["JSON", "JSON"],
+            ["YAML", "YAML"],
+            ["Properties", "Properties"]
+          ]
+        },
+        {
+          "index": "15",
+          "to": "/calculator",
+          "title": ["Advanced Calculator", "高级计算"],
+          "description": [
+            "Edit typeset formulas, evaluate exactly or at high precision, solve equations, and work with variables, constants and functions in one calculator.",
+            "直接编辑排版公式，进行精确或高精度求值，求解方程，并在同一计算器中处理变量、常量与函数。"
+          ],
+          "metaDescription": [
+            "An advanced calculator with WYSIWYG formula editing, exact arithmetic, high-precision decimals and automatic equation solving. Everything runs locally in your browser.",
+            "高级计算：所见即所得的公式编辑、精确运算、高精度小数与自动方程求解，全部在浏览器本地完成。"
+          ],
+          "tags": [
+            ["Formula", "公式"],
+            ["Precision", "高精度"],
+            ["Solve", "解方程"]
+          ],
+          "featured": true
+        },
+        {
+          "index": "16",
+          "to": "/crontab",
+          "title": ["Crontab Calculator", "Crontab 执行时间计算"],
+          "description": [
+            "Preview the next runs of a cron expression in your time zone.",
+            "按本地时区计算 crontab 表达式的接下来几次执行时间。"
+          ],
+          "metaDescription": [
+            "Preview the next five runs of a crontab expression in your local time zone, with syntax validation and common presets. Everything runs locally in your browser.",
+            "按本地时区预览 crontab 表达式的接下来 5 次执行时间，支持语法校验与常用预设，全部在浏览器本地完成。"
+          ],
+          "tags": [
+            ["Cron", "Cron"],
+            ["Schedule", "定时任务"],
+            ["Local time", "本地时区"]
+          ]
+        },
+        {
+          "index": "17",
+          "to": "/latex",
+          "title": ["LaTeX Formula Renderer", "LaTeX 公式渲染"],
+          "description": [
+            "Compose formulas visually or in LaTeX, preview them live, and export transparent SVG vector images.",
+            "通过可视化或 LaTeX 代码编写公式，实时预览并导出透明 SVG 矢量图。"
+          ],
+          "metaDescription": [
+            "Compose LaTeX formulas with a visual editor and seven symbol categories, preview them, and export transparent SVG vector images. Everything runs in your browser.",
+            "通过可视化编辑器和七类符号面板编写 LaTeX 公式，实时预览并导出透明 SVG 矢量图；所有处理都在浏览器本地完成。"
+          ],
+          "tags": [
+            ["LaTeX", "LaTeX"],
+            ["SVG", "SVG"],
+            ["Formula", "公式"]
+          ]
+        },
+        {
+          "index": "18",
+          "to": "/color",
+          "title": ["Color Tool", "颜色工具"],
+          "description": [
+            "Explore a color visually, convert between eight formats, and generate same-hue, complementary, split-complementary, triadic and square palettes.",
+            "可视化查看颜色，在八种颜色格式之间转换，并生成同色相、互补、分裂互补、三角对立与正方形配色。"
+          ],
+          "metaDescription": [
+            "Explore a color visually, convert between HEX, RGB, HSL, HSV, CMYK, CIELAB, CIELCH and OKLCH, and build same-hue, complementary, split-complementary, triadic and square palettes. All processing happens locally.",
+            "可视化查看颜色，在 HEX、RGB、HSL、HSV、CMYK、CIELAB、CIELCH 与 OKLCH 之间转换，并生成同色相、互补、分裂互补、三角对立与正方形配色。全部在浏览器本地完成。"
+          ],
+          "tags": [
+            ["HEX / RGB / HSL", "HEX / RGB / HSL"],
+            ["Color wheel", "色相环"],
+            ["Palette", "配色"]
+          ]
+        }
+      ]
+    }
+  ]
+}

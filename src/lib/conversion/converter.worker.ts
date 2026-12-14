@@ -12,10 +12,7 @@ import { setCurrentLanguage } from '../i18n';
 
 interface WorkerScope {
   postMessage(message: WorkerResponse, transfer?: Transferable[]): void;
-  addEventListener(
-    type: 'message',
-    listener: (event: MessageEvent<WorkerRequest>) => void,
-  ): void;
+  addEventListener(type: 'message', listener: (event: MessageEvent<WorkerRequest>) => void): void;
 }
 
 const scope = self as unknown as WorkerScope;
@@ -51,15 +48,18 @@ async function makeThumbnail(image: ImageData, maxSize = 360): Promise<string> {
   return blobToDataUrl(blob);
 }
 
+async function safeThumbnail(image: ImageData): Promise<string | null> {
+  try {
+    return await makeThumbnail(image);
+  } catch {
+    return null;
+  }
+}
+
 async function handleProbe(request: Extract<WorkerRequest, { kind: 'probe' }>): Promise<void> {
   const image = await decodeImageFile(request.file);
   if (!image.width || !image.height) throw new Error('image has no dimensions');
-  let thumbnail: string | null = null;
-  try {
-    thumbnail = await makeThumbnail(image);
-  } catch {
-    thumbnail = null;
-  }
+  const thumbnail = await safeThumbnail(image);
   const payload: ProbePayload = { width: image.width, height: image.height, thumbnail };
   scope.postMessage({ id: request.id, kind: 'probe-result', ...payload });
 }
@@ -78,20 +78,11 @@ async function handleConvert(request: Extract<WorkerRequest, { kind: 'convert' }
   if (request.options.preserveMetadata) {
     encoded = {
       ...encoded,
-      buffer: await preserveImageMetadata(
-        request.file,
-        encoded.buffer,
-        request.options.format,
-      ),
+      buffer: await preserveImageMetadata(request.file, encoded.buffer, request.options.format),
     };
   }
 
-  let thumbnail: string | null = null;
-  try {
-    thumbnail = await makeThumbnail(image);
-  } catch {
-    thumbnail = null;
-  }
+  const thumbnail = await safeThumbnail(image);
 
   const payload: ConvertPayload = {
     buffer: encoded.buffer,

@@ -82,10 +82,10 @@ export function PermissionMatrix({ permissions, onToggle }: PermissionMatrixProp
         {ACTIONS.map((action) => (
           <span
             key={action.id}
-            className="text-center font-mono text-[8.5px] uppercase tracking-[0.12em] text-faint"
+            className="min-w-0 text-center font-mono text-[10px] uppercase leading-tight tracking-[0.05em] text-faint"
           >
             {t(action.labelEn, action.labelZh)}
-            <span aria-hidden="true" className="ml-1 text-[8px] text-line-strong">
+            <span aria-hidden="true" className="ml-1 text-[10px] text-faint">
               {action.value}
             </span>
           </span>
@@ -94,10 +94,10 @@ export function PermissionMatrix({ permissions, onToggle }: PermissionMatrixProp
         {SUBJECTS.map((subject) => (
           <Fragment key={subject.id}>
             <span className="flex min-w-0 items-baseline gap-1.5">
-              <span aria-hidden="true" className="font-mono text-[9px] text-faint">
+              <span aria-hidden="true" className="font-mono text-[10.5px] text-faint">
                 {subject.flag}
               </span>
-              <span className="truncate text-[11.5px] text-ink">
+              <span className="truncate text-[12px] text-ink">
                 {t(subject.labelEn, subject.labelZh)}
               </span>
             </span>

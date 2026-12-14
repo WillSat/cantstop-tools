@@ -1,8 +1,12 @@
 import {
+  buildMindMapBackupPayload,
+  buildMindMapExportPayload,
   canvasBackgroundColor,
   canvasFontFamily,
   splitNodeTextLines,
   type MindMapAppearance,
+  type MindMapDocument,
+  type MindMapFileRecord,
   type MindMapLayout,
 } from './mindmap';
 import { MINDMAP_SHARED_HUE } from './mindmapPage';
@@ -89,10 +93,10 @@ async function loadFormulaGraphic(
     const widthEx = parseEx(svg.match(/width="([\d.]+)ex"/)?.[1]);
     const heightEx = parseEx(svg.match(/height="([\d.]+)ex"/)?.[1]);
     const metrics = getLatexMetrics(source, fontSize);
-    const width = metrics ? metrics.width + 4 : Math.max(fontSize * 0.8, widthEx * fontSize * 0.5 + 4);
-    const height = metrics
-      ? metrics.height
-      : Math.max(fontSize, heightEx * fontSize * 0.5);
+    const width = metrics
+      ? metrics.width + 4
+      : Math.max(fontSize * 0.8, widthEx * fontSize * 0.5 + 4);
+    const height = metrics ? metrics.height : Math.max(fontSize, heightEx * fontSize * 0.5);
     const pixelWidth = Math.max(1, Math.ceil(width * scale));
     const pixelHeight = Math.max(1, Math.ceil(height * scale));
     svg = svg
@@ -185,11 +189,7 @@ function wrapRichTokens(
   };
 
   const append = (token: RichToken) => {
-    if (
-      token.kind === 'text' &&
-      /^\s+$/.test(token.text ?? '') &&
-      current.length === 0
-    ) {
+    if (token.kind === 'text' && /^\s+$/.test(token.text ?? '') && current.length === 0) {
       return;
     }
     if (current.length > 0 && currentWidth + token.width > maxWidth) {
@@ -218,10 +218,7 @@ function wrapRichTokens(
   if (lines.length === 0) lines.push([]);
   return lines.map((lineTokens) => {
     const width = lineTokens.reduce((sum, token) => sum + token.width, 0);
-    const height = lineTokens.reduce(
-      (max, token) => Math.max(max, token.height),
-      lineHeight,
-    );
+    const height = lineTokens.reduce((max, token) => Math.max(max, token.height), lineHeight);
     return { tokens: lineTokens, width, height };
   });
 }
@@ -266,20 +263,13 @@ export async function renderMindMapImage(
   const fontFamily = canvasFontFamily(appearance.font);
   const ink = dark ? '236,233,224' : '30,34,28';
 
-  const formulaSpecs = new Map<
-    string,
-    { source: string; fontSize: number; ink: string }
-  >();
+  const formulaSpecs = new Map<string, { source: string; fontSize: number; ink: string }>();
   for (const item of layout.nodes) {
     const root = item.depth === 0;
     const shared = item.tone === 'shared';
     const highlighted = !root && item.node.highlighted === true;
     const highlight = highlightNodeColors(dark);
-    const hue = highlighted
-      ? 43
-      : shared
-        ? MINDMAP_SHARED_HUE
-        : item.hue;
+    const hue = highlighted ? 43 : shared ? MINDMAP_SHARED_HUE : item.hue;
     const fontSize = root ? 32 : 25;
     const inkColor = root
       ? '#fffdf5'
@@ -404,11 +394,7 @@ export async function renderMindMapImage(
     const shared = item.tone === 'shared';
     const highlighted = !root && item.node.highlighted === true;
     const highlight = highlightNodeColors(dark);
-    const hue = highlighted
-      ? 43
-      : shared
-        ? MINDMAP_SHARED_HUE
-        : item.hue;
+    const hue = highlighted ? 43 : shared ? MINDMAP_SHARED_HUE : item.hue;
     const step = Math.min(3, Math.max(0, item.depth - 1));
     const surface = highlighted
       ? highlight.surface
@@ -492,8 +478,7 @@ export async function renderMindMapImage(
     const paragraphHeights = richParagraphs.map((lines) =>
       lines.reduce((sum, line) => sum + line.height, 0),
     );
-    const textHeight =
-      paragraphHeights.reduce((sum, height) => sum + height, 0) + paragraphGap;
+    const textHeight = paragraphHeights.reduce((sum, height) => sum + height, 0) + paragraphGap;
     const areaTop = textTop;
     const areaBottom = top + item.height - bottomPadding;
     let y = areaTop + Math.max(0, (areaBottom - areaTop - textHeight) / 2);
@@ -504,9 +489,7 @@ export async function renderMindMapImage(
     richParagraphs.forEach((lines, paragraphIndex) => {
       if (paragraphIndex > 0) {
         context.save();
-        context.strokeStyle = root
-          ? 'rgba(255,255,255,0.22)'
-          : `hsl(${hue} 30% 34% / 0.16)`;
+        context.strokeStyle = root ? 'rgba(255,255,255,0.22)' : `hsl(${hue} 30% 34% / 0.16)`;
         context.lineWidth = 2;
         context.beginPath();
         context.moveTo(left + horizontal, y + 6);
@@ -517,9 +500,7 @@ export async function renderMindMapImage(
       }
       for (const line of lines) {
         const centerY = y + line.height / 2;
-        let x = multiline
-          ? left + horizontal
-          : left + item.width / 2 - line.width / 2;
+        let x = multiline ? left + horizontal : left + item.width / 2 - line.width / 2;
         for (const token of line.tokens) {
           if (token.kind === 'formula' && token.graphic) {
             context.drawImage(
@@ -588,4 +569,32 @@ export function downloadBlobFile(blob: Blob, name: string, extension: string): v
   anchor.download = `${name.replace(/\.[^.]+$/, '') || 'mind-map'}.${extension}`;
   anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Download a single map as a portable JSON document. */
+export function exportMindMap(doc: MindMapDocument): void {
+  const blob = new Blob([JSON.stringify(buildMindMapExportPayload(doc), null, 2)], {
+    type: 'application/json',
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = window.document.createElement('a');
+  anchor.href = url;
+  const stamp = new Date().toISOString().slice(0, 10);
+  anchor.download = `mind-map-${stamp}.json`;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Download every known map in one restorable backup JSON file. */
+export function exportMindMapBackup(records: MindMapFileRecord[]): void {
+  const blob = new Blob([JSON.stringify(buildMindMapBackupPayload(records), null, 2)], {
+    type: 'application/json',
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = window.document.createElement('a');
+  anchor.href = url;
+  const stamp = new Date().toISOString().slice(0, 10);
+  anchor.download = `mind-map-backup-${stamp}.json`;
+  anchor.click();
+  URL.revokeObjectURL(url);
 }

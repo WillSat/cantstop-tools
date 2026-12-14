@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../ui/Button';
 import { useToast } from '../ui/Toast';
@@ -12,11 +12,7 @@ import {
   DownloadIcon,
   SpinnerIcon,
 } from '../icons';
-import {
-  LATEX_CATEGORIES,
-  type LatexCategoryId,
-  type LatexSymbol,
-} from '../../data/latexPalette';
+import { LATEX_CATEGORIES, type LatexCategoryId, type LatexSymbol } from '../../data/latexPalette';
 import { t } from '../../lib/i18n';
 import { cn, todayStamp, triggerDownload } from '../../lib/utils';
 
@@ -42,8 +38,16 @@ interface ActionMenuProps {
 function ActionMenu({ label, icon, variant = 'secondary', disabled, choices }: ActionMenuProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLDivElement>(null);
+  const triggerButtonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const openedAtRef = useRef(0);
   const [menuStyle, setMenuStyle] = useState<CSSProperties>({ visibility: 'hidden' });
+  const closeMenu = useCallback((restoreFocus = false) => {
+    setOpen(false);
+    if (restoreFocus) {
+      window.requestAnimationFrame(() => triggerButtonRef.current?.focus());
+    }
+  }, []);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -66,24 +70,60 @@ function ActionMenu({ label, icon, variant = 'secondary', disabled, choices }: A
 
   useEffect(() => {
     if (!open) return;
+    // Opening a menu can itself scroll the trigger into view (for example
+    // during keyboard/AT navigation or a Playwright click). Ignore those
+    // settle-time scroll events so the menu does not close before the user
+    // can choose an item.
+    const onScroll = () => {
+      if (performance.now() - openedAtRef.current < 300) return;
+      setOpen(false);
+    };
     const close = () => setOpen(false);
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') closeMenu(true);
     };
-    window.addEventListener('scroll', close, true);
+    const frame = window.requestAnimationFrame(() => {
+      menuRef.current
+        ?.querySelector<HTMLElement>('[role="menuitem"]')
+        ?.focus({ preventScroll: true });
+    });
+    window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', close);
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      window.removeEventListener('scroll', close, true);
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', close);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open]);
+  }, [open, closeMenu]);
+
+  const onMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(
+      menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [],
+    );
+    if (items.length === 0) return;
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    let next: number;
+    if (event.key === 'ArrowDown') next = (index + 1) % items.length;
+    else if (event.key === 'ArrowUp') next = (index - 1 + items.length) % items.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = items.length - 1;
+    else if (event.key === 'Tab') {
+      closeMenu();
+      return;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    items[next]?.focus({ preventScroll: true });
+  };
 
   return (
     <>
       <div ref={triggerRef}>
         <Button
+          ref={triggerButtonRef}
           size="sm"
           variant={variant}
           icon={icon}
@@ -91,13 +131,15 @@ function ActionMenu({ label, icon, variant = 'secondary', disabled, choices }: A
           aria-haspopup="menu"
           aria-expanded={open}
           className="gap-1.5"
-          onClick={() => setOpen((current) => !current)}
+          onClick={() =>
+            setOpen((current) => {
+              if (!current) openedAtRef.current = performance.now();
+              return !current;
+            })
+          }
         >
           {label}
-          <ChevronDownIcon
-            size={11}
-            className={cn('transition-transform', open && 'rotate-180')}
-          />
+          <ChevronDownIcon size={11} className={cn('transition-transform', open && 'rotate-180')} />
         </Button>
       </div>
       {open
@@ -112,6 +154,7 @@ function ActionMenu({ label, icon, variant = 'secondary', disabled, choices }: A
                 ref={menuRef}
                 role="menu"
                 aria-label={label}
+                onKeyDown={onMenuKeyDown}
                 style={menuStyle}
                 className="fixed z-50 min-w-[220px] max-w-[290px] rounded-xl border border-line bg-surface p-1 shadow-float"
               >
@@ -121,10 +164,10 @@ function ActionMenu({ label, icon, variant = 'secondary', disabled, choices }: A
                     type="button"
                     role="menuitem"
                     onClick={() => {
-                      setOpen(false);
+                      closeMenu(true);
                       choice.onSelect();
                     }}
-                    className="flex w-full flex-col items-start rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-sunken"
+                    className="flex min-h-11 w-full flex-col items-start rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-sunken"
                   >
                     <span className="text-[11px] font-medium text-ink">{choice.label}</span>
                     <span
@@ -163,6 +206,9 @@ export function LatexTool() {
   const [pngBusy, setPngBusy] = useState(false);
   const [docxBusy, setDocxBusy] = useState(false);
   const renderId = useRef(0);
+  // Preview follows the active theme; the exported SVG stays transparent with
+  // black ink so it remains usable in documents.
+  const previewSvg = useMemo(() => svg.replace('color:#000000', 'color:currentColor'), [svg]);
 
   useEffect(() => {
     const id = (renderId.current += 1);
@@ -222,7 +268,6 @@ export function LatexTool() {
     });
   };
 
-
   const downloadDocx = async () => {
     if (!latex.trim() || docxBusy) return;
     setDocxBusy(true);
@@ -239,10 +284,7 @@ export function LatexTool() {
       );
     } catch {
       toast.push(
-        t(
-          'Could not create the Word document for this formula.',
-          '无法为这个公式生成 Word 文档。',
-        ),
+        t('Could not create the Word document for this formula.', '无法为这个公式生成 Word 文档。'),
         'error',
       );
     } finally {
@@ -282,10 +324,7 @@ export function LatexTool() {
       toast.push(t('MathML copied to clipboard.', 'MathML 已复制到剪贴板。'), 'success');
     } catch {
       toast.push(
-        t(
-          'Could not generate MathML for this formula.',
-          '无法为这个公式生成 MathML。',
-        ),
+        t('Could not generate MathML for this formula.', '无法为这个公式生成 MathML。'),
         'error',
       );
     }
@@ -348,10 +387,11 @@ export function LatexTool() {
       }
       const png = await rasterizeSvg();
       if (!png) throw new Error('PNG rendering failed');
-      await navigator.clipboard.write([
-        new ClipboardItem({ 'image/png': png.blob }),
-      ]);
-      toast.push(t('High-resolution PNG copied to clipboard.', '高分辨率 PNG 已复制到剪贴板。'), 'success');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png.blob })]);
+      toast.push(
+        t('High-resolution PNG copied to clipboard.', '高分辨率 PNG 已复制到剪贴板。'),
+        'success',
+      );
     } catch {
       toast.push(
         t(
@@ -419,20 +459,18 @@ export function LatexTool() {
             aria-label={t('Editor mode', '编辑模式')}
             className="inline-flex w-fit items-center gap-0.5 rounded-xl bg-sunken p-1"
           >
-            {([
+            {[
               { id: 'visual' as const, label: ['Visual', '可视化'] as const },
               { id: 'code' as const, label: ['LaTeX', 'LaTeX 代码'] as const },
-            ]).map((item) => (
+            ].map((item) => (
               <button
                 key={item.id}
                 type="button"
                 aria-pressed={mode === item.id}
                 onClick={() => setMode(item.id)}
                 className={cn(
-                  'h-7 rounded-lg px-3 text-[10px] font-medium transition-colors',
-                  mode === item.id
-                    ? 'bg-surface text-ink shadow-sm'
-                    : 'text-muted hover:text-ink',
+                  'h-9 rounded-lg px-3 text-[10.5px] font-medium transition-colors',
+                  mode === item.id ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
                 )}
               >
                 {t(item.label[0], item.label[1])}
@@ -484,7 +522,7 @@ export function LatexTool() {
                     aria-selected={category === item.id}
                     onClick={() => setCategory(item.id)}
                     className={cn(
-                      'h-7 rounded-lg px-2.5 text-[10px] transition-colors',
+                      'h-9 rounded-lg px-2.5 text-[10.5px] transition-colors',
                       category === item.id
                         ? 'bg-surface text-ink shadow-sm'
                         : 'text-muted hover:text-ink',
@@ -495,14 +533,17 @@ export function LatexTool() {
                 ))}
               </div>
 
-              <div className="mt-2 flex w-fit max-w-full flex-wrap gap-0.5 rounded-xl bg-sunken p-1" role="tabpanel">
+              <div
+                className="mt-2 flex w-fit max-w-full flex-wrap gap-0.5 rounded-xl bg-sunken p-1"
+                role="tabpanel"
+              >
                 {activeCategory.symbols.map((symbol) => (
                   <button
                     key={`${activeCategory.id}-${symbol.label}-${symbol.latex}`}
                     type="button"
                     title={symbol.latex}
                     onClick={() => insertSnippet(symbol)}
-                    className="h-7 min-w-7 rounded-md border border-line bg-surface px-1.5 text-[10.5px] leading-none text-ink-soft transition-colors hover:border-line-strong hover:bg-sunken hover:text-ink"
+                    className="h-9 min-w-9 rounded-md border border-line bg-surface px-2 text-[11px] leading-none text-ink-soft transition-colors hover:border-line-strong hover:bg-sunken hover:text-ink"
                   >
                     {symbol.label}
                   </button>
@@ -512,13 +553,13 @@ export function LatexTool() {
           </div>
 
           <div className="flex min-w-0 flex-col">
-            <div className="relative flex min-h-[210px] flex-1 items-center justify-center overflow-auto rounded-xl border border-line bg-white p-5">
+            <div className="checkerboard relative flex min-h-[210px] flex-1 items-center justify-center overflow-auto rounded-xl border border-line p-5 text-ink">
               {isRendering ? (
                 <SpinnerIcon size={20} className="text-accent" />
               ) : svg ? (
                 <div
                   className="max-w-full [&_svg]:mx-auto [&_svg]:max-w-full"
-                  dangerouslySetInnerHTML={{ __html: svg }}
+                  dangerouslySetInnerHTML={{ __html: previewSvg }}
                 />
               ) : error ? (
                 <p className="max-w-[280px] text-center text-[10.5px] leading-relaxed text-danger">
@@ -557,7 +598,10 @@ export function LatexTool() {
                 },
                 {
                   label: t('MathML', 'MathML'),
-                  description: t('XML math markup for compatible apps', '用于兼容应用的 XML 数学标记'),
+                  description: t(
+                    'XML math markup for compatible apps',
+                    '用于兼容应用的 XML 数学标记',
+                  ),
                   onSelect: () => void copyMathml(),
                 },
                 {

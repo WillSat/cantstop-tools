@@ -44,7 +44,6 @@ export function CropTab({ active, onDeliver }: CropTabProps) {
 
   return (
     <div>
-
       {!source ? (
         <div>
           {cropper.isLoading ? (
@@ -86,7 +85,9 @@ export function CropTab({ active, onDeliver }: CropTabProps) {
               <div className="flex items-center gap-1.5">
                 <IconButton
                   label={t('Reset crop', '重置裁剪')}
-                  onClick={cropper.mode === 'calibration' ? cropper.resetCorners : cropper.resetCrop}
+                  onClick={
+                    cropper.mode === 'calibration' ? cropper.resetCorners : cropper.resetCrop
+                  }
                   disabled={cropper.isExporting || cropper.isLoading}
                 >
                   <RotateCcwIcon size={15} />
@@ -131,7 +132,9 @@ export function CropTab({ active, onDeliver }: CropTabProps) {
               {cropper.isLoading ? (
                 <div className="absolute inset-3 flex flex-col items-center justify-center gap-2 rounded-[20px] bg-surface/80 backdrop-blur-sm sm:inset-4">
                   <SpinnerIcon size={18} className="text-accent" />
-                  <span className="text-[11px] text-muted">{t('Reading image', '正在读取图片')}</span>
+                  <span className="text-[11px] text-muted">
+                    {t('Reading image', '正在读取图片')}
+                  </span>
                 </div>
               ) : null}
             </div>

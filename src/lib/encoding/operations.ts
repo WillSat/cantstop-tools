@@ -39,13 +39,7 @@ export const OPERATIONS: OperationMeta[] = [
   { id: 'aes', label: 'AES', group: '加密' },
 ];
 
-export const IMAGE_OPERATIONS: EncoderOperation[] = [
-  'base64',
-  'md5',
-  'sha1',
-  'sha256',
-  'sha512',
-];
+export const IMAGE_OPERATIONS: EncoderOperation[] = ['base64', 'md5', 'sha1', 'sha256', 'sha512'];
 
 export const HASH_OPERATIONS: HashAlgorithm[] = ['md5', 'sha1', 'sha256', 'sha512'];
 
@@ -54,7 +48,9 @@ export function isHashOperation(operation: EncoderOperation): operation is HashA
 }
 
 export function isReversibleOperation(operation: EncoderOperation): boolean {
-  return operation === 'base64' || operation === 'url' || operation === 'hex' || operation === 'aes';
+  return (
+    operation === 'base64' || operation === 'url' || operation === 'hex' || operation === 'aes'
+  );
 }
 
 export function operationLabel(operation: EncoderOperation): string {

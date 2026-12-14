@@ -48,11 +48,7 @@ export function ColorPlane({ hsl, onChange }: ColorPlaneProps) {
         updateFromPointer(event.clientX, event.clientY);
       }}
     >
-      <svg
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="block h-auto w-full"
-        aria-hidden="true"
-      >
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="block h-auto w-full" aria-hidden="true">
         {Array.from({ length: COLUMNS * ROWS }, (_, index) => {
           const column = index % COLUMNS;
           const row = Math.floor(index / COLUMNS);
@@ -69,12 +65,7 @@ export function ColorPlane({ hsl, onChange }: ColorPlaneProps) {
             />
           );
         })}
-        <circle
-          cx={markerX}
-          cy={markerY}
-          r={7}
-          fill="rgba(0,0,0,0.28)"
-        />
+        <circle cx={markerX} cy={markerY} r={7} fill="rgba(0,0,0,0.28)" />
         <circle
           cx={markerX}
           cy={markerY}

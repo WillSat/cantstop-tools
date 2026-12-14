@@ -13,12 +13,15 @@ export function SiteFooter() {
           <span className="text-muted">© 2026 Cantstop Tools</span>
         </div>
         <nav
-          className="flex flex-wrap items-center gap-x-4 gap-y-2"
+          className="flex flex-wrap items-center gap-x-1 gap-y-1"
           aria-label={t('Footer navigation', '页脚导航')}
         >
           <OfflineMenu />
           <TipButton variant="link" />
-          <Link to="/about" className="transition-colors hover:text-ink">
+          <Link
+            to="/about"
+            className="inline-flex min-h-9 min-w-9 items-center justify-center px-1 transition-colors hover:text-ink"
+          >
             {t('About', '关于')}
           </Link>
         </nav>

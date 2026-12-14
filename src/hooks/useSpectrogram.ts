@@ -54,9 +54,7 @@ export function useSpectrogram() {
     if (status.sampleRate <= 0) return;
     const maxFreq = Math.floor(status.sampleRate / 2);
     setSettings((previous) =>
-      previous.freqMax > maxFreq
-        ? normalizeSettings({ ...previous, freqMax: maxFreq })
-        : previous,
+      previous.freqMax > maxFreq ? normalizeSettings({ ...previous, freqMax: maxFreq }) : previous,
     );
   }, [status.sampleRate]);
 
@@ -66,7 +64,10 @@ export function useSpectrogram() {
       try {
         await action();
       } catch (caught) {
-        const message = caught instanceof Error ? caught.message : t('Something went wrong. Please try again.', '操作失败，请重试。');
+        const message =
+          caught instanceof Error
+            ? caught.message
+            : t('Something went wrong. Please try again.', '操作失败，请重试。');
         setError(message);
         toast.push(message, 'error');
       }
@@ -109,21 +110,27 @@ export function useSpectrogram() {
     try {
       return await engine.captureScreenshot();
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : t('Could not save the screenshot.', '无法保存截图。');
+      const message =
+        caught instanceof Error
+          ? caught.message
+          : t('Could not save the screenshot.', '无法保存截图。');
       setError(message);
       toast.push(message, 'error');
       return null;
     }
   }, [toast]);
 
-  const updateSettings = useCallback((patch: Partial<SpectrogramSettings>) => {
-    setSettings((previous) => {
-      const next = { ...previous, ...patch };
-      const maxFreq = status.sampleRate ? Math.floor(status.sampleRate / 2) : 24000;
-      if (next.freqMax > maxFreq) next.freqMax = maxFreq;
-      return normalizeSettings(next);
-    });
-  }, [status.sampleRate]);
+  const updateSettings = useCallback(
+    (patch: Partial<SpectrogramSettings>) => {
+      setSettings((previous) => {
+        const next = { ...previous, ...patch };
+        const maxFreq = status.sampleRate ? Math.floor(status.sampleRate / 2) : 24000;
+        if (next.freqMax > maxFreq) next.freqMax = maxFreq;
+        return normalizeSettings(next);
+      });
+    },
+    [status.sampleRate],
+  );
 
   const toggleSettings = useCallback(() => {
     setSettingsOpen((open) => !open);

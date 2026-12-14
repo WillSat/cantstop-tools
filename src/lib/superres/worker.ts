@@ -2,7 +2,7 @@ import type { InferenceSession } from 'onnxruntime-web/webgpu';
 import { decodeImageFile, describeImageError } from '../image/decode';
 import { setCurrentLanguage, t } from '../i18n';
 import {
-  MAX_OUTPUT_MEGAPIXELS,
+  MAX_OUTPUT_PIXELS,
   MAX_OUTPUT_SIDE,
   SUPER_RESOLUTION_MODELS,
   outputLimitReason,
@@ -10,7 +10,10 @@ import {
   type SuperResolutionModel,
   type SuperResolutionModelId,
 } from './models';
+import { ORT_VERSION, OrtRuntimeError, loadOrtRuntime, type OrtModule } from './runtime';
+import { planTiles } from './tiles';
 import type {
+  RuntimeProgress,
   SuperResolutionWorkerRequest,
   SuperResolutionWorkerResponse,
 } from './protocol';
@@ -25,40 +28,61 @@ interface WorkerScope {
 
 const scope = self as unknown as WorkerScope;
 
-type OrtModule = typeof import('onnxruntime-web/webgpu');
+/** Error whose message is already localized and safe to show to the user. */
+class UserFacingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UserFacingError';
+  }
+}
 
-/** The runtime is loaded on demand so it never enters the app bundle. */
-const ORT_BASES = [
-  'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/',
-  'https://registry.npmmirror.com/onnxruntime-web/1.31.1/files/dist/',
-];
+// ---------------------------------------------------------------------------
+// Self-hosted ONNX Runtime Web preparation
+// ---------------------------------------------------------------------------
 
-let ortPromise: Promise<OrtModule> | null = null;
+let runtimeModule: OrtModule | null = null;
+let runtimePromise: Promise<OrtModule> | null = null;
+const runtimeWaiters = new Set<number>();
 
-async function getOrt(): Promise<OrtModule> {
-  if (!ortPromise) {
-    ortPromise = (async () => {
-      let lastError: unknown = null;
-      for (const base of ORT_BASES) {
-        try {
-          const module = (await import(
-            /* @vite-ignore */ `${base}ort.webgpu.bundle.min.mjs`
-          )) as OrtModule;
-          module.env.wasm.wasmPaths = base;
-          module.env.wasm.numThreads = 1;
-          module.env.logLevel = 'error';
-          return module;
-        } catch (error) {
-          lastError = error;
-        }
-      }
-      throw lastError ?? new Error('ONNX Runtime failed to load');
-    })();
-    ortPromise.catch(() => {
-      ortPromise = null;
+function postRuntimeProgress(progress: RuntimeProgress): void {
+  for (const id of runtimeWaiters) {
+    post({
+      id,
+      kind: 'runtime-progress',
+      phase: progress.phase,
+      loaded: progress.loaded,
+      total: progress.total,
     });
   }
-  return ortPromise;
+}
+
+/**
+ * Load + verify the self-hosted runtime once per worker. Concurrent requests
+ * share one download; all waiters receive progress and `runtime-ready`.
+ */
+function ensureRuntime(requestId: number): Promise<OrtModule> {
+  if (runtimeModule) {
+    post({ id: requestId, kind: 'runtime-ready', version: ORT_VERSION });
+    return Promise.resolve(runtimeModule);
+  }
+  runtimeWaiters.add(requestId);
+  if (!runtimePromise) {
+    runtimePromise = loadOrtRuntime({ onProgress: postRuntimeProgress })
+      .then((module) => {
+        runtimeModule = module;
+        for (const id of runtimeWaiters) {
+          post({ id, kind: 'runtime-ready', version: ORT_VERSION });
+        }
+        runtimeWaiters.clear();
+        return module;
+      })
+      .catch((error: unknown) => {
+        runtimeWaiters.clear();
+        runtimePromise = null;
+        throw error;
+      });
+  }
+  return runtimePromise;
 }
 
 const nextTick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -71,10 +95,7 @@ interface CachedImage {
 let cachedImage: CachedImage | null = null;
 const sessions = new Map<SuperResolutionModelId, InferenceSession>();
 
-function post(
-  message: SuperResolutionWorkerResponse,
-  transfer?: Transferable[],
-): void {
+function post(message: SuperResolutionWorkerResponse, transfer?: Transferable[]): void {
   scope.postMessage(message, transfer);
 }
 
@@ -122,53 +143,7 @@ async function makeThumbnail(image: ImageData, maxSide = 640): Promise<string | 
   }
 }
 
-interface TilePlan {
-  coreX: number;
-  coreY: number;
-  coreWidth: number;
-  coreHeight: number;
-  sourceX: number;
-  sourceY: number;
-  inputWidth: number;
-  inputHeight: number;
-}
-
-function planTiles(
-  width: number,
-  height: number,
-  model: SuperResolutionModel,
-): TilePlan[] {
-  const tiles: TilePlan[] = [];
-  for (let coreY = 0; coreY < height; coreY += model.tile) {
-    for (let coreX = 0; coreX < width; coreX += model.tile) {
-      const coreWidth = Math.min(model.tile, width - coreX);
-      const coreHeight = Math.min(model.tile, height - coreY);
-
-      const sourceX = Math.max(0, coreX - model.context);
-      const sourceY = Math.max(0, coreY - model.context);
-      const sourceWidth =
-        Math.min(width, coreX + coreWidth + model.context) - sourceX;
-      const sourceHeight =
-        Math.min(height, coreY + coreHeight + model.context) - sourceY;
-      // RRDBNet PixelShuffle requires even spatial dimensions.
-      const inputWidth = sourceWidth + (sourceWidth % 2);
-      const inputHeight = sourceHeight + (sourceHeight % 2);
-      tiles.push({
-        coreX,
-        coreY,
-        coreWidth,
-        coreHeight,
-        sourceX,
-        sourceY,
-        inputWidth,
-        inputHeight,
-      });
-    }
-  }
-  return tiles;
-}
-
-function tileInput(image: ImageData, plan: TilePlan): Float32Array {
+function tileInput(image: ImageData, plan: ReturnType<typeof planTiles>[number]): Float32Array {
   const { sourceX, sourceY, inputWidth, inputHeight } = plan;
   const sourceWidth = Math.min(inputWidth, image.width - sourceX);
   const sourceHeight = Math.min(inputHeight, image.height - sourceY);
@@ -242,9 +217,7 @@ async function runTiles(
   );
   const tiles = planTiles(image.width, image.height, model);
   const output = new Uint8ClampedArray(outputWidth * outputHeight * 4);
-  const alpha = hasAlpha(image)
-    ? await scaleAlpha(image, outputWidth, outputHeight)
-    : null;
+  const alpha = hasAlpha(image) ? await scaleAlpha(image, outputWidth, outputHeight) : null;
   const inputName = session.inputNames[0];
   const outputName = session.outputNames[0];
   const total = tiles.length;
@@ -254,12 +227,7 @@ async function runTiles(
   for (let tileIndex = 0; tileIndex < tiles.length; tileIndex += 1) {
     const plan = tiles[tileIndex];
     const input = tileInput(image, plan);
-    const tensor = new ort.Tensor('float32', input, [
-      1,
-      3,
-      plan.inputHeight,
-      plan.inputWidth,
-    ]);
+    const tensor = new ort.Tensor('float32', input, [1, 3, plan.inputHeight, plan.inputWidth]);
     const result = await session.run({ [inputName]: tensor });
     const outputTensor = result[outputName];
     if (!outputTensor) throw new Error('The model returned no output');
@@ -302,11 +270,7 @@ async function runTiles(
   return { data: output, width: outputWidth, height: outputHeight };
 }
 
-async function encodePng(
-  data: Uint8ClampedArray,
-  width: number,
-  height: number,
-): Promise<Blob> {
+async function encodePng(data: Uint8ClampedArray, width: number, height: number): Promise<Blob> {
   const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Canvas 2D unavailable');
@@ -328,12 +292,18 @@ async function handleProbe(
   });
 }
 
+async function handlePrepareRuntime(
+  request: Extract<SuperResolutionWorkerRequest, { kind: 'prepare-runtime' }>,
+): Promise<void> {
+  await ensureRuntime(request.id);
+}
+
 async function handleLoadModel(
   request: Extract<SuperResolutionWorkerRequest, { kind: 'load-model' }>,
 ): Promise<void> {
   post({ id: request.id, kind: 'stage', stage: 'initialize' });
   if (!sessions.has(request.modelId)) {
-    const ort = await getOrt();
+    const ort = await ensureRuntime(request.id);
     const session = await ort.InferenceSession.create(request.buffer, {
       executionProviders: ['webgpu'],
       graphOptimizationLevel: 'all',
@@ -348,14 +318,14 @@ async function handleUpscale(
 ): Promise<void> {
   const model = SUPER_RESOLUTION_MODELS[request.modelId];
   const session = sessions.get(request.modelId);
-  if (!session) throw new Error('The model is not loaded');
-  const ort = await getOrt();
+  if (!session) {
+    throw new UserFacingError(t('The model is not loaded yet.', '模型尚未加载。'));
+  }
+  const ort = await ensureRuntime(request.id);
   const image = await getImage(request.file);
-  const limit = outputLimitReason(
-    outputSize(image.width, image.height, model.scale),
-  );
+  const limit = outputLimitReason(outputSize(image.width, image.height, model.scale));
   if (limit === 'side') {
-    throw new Error(
+    throw new UserFacingError(
       t(
         `The result would exceed ${MAX_OUTPUT_SIDE} px on one side. Crop the image first.`,
         `结果单边超过 ${MAX_OUTPUT_SIDE} px，请先裁剪图片。`,
@@ -363,32 +333,62 @@ async function handleUpscale(
     );
   }
   if (limit === 'pixels') {
-    throw new Error(
+    throw new UserFacingError(
       t(
-        `The result would exceed ${MAX_OUTPUT_MEGAPIXELS} MP. Crop the image first.`,
-        `结果超过 ${MAX_OUTPUT_MEGAPIXELS * 100} 万像素，请先裁剪图片。`,
+        `The result would exceed ${MAX_OUTPUT_PIXELS.toLocaleString('en-US')} pixels (about 16.8 MP). Crop the image first.`,
+        `结果超过 ${MAX_OUTPUT_PIXELS.toLocaleString('en-US')} 像素（约 16.8 MP），请先裁剪图片。`,
       ),
     );
   }
 
-  const output = await runTiles(
-    request.id,
-    ort,
-    session,
-    model,
-    image,
-    (done, total) => post({ id: request.id, kind: 'progress', stage: 'process', done, total }),
+  const output = await runTiles(request.id, ort, session, model, image, (done, total) =>
+    post({ id: request.id, kind: 'progress', stage: 'process', done, total }),
   );
   post({ id: request.id, kind: 'stage', stage: 'encode' });
   await nextTick();
   const blob = await encodePng(output.data, output.width, output.height);
-  post(
-    { id: request.id, kind: 'result', blob, width: output.width, height: output.height },
-  );
+  post({ id: request.id, kind: 'result', blob, width: output.width, height: output.height });
 }
 
 function describeError(error: unknown): string {
+  if (error instanceof UserFacingError) return error.message;
+  if (error instanceof OrtRuntimeError) {
+    if (/content security policy|wasm-unsafe-eval|unsafe-eval|refused to/i.test(error.message)) {
+      return t(
+        'The browser blocked the AI runtime. Reload the page; if it persists, make sure the site security policy allows WebAssembly.',
+        '浏览器阻止了 AI 推理引擎。请刷新页面；如仍失败，请确认站点安全策略允许 WebAssembly。',
+      );
+    }
+    if (error.code === 'verify') {
+      return t(
+        'The AI runtime files failed integrity verification. Reload the page; if it persists, rebuild the site assets.',
+        'AI 推理引擎文件完整性校验失败。请刷新页面；如仍失败，请重新构建站点资源。',
+      );
+    }
+    if (error.code === 'import') {
+      return t(
+        'The AI runtime could not start in this browser. Use a recent Chrome or Edge and reload.',
+        'AI 推理引擎无法在当前浏览器启动。请使用较新的 Chrome / Edge 并刷新页面。',
+      );
+    }
+    if (error.code === 'manifest') {
+      return t(
+        'Could not load the AI runtime manifest from this site. Reload the page and try again.',
+        '无法从本站加载 AI 推理引擎清单，请刷新页面后重试。',
+      );
+    }
+    return t(
+      'Could not load the AI runtime from this site. Check your connection and reload.',
+      '无法从本站加载 AI 推理引擎，请检查网络后刷新页面。',
+    );
+  }
   const raw = error instanceof Error ? error.message : String(error ?? '');
+  if (/content security policy|wasm-unsafe-eval|refused to compile|refused to execute/i.test(raw)) {
+    return t(
+      'The browser blocked the AI runtime. Reload the page; if it persists, make sure the site security policy allows WebAssembly.',
+      '浏览器阻止了 AI 推理引擎。请刷新页面；如仍失败，请确认站点安全策略允许 WebAssembly。',
+    );
+  }
   if (/no available backend|webgpu|web gpu|adapter|device lost|gpu/i.test(raw)) {
     return t(
       'The inference engine could not start. Use a recent Chrome or Edge with hardware acceleration enabled, and check that ONNX Runtime can be loaded.',
@@ -397,8 +397,8 @@ function describeError(error: unknown): string {
   }
   if (/failed to fetch|dynamically imported|networkerror|load failed/i.test(raw)) {
     return t(
-      'Could not load the AI runtime. Check your connection and try again.',
-      'AI 推理引擎加载失败，请检查网络后重试。',
+      'Could not load the AI runtime. Check your connection and reload.',
+      'AI 推理引擎加载失败，请检查网络后刷新页面。',
     );
   }
   if (/OrtRun|failed to call|invalid dimensions|invalid input shape|input shape/i.test(raw)) {
@@ -418,6 +418,7 @@ function describeError(error: unknown): string {
 
 function handleRequest(request: SuperResolutionWorkerRequest): Promise<void> {
   if (request.kind === 'probe') return handleProbe(request);
+  if (request.kind === 'prepare-runtime') return handlePrepareRuntime(request);
   if (request.kind === 'load-model') return handleLoadModel(request);
   return handleUpscale(request);
 }

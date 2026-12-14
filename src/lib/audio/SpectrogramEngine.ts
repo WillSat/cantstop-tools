@@ -37,7 +37,6 @@ const INACTIVE_DB = Number.NEGATIVE_INFINITY;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-
 export class SpectrogramEngine {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -97,13 +96,10 @@ export class SpectrogramEngine {
     sampleRate: 0,
   };
 
-  constructor(
-    canvas: HTMLCanvasElement,
-    settings: SpectrogramSettings,
-    onStatus: StatusListener,
-  ) {
+  constructor(canvas: HTMLCanvasElement, settings: SpectrogramSettings, onStatus: StatusListener) {
     const context = canvas.getContext('2d');
-    if (!context) throw new Error(t('This browser does not support Canvas 2D.', '浏览器不支持 Canvas 2D。'));
+    if (!context)
+      throw new Error(t('This browser does not support Canvas 2D.', '浏览器不支持 Canvas 2D。'));
     this.canvas = canvas;
     this.ctx = context;
     this.settings = normalizeSettings(settings);
@@ -183,7 +179,9 @@ export class SpectrogramEngine {
     if (this.disposed) return;
     await this.ensureAudioContext();
     if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error(t('This browser does not support microphone input.', '当前浏览器不支持麦克风输入。'));
+      throw new Error(
+        t('This browser does not support microphone input.', '当前浏览器不支持麦克风输入。'),
+      );
     }
     if (this.micStream) return;
 
@@ -235,7 +233,6 @@ export class SpectrogramEngine {
     });
     this.draw();
   }
-
 
   async importFile(file: File): Promise<void> {
     if (this.disposed) return;
@@ -377,7 +374,10 @@ export class SpectrogramEngine {
       const Ctor =
         window.AudioContext ??
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctor) throw new Error(t('This browser does not support Web Audio.', '当前浏览器不支持 Web Audio。'));
+      if (!Ctor)
+        throw new Error(
+          t('This browser does not support Web Audio.', '当前浏览器不支持 Web Audio。'),
+        );
       this.audioContext = new Ctor();
       const analyser = this.audioContext.createAnalyser();
       analyser.fftSize = this.settings.fftSize;
@@ -720,9 +720,7 @@ export class SpectrogramEngine {
   }
 
   private drawSpectrum(ctx: CanvasRenderingContext2D): void {
-    const tracePath = (
-      values: Float32Array | null,
-    ): { firstX: number; lastX: number } | null => {
+    const tracePath = (values: Float32Array | null): { firstX: number; lastX: number } | null => {
       if (!values || values.length === 0) return null;
       ctx.beginPath();
       let started = false;
@@ -771,12 +769,7 @@ export class SpectrogramEngine {
     }
 
     const edgeFade = (center: string, edge: string) => {
-      const gradient = ctx.createLinearGradient(
-        this.plotX,
-        0,
-        this.plotX + this.plotW,
-        0,
-      );
+      const gradient = ctx.createLinearGradient(this.plotX, 0, this.plotX + this.plotW, 0);
       gradient.addColorStop(0, edge);
       gradient.addColorStop(0.045, center);
       gradient.addColorStop(0.955, center);
@@ -822,7 +815,9 @@ export class SpectrogramEngine {
     const placed: Array<{ x: number; y: number; text: string; rect: Rect }> = [];
 
     for (const peak of peaks) {
-      const x = this.plotX + frequencyToX(peak.frequency, this.settings.freqMin, this.effectiveMaxFreq(), this.plotW);
+      const x =
+        this.plotX +
+        frequencyToX(peak.frequency, this.settings.freqMin, this.effectiveMaxFreq(), this.plotW);
       const y = this.dbY(peak.db);
       const text = formatPeakHz(peak.frequency);
       const width = Math.min(this.plotW - 8, ctx.measureText(text).width + 12);
@@ -846,7 +841,11 @@ export class SpectrogramEngine {
       for (const candidate of candidates) {
         const rect = {
           x: clamp(candidate.x, this.plotX + 3, this.plotX + this.plotW - candidate.w - 3),
-          y: clamp(candidate.y, this.spectrumTop + 3, this.spectrumTop + this.spectrumH - candidate.h - 3),
+          y: clamp(
+            candidate.y,
+            this.spectrumTop + 3,
+            this.spectrumTop + this.spectrumH - candidate.h - 3,
+          ),
           w: candidate.w,
           h: candidate.h,
         };
@@ -946,6 +945,10 @@ export class SpectrogramEngine {
     ctx.fillText(message, centerX, centerY);
     ctx.font = `9px ${MONO}`;
     ctx.fillStyle = 'rgba(255,255,255,0.24)';
-    ctx.fillText(t('Analyzed locally · never uploaded', '本地分析 · 不上传'), centerX, centerY + 18);
+    ctx.fillText(
+      t('Analyzed locally · never uploaded', '本地分析 · 不上传'),
+      centerX,
+      centerY + 18,
+    );
   }
 }

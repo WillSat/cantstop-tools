@@ -23,7 +23,7 @@ export function TipButton({ variant = 'secondary', className, children }: TipBut
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
           className={cn(
-            'inline-flex items-center gap-1.5 transition-colors hover:text-ink',
+            'inline-flex min-h-9 items-center gap-1.5 px-1 transition-colors hover:text-ink',
             className,
           )}
         >

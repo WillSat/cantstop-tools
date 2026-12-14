@@ -1,9 +1,21 @@
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
-import { SpinnerIcon, CloseIcon, ContrastIcon, DownloadIcon, FileTextIcon, FlipHorizontalIcon, ImagePlusIcon, RotateCcwIcon, RotateCwIcon, TrashIcon, UploadIcon } from '../icons';
+import { FileDropzone } from '../common/FileDropzone';
+import {
+  SpinnerIcon,
+  CloseIcon,
+  ContrastIcon,
+  DownloadIcon,
+  FileTextIcon,
+  FlipHorizontalIcon,
+  ImagePlusIcon,
+  RotateCcwIcon,
+  RotateCwIcon,
+  TrashIcon,
+  UploadIcon,
+} from '../icons';
 import { useToast } from '../ui/Toast';
-import { PdfDropzone } from './PdfDropzone';
 import { PdfPasswordDialog } from './PdfPasswordDialog';
 import {
   buildEditedPdf,
@@ -75,6 +87,7 @@ export function PdfPagesPanel() {
   const pdfInputRef = useRef<HTMLInputElement>(null);
   const addPdfInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const selectionHintId = useId();
 
   const [info, setInfo] = useState<PdfInfo | null>(null);
   const [sources, setSources] = useState<PdfSource[]>([]);
@@ -95,8 +108,7 @@ export function PdfPagesPanel() {
   );
   const allSelected = pages.length > 0 && selected.size === pages.length;
   const allMirrored = selectedPages.length > 0 && selectedPages.every((page) => page.mirrored);
-  const allBlackWhite =
-    selectedPages.length > 0 && selectedPages.every((page) => page.blackWhite);
+  const allBlackWhite = selectedPages.length > 0 && selectedPages.every((page) => page.blackWhite);
 
   const setFailure = (failure: PdfMessage) => setError(t(failure.en, failure.zh));
 
@@ -164,10 +176,7 @@ export function PdfPagesPanel() {
         pageCount: nextInfo.pageCount,
       },
     ]);
-    setPages((current) => [
-      ...current,
-      ...toEditablePages(nextInfo, rendered.value, sourceId),
-    ]);
+    setPages((current) => [...current, ...toEditablePages(nextInfo, rendered.value, sourceId)]);
     setLoading(null);
     setProgress(null);
   };
@@ -310,9 +319,7 @@ export function PdfPagesPanel() {
   };
 
   const updateSelected = (updater: (page: EditablePage) => EditablePage) => {
-    setPages((current) =>
-      current.map((page) => (selected.has(page.id) ? updater(page) : page)),
-    );
+    setPages((current) => current.map((page) => (selected.has(page.id) ? updater(page) : page)));
   };
 
   const rotate = (delta: number) => {
@@ -401,12 +408,21 @@ export function PdfPagesPanel() {
   const progressLabel = (() => {
     if (!progress) return '';
     if (loading === 'export') {
-      return t(`Building PDF ${progress.done}/${progress.total}`, `正在生成 PDF ${progress.done}/${progress.total}`);
+      return t(
+        `Building PDF ${progress.done}/${progress.total}`,
+        `正在生成 PDF ${progress.done}/${progress.total}`,
+      );
     }
     if (loading === 'images') {
-      return t(`Reading images ${progress.done}/${progress.total}`, `正在读取图片 ${progress.done}/${progress.total}`);
+      return t(
+        `Reading images ${progress.done}/${progress.total}`,
+        `正在读取图片 ${progress.done}/${progress.total}`,
+      );
     }
-    return t(`Rendering pages ${progress.done}/${progress.total}`, `正在渲染页面 ${progress.done}/${progress.total}`);
+    return t(
+      `Rendering pages ${progress.done}/${progress.total}`,
+      `正在渲染页面 ${progress.done}/${progress.total}`,
+    );
   })();
 
   return (
@@ -452,7 +468,11 @@ export function PdfPagesPanel() {
       {!info ? (
         <div className="p-4 sm:p-5">
           {loading === 'read' && progress ? (
-            <div className="flex min-h-[280px] flex-col items-center justify-center gap-3 text-center">
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex min-h-[280px] flex-col items-center justify-center gap-3 text-center"
+            >
               <SpinnerIcon size={22} className="text-accent" />
               <p className="text-[12px] text-muted">{progressLabel}</p>
               <p className="text-[10px] text-faint">
@@ -460,10 +480,27 @@ export function PdfPagesPanel() {
               </p>
             </div>
           ) : (
-            <PdfDropzone onFile={(file) => void handlePdfFile(file)} disabled={busy} />
+            <FileDropzone
+              onFiles={(files) => {
+                const file = files[0];
+                if (file) void handlePdfFile(file);
+              }}
+              disabled={busy}
+              multiple={false}
+              accept="application/pdf,.pdf"
+              showPaste={false}
+              formats="PDF"
+              icon={<FileTextIcon size={26} />}
+              title={t('Drop a PDF here, or click to choose', '拖入 PDF，或点击选择')}
+              draggingTitle={t('Drop the PDF here', '松开以读取 PDF')}
+              chooseLabel={t('Choose a PDF', '选择 PDF')}
+            />
           )}
           {error ? (
-            <p role="alert" className="mt-3 rounded-xl border border-danger/20 bg-danger/5 px-3 py-2 text-[11px] leading-relaxed text-danger">
+            <p
+              role="alert"
+              className="mt-3 rounded-xl border border-danger/20 bg-danger/5 px-3 py-2 text-[11px] leading-relaxed text-danger"
+            >
               {error}
             </p>
           ) : null}
@@ -476,7 +513,10 @@ export function PdfPagesPanel() {
                 <FileTextIcon size={17} />
               </span>
               <div className="min-w-0">
-                <p className="max-w-[280px] truncate text-[12.5px] font-medium text-ink sm:max-w-[420px]" title={info.fileName}>
+                <p
+                  className="max-w-[280px] truncate text-[12.5px] font-medium text-ink sm:max-w-[420px]"
+                  title={info.fileName}
+                >
                   {info.fileName}
                 </p>
                 <p className="mt-0.5 font-mono text-[9.5px] text-faint">
@@ -527,7 +567,9 @@ export function PdfPagesPanel() {
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3 lg:grid-cols-4">
               {metadataFields.map(([label, value]) => (
                 <div key={label} className="min-w-0">
-                  <dt className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-faint">{label}</dt>
+                  <dt className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-faint">
+                    {label}
+                  </dt>
                   <dd className="mt-0.5 truncate text-[10.5px] text-ink-soft" title={value || '—'}>
                     {value || '—'}
                   </dd>
@@ -537,24 +579,33 @@ export function PdfPagesPanel() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5 sm:px-5">
-            <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted">
+            <label className="flex min-h-9 cursor-pointer items-center gap-2 text-[11px] text-muted">
               <input
                 type="checkbox"
                 checked={allSelected}
+                ref={(element) => {
+                  if (element) element.indeterminate = selected.size > 0 && !allSelected;
+                }}
                 onChange={toggleAll}
-                className="size-3.5 accent-[var(--accent)]"
+                className="size-4 accent-[var(--accent)]"
               />
               {t('Select all', '全选')}
             </label>
             <span className="font-mono text-[9.5px] text-faint">
               {selected.size} {t('selected', '已选')}
             </span>
+            {selected.size === 0 ? (
+              <span id={selectionHintId} className="text-[10px] text-faint">
+                {t('Select pages to enable edit actions.', '选择页面后可批量编辑。')}
+              </span>
+            ) : null}
             <div className="ml-auto flex flex-wrap items-center gap-1.5">
               <Button
                 size="sm"
                 variant="secondary"
                 icon={<RotateCcwIcon size={13} />}
                 disabled={selected.size === 0 || busy}
+                aria-describedby={selected.size === 0 ? selectionHintId : undefined}
                 onClick={() => rotate(-90)}
               >
                 {t('Rotate left', '左转 90°')}
@@ -564,6 +615,7 @@ export function PdfPagesPanel() {
                 variant="secondary"
                 icon={<RotateCwIcon size={13} />}
                 disabled={selected.size === 0 || busy}
+                aria-describedby={selected.size === 0 ? selectionHintId : undefined}
                 onClick={() => rotate(90)}
               >
                 {t('Rotate right', '右转 90°')}
@@ -573,6 +625,7 @@ export function PdfPagesPanel() {
                 variant="secondary"
                 icon={<FlipHorizontalIcon size={13} />}
                 disabled={selected.size === 0 || busy}
+                aria-describedby={selected.size === 0 ? selectionHintId : undefined}
                 onClick={toggleMirror}
                 aria-pressed={allMirrored}
                 className={cn(allMirrored && 'border-accent/50 bg-accent-soft/50')}
@@ -584,6 +637,7 @@ export function PdfPagesPanel() {
                 variant="secondary"
                 icon={<ContrastIcon size={13} />}
                 disabled={selected.size === 0 || busy}
+                aria-describedby={selected.size === 0 ? selectionHintId : undefined}
                 onClick={toggleBlackWhite}
                 aria-pressed={allBlackWhite}
                 className={cn(allBlackWhite && 'border-accent/50 bg-accent-soft/50')}
@@ -595,6 +649,7 @@ export function PdfPagesPanel() {
                 variant="danger"
                 icon={<TrashIcon size={13} />}
                 disabled={selected.size === 0 || busy}
+                aria-describedby={selected.size === 0 ? selectionHintId : undefined}
                 onClick={deleteSelected}
               >
                 {t('Delete', '删除')}
@@ -603,14 +658,21 @@ export function PdfPagesPanel() {
           </div>
 
           {loading && progress ? (
-            <div className="flex items-center gap-2 border-b border-line bg-sunken/30 px-4 py-2 text-[10.5px] text-muted sm:px-5">
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-center gap-2 border-b border-line bg-sunken/30 px-4 py-2 text-[10.5px] text-muted sm:px-5"
+            >
               <SpinnerIcon size={13} className="text-accent" />
               {progressLabel}
             </div>
           ) : null}
 
           {error ? (
-            <p role="alert" className="border-b border-danger/15 bg-danger/5 px-4 py-2.5 text-[11px] leading-relaxed text-danger sm:px-5">
+            <p
+              role="alert"
+              className="border-b border-danger/15 bg-danger/5 px-4 py-2.5 text-[11px] leading-relaxed text-danger sm:px-5"
+            >
               {error}
             </p>
           ) : null}
@@ -629,18 +691,23 @@ export function PdfPagesPanel() {
                       : 'border-line hover:border-line-strong',
                   )}
                 >
-                  <div className="flex items-center justify-between px-1 pb-1.5">
+                  <div className="flex items-center justify-between pl-1">
                     <span className="font-mono text-[9px] tabular-nums text-faint">
                       {String(index + 1).padStart(2, '0')}
                     </span>
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      aria-label={t(`Select page ${index + 1}`, `选择第 ${index + 1} 页`)}
+                    <label
+                      className="-mr-1 flex size-9 cursor-pointer items-center justify-center rounded-full"
                       onClick={(event) => event.stopPropagation()}
-                      onChange={() => toggleSelected(page.id)}
-                      className="size-3.5 accent-[var(--accent)]"
-                    />
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        aria-label={t(`Select page ${index + 1}`, `选择第 ${index + 1} 页`)}
+                        onClick={(event) => event.stopPropagation()}
+                        onChange={() => toggleSelected(page.id)}
+                        className="size-4 accent-[var(--accent)]"
+                      />
+                    </label>
                   </div>
                   <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-lg bg-sunken/30 p-2">
                     <img

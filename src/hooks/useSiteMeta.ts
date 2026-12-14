@@ -1,17 +1,8 @@
 import { useCallback, useEffect } from 'react';
-import {
-  canonicalUrl,
-  isIndexableHost,
-  localizedPath,
-  stripLanguagePrefix,
-} from '../lib/site';
+import { canonicalUrl, isIndexableHost, localizedPath, stripLanguagePrefix } from '../lib/site';
 import { getLanguage } from '../lib/i18n';
 
-export function usePageMeta(
-  title: string,
-  description?: string,
-  options?: { noIndex?: boolean },
-) {
+export function usePageMeta(title: string, description?: string, options?: { noIndex?: boolean }) {
   useEffect(() => {
     const previousTitle = document.title;
     document.title = title;
@@ -101,9 +92,7 @@ export function useWindowPaste(onFiles: (files: File[]) => void, enabled = true)
       const target = event.target as HTMLElement | null;
       if (
         target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable)
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
       ) {
         return;
       }

@@ -80,8 +80,7 @@ export function useReactionTest() {
       phaseRef.current = 'waiting';
       setPhase('waiting');
 
-      signalAtRef.current =
-        performance.now() + MIN_DELAY + Math.random() * (MAX_DELAY - MIN_DELAY);
+      signalAtRef.current = performance.now() + MIN_DELAY + Math.random() * (MAX_DELAY - MIN_DELAY);
 
       const tick = () => {
         frameRef.current = 0;
@@ -128,9 +127,7 @@ export function useReactionTest() {
 
       const now = performance.now();
       const usable =
-        eventTimeStamp > 0 &&
-        eventTimeStamp <= now &&
-        now - eventTimeStamp < MAX_EVENT_AGE;
+        eventTimeStamp > 0 && eventTimeStamp <= now && now - eventTimeStamp < MAX_EVENT_AGE;
       const elapsed = Math.max(0, Math.round((usable ? eventTimeStamp : now) - shownAtRef.current));
 
       clearTimers();

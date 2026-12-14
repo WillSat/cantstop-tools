@@ -52,14 +52,12 @@ export function BaseConverterField({
       <div className="flex min-w-0 flex-1 items-center justify-between gap-2 sm:block sm:w-[150px] sm:flex-none">
         <label htmlFor={inputId} className="block min-w-0 cursor-pointer">
           <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-faint">
               {badge}
             </span>
             <span className="text-[11.5px] font-medium text-ink">{name}</span>
           </span>
-          <span className="mt-0.5 hidden text-[9px] leading-relaxed text-faint sm:block">
-            {digits}
-          </span>
+          <span className="mt-0.5 block text-[10px] leading-relaxed text-faint">{digits}</span>
         </label>
         <span className="-mr-1 shrink-0 sm:hidden">
           <IconButton label={copyLabel} onClick={onCopy} disabled={!value}>
@@ -84,7 +82,7 @@ export function BaseConverterField({
           spellCheck={false}
           placeholder={placeholder}
           className={cn(
-            'h-10.5 w-full min-w-0 rounded-xl border px-3 font-mono text-[12.5px] tracking-[0.01em] text-ink outline-none transition-colors placeholder:font-sans placeholder:text-[10.5px] placeholder:text-faint focus:border-accent/60 focus:bg-surface',
+            'h-10.5 w-full min-w-0 rounded-xl border px-3 font-mono text-[13px] tracking-[0.01em] text-ink outline-none transition-colors placeholder:font-sans placeholder:text-[11px] placeholder:text-faint focus:border-accent/60 focus:bg-surface',
             error
               ? 'border-danger/50 bg-danger/5 focus:border-danger/60'
               : 'border-line bg-sunken/20',
@@ -93,7 +91,8 @@ export function BaseConverterField({
         {error ? (
           <p
             id={errorId}
-            className="flex items-start gap-1.5 text-[10px] leading-relaxed text-danger"
+            role="alert"
+            className="flex items-start gap-1.5 text-[11px] leading-relaxed text-danger"
           >
             <AlertIcon size={11} className="mt-0.5 shrink-0" />
             <span>{error}</span>

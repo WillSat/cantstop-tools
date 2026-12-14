@@ -47,10 +47,7 @@ export class RouteErrorBoundary extends Component<
                 'Reconnect and open it once to cache it for offline use.',
                 '请联网后打开一次此工具，之后即可离线使用。',
               )
-            : t(
-                'Check your connection and try again.',
-                '请检查网络连接后重试。',
-              )}
+            : t('Check your connection and try again.', '请检查网络连接后重试。')}
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
           <button

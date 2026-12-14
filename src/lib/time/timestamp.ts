@@ -78,12 +78,11 @@ export function parseDateText(input: string): Date {
 
   // ISO 8601 with an explicit timezone.
   if (
-    /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(
-      value,
-    )
+    /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)
   ) {
     const date = new Date(value.replace(' ', 'T'));
-    if (Number.isNaN(date.getTime())) throw new Error(t('Invalid date and time.', '日期时间无效。'));
+    if (Number.isNaN(date.getTime()))
+      throw new Error(t('Invalid date and time.', '日期时间无效。'));
     return ensureRange(date);
   }
 
@@ -94,7 +93,8 @@ export function parseDateText(input: string): Date {
     )
   ) {
     const date = new Date(value);
-    if (Number.isNaN(date.getTime())) throw new Error(t('Invalid date and time.', '日期时间无效。'));
+    if (Number.isNaN(date.getTime()))
+      throw new Error(t('Invalid date and time.', '日期时间无效。'));
     return ensureRange(date);
   }
 
@@ -162,7 +162,5 @@ export function formatDateTime(date: Date): TimeFormatResult {
 }
 
 export function formatInputForMode(date: Date, mode: TimeInputMode): string {
-  return mode === 'timestamp'
-    ? String(Math.floor(date.getTime() / 1000))
-    : formatLocal(date);
+  return mode === 'timestamp' ? String(Math.floor(date.getTime() / 1000)) : formatLocal(date);
 }

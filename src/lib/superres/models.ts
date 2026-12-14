@@ -1,3 +1,11 @@
+import modelAssets from './modelAssets.json';
+import {
+  MAX_ASSET_PART_BYTES,
+  type ModelAssetEntry,
+  type ModelAssetManifest,
+  type ModelAssetPart,
+} from './assets';
+
 export type SuperResolutionModelId = 'photo' | 'anime';
 
 export interface SuperResolutionModel {
@@ -7,7 +15,15 @@ export interface SuperResolutionModel {
   scale: 2 | 4;
   bytes: number;
   sha256: string;
-  url: string;
+  repo: string;
+  revision: string;
+  file: string;
+  /** Canonical Hugging Face source URL (credits / provenance). */
+  sourceUrl: string;
+  /** hf-mirror.com equivalent used by scripts/fetch-ai-models.mjs. */
+  mirrorUrl: string;
+  /** Self-hosted chunks under `/ai/models/...`; verified before assembly. */
+  parts: readonly ModelAssetPart[];
   /** Core tile size in source pixels. */
   tile: number;
   /** Extra context around each tile, in source pixels. */
@@ -17,29 +33,68 @@ export interface SuperResolutionModel {
 const X2PLUS_REVISION = '8166b63ed4baafea3c2867a01050c6af919527d7';
 const ANIME6B_REVISION = 'c001be50fae1c7a2bae8b2b4dec5e6fcbdbcca96';
 
-export const SUPER_RESOLUTION_MODELS: Record<SuperResolutionModelId, SuperResolutionModel> = {
+/**
+ * Asset layout and digests are generated from the verified downloads by
+ * `scripts/fetch-ai-models.mjs` and committed as `modelAssets.json`.
+ */
+const assetManifest = modelAssets as ModelAssetManifest;
+
+function assetFor(id: SuperResolutionModelId): ModelAssetEntry {
+  const entry = assetManifest.models.find((candidate) => candidate.id === id);
+  if (!entry) {
+    throw new Error(
+      `Missing self-hosted model asset metadata for "${id}". Run node scripts/fetch-ai-models.mjs.`,
+    );
+  }
+  return entry;
+}
+
+const MODEL_UI: Record<
+  SuperResolutionModelId,
+  Pick<SuperResolutionModel, 'label' | 'detail' | 'scale' | 'tile' | 'context'>
+> = {
   photo: {
-    id: 'photo',
     label: ['Photo 2×', '照片 2×'],
     detail: ['Real-ESRGAN x2plus · FP16', 'Real-ESRGAN x2plus · FP16'],
     scale: 2,
-    bytes: 33771615,
-    sha256: '382dc047b478d71200ff76e9fdb920953106a8ac63380ca7370aba357c44cc5f',
-    url: `https://huggingface.co/skillsafe-ai/realesrgan-x2plus/resolve/${X2PLUS_REVISION}/model_fp16.onnx`,
     tile: 256,
     context: 24,
   },
   anime: {
-    id: 'anime',
     label: ['Anime 4×', '动漫 4×'],
-    detail: ['Real-ESRGAN anime 6B · FP16 · native 4×', 'Real-ESRGAN anime 6B · FP16 · 原生 4×'],
+    detail: ['Real-ESRGAN anime 6B · FP16 · native 4×', 'Real-ESRGAN anime 6B · FP16 · native 4×'],
     scale: 4,
-    bytes: 9031567,
-    sha256: '1777c7dffecdf356c234e3387d456a196ed9b72f9f14ed96bc097b9798b7ddbf',
-    url: `https://huggingface.co/skillsafe-ai/realesrgan-x4plus-anime-6b/resolve/${ANIME6B_REVISION}/model_fp16.onnx`,
     tile: 256,
     context: 16,
   },
+};
+
+function buildModel(id: SuperResolutionModelId): SuperResolutionModel {
+  const asset = assetFor(id);
+  if (asset.revision !== (id === 'photo' ? X2PLUS_REVISION : ANIME6B_REVISION)) {
+    throw new Error(
+      `Model asset revision mismatch for "${id}": expected ${
+        id === 'photo' ? X2PLUS_REVISION : ANIME6B_REVISION
+      }, found ${asset.revision}.`,
+    );
+  }
+  return {
+    id,
+    ...MODEL_UI[id],
+    bytes: asset.bytes,
+    sha256: asset.sha256,
+    repo: asset.repo,
+    revision: asset.revision,
+    file: asset.file,
+    sourceUrl: asset.sourceUrl,
+    mirrorUrl: asset.mirrorUrl,
+    parts: asset.parts.map((part) => ({ ...part })),
+  };
+}
+
+export const SUPER_RESOLUTION_MODELS: Record<SuperResolutionModelId, SuperResolutionModel> = {
+  photo: buildModel('photo'),
+  anime: buildModel('anime'),
 };
 
 export const SUPER_RESOLUTION_MODEL_LIST = [
@@ -72,5 +127,14 @@ export function outputLimitReason({ width, height }: OutputSize): OutputLimitRea
 
 export const REAL_ESRGAN_URL = 'https://github.com/xinntao/Real-ESRGAN';
 export const ONNX_RUNTIME_WEB_URL = 'https://onnxruntime.ai/docs/tutorials/web/';
+export const ONNX_RUNTIME_GITHUB_URL = 'https://github.com/microsoft/onnxruntime';
 export const REAL_ESRGAN_LICENSE_URL = `${REAL_ESRGAN_URL}/blob/master/LICENSE`;
-export const MODEL_CACHE_NAME = 'cantstop-ai-models-v1';
+
+/** Cache Storage bucket for verified self-hosted model parts. */
+export const MODEL_CACHE_NAME = 'cantstop-ai-models-v2';
+/** Older full-model cache entries; cleaned up automatically. */
+export const LEGACY_MODEL_CACHE_NAMES = ['cantstop-ai-models-v1'] as const;
+/** Documentation/verification copy of the chunk manifest (not fetched at runtime). */
+export const MODEL_MANIFEST_PATH = '/ai/models/manifest.json';
+/** Re-exported so UI copy and tests agree on the 25 MiB asset ceiling. */
+export const MODEL_MAX_PART_BYTES = MAX_ASSET_PART_BYTES;

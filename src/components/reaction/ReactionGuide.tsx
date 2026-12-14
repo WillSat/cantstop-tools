@@ -28,7 +28,9 @@ export function ReactionGuide() {
         </div>
         <div className="grid grid-cols-2 gap-2 border-b border-line/60 px-3 py-2.5 text-[11.5px] sm:px-4">
           <span className="font-mono text-ink">{t('Excellent', '优秀')}</span>
-          <span className="font-mono tabular-nums text-ink">≤ {REACTION_STANDARDS.excellent}ms</span>
+          <span className="font-mono tabular-nums text-ink">
+            ≤ {REACTION_STANDARDS.excellent}ms
+          </span>
         </div>
         <div className="grid grid-cols-2 gap-2 px-3 py-2.5 text-[11.5px] sm:px-4">
           <span className="font-mono text-ink">{t('Pass', '及格')}</span>

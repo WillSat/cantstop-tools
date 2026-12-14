@@ -14,6 +14,7 @@ import { copyText } from '../lib/clipboard';
 export function EncoderPage() {
   const encoder = useEncoder();
   const toast = useToast();
+  const { canRun, run, setImage } = encoder;
 
   usePageMeta(
     t('Encode & Encrypt · Cantstop Tools', '编码与加密 · Cantstop Tools'),
@@ -26,30 +27,32 @@ export function EncoderPage() {
   const handlePastedFiles = useCallback(
     (files: File[]) => {
       const file = files[0];
-      if (file) encoder.setImage(file);
+      if (file) setImage(file);
     },
-    [encoder.setImage],
+    [setImage],
   );
   useWindowPaste(handlePastedFiles);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
-        if (encoder.canRun) {
+        if (canRun) {
           event.preventDefault();
-          void encoder.run();
+          void run();
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [encoder.canRun, encoder.run]);
+  }, [canRun, run]);
 
   const copyResult = async () => {
     if (encoder.result?.kind !== 'text') return;
     const ok = await copyText(encoder.result.text);
     toast.push(
-      ok ? t('Copied', '已复制') : t('Copy failed. Select the text manually.', '复制失败，请手动选择文本'),
+      ok
+        ? t('Copied', '已复制')
+        : t('Copy failed. Select the text manually.', '复制失败，请手动选择文本'),
       ok ? 'success' : 'error',
     );
   };
@@ -91,6 +94,7 @@ export function EncoderPage() {
             isRunning={encoder.isRunning}
             canRun={encoder.canRun}
             runLabel={encoder.runLabel}
+            runHint={encoder.runHint}
             onOperationChange={encoder.setOperation}
             onDirectionChange={encoder.setDirection}
             onPasswordChange={encoder.setPassword}

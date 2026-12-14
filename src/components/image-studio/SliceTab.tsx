@@ -1,14 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { FileDropzone } from '../common/FileDropzone';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { useToast } from '../ui/Toast';
 import { CloseIcon, DownloadIcon, RotateCcwIcon, SpinnerIcon } from '../icons';
 import { getCropClient } from '../../lib/crop/client';
+import {
+  adjustSquareByKey,
+  centeredSquare,
+  MIN_SLICE_SIZE,
+  moveSquareBy,
+  planSliceCrop,
+  resizeSquare,
+  setSquarePosition,
+  setSquareSize,
+  slicePieceRect,
+  type SliceSquare,
+} from '../../lib/crop/slice';
 import { detectSourceFormat } from '../../lib/formats';
 import { t } from '../../lib/i18n';
 import { useWindowPaste } from '../../hooks/useSiteMeta';
-import { baseName, clamp, cn, formatBytes } from '../../lib/utils';
+import { baseName, cn, formatBytes } from '../../lib/utils';
 
 type GridSize = 2 | 3;
 
@@ -17,12 +30,6 @@ interface SliceSource {
   previewUrl: string;
   width: number;
   height: number;
-}
-
-interface SquareSelection {
-  x: number;
-  y: number;
-  size: number;
 }
 
 interface Interaction {
@@ -40,6 +47,8 @@ interface SliceTabProps {
   active: boolean;
   onDeliver: (files: File[]) => void;
 }
+
+const KEYBOARD_HINT_ID = 'slice-keyboard-hint';
 
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -59,13 +68,60 @@ function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
-function centeredSquare(width: number, height: number): SquareSelection {
-  const size = Math.min(width, height);
-  return {
-    x: Math.round((width - size) / 2),
-    y: Math.round((height - size) / 2),
-    size,
+function SliceNumberField({
+  label,
+  value,
+  min,
+  max,
+  disabled,
+  onCommit,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  disabled?: boolean;
+  onCommit: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(value));
+
+  useEffect(() => {
+    setDraft(String(value));
+  }, [value]);
+
+  const commit = () => {
+    const parsed = Number.parseInt(draft, 10);
+    if (!Number.isFinite(parsed)) {
+      setDraft(String(value));
+      return;
+    }
+    const clamped = Math.min(max, Math.max(min, parsed));
+    setDraft(String(clamped));
+    if (clamped !== value) onCommit(clamped);
   };
+
+  return (
+    <label className="flex min-w-0 flex-col gap-1">
+      <span className="text-[10px] text-faint">{label}</span>
+      <input
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        aria-label={label}
+        value={draft}
+        disabled={disabled}
+        onChange={(event) => setDraft(event.target.value.replace(/[^\d]/g, ''))}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            commit();
+            event.currentTarget.blur();
+          }
+        }}
+        className="h-9 w-full rounded-lg border border-line bg-surface px-2 font-mono text-[12px] tabular-nums text-ink transition-colors focus:border-accent/60 disabled:opacity-50"
+      />
+    </label>
+  );
 }
 
 export function SliceTab({ active, onDeliver }: SliceTabProps) {
@@ -73,7 +129,7 @@ export function SliceTab({ active, onDeliver }: SliceTabProps) {
   const previewUrlRef = useRef<string | null>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const [source, setSource] = useState<SliceSource | null>(null);
-  const [square, setSquare] = useState<SquareSelection | null>(null);
+  const [square, setSquare] = useState<SliceSquare | null>(null);
   const [grid, setGrid] = useState<GridSize>(2);
   const [isLoading, setIsLoading] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -86,34 +142,19 @@ export function SliceTab({ active, onDeliver }: SliceTabProps) {
   }, []);
 
   useEffect(() => {
-    if (!interaction || !source || !square) return;
+    if (!interaction || !source) return;
     const onPointerMove = (event: PointerEvent) => {
       const dx = (event.clientX - interaction.startX) * interaction.scaleX;
       const dy = (event.clientY - interaction.startY) * interaction.scaleY;
+      const origin: SliceSquare = {
+        x: interaction.originX,
+        y: interaction.originY,
+        size: interaction.originSize,
+      };
       if (interaction.kind === 'move') {
-        setSquare({
-          ...square,
-          x: Math.round(
-            clamp(interaction.originX + dx, 0, source.width - interaction.originSize),
-          ),
-          y: Math.round(
-            clamp(interaction.originY + dy, 0, source.height - interaction.originSize),
-          ),
-        });
+        setSquare(moveSquareBy(origin, dx, dy, source.width, source.height));
       } else {
-        const maxSize = Math.min(source.width - interaction.originX, source.height - interaction.originY);
-        const size = Math.round(
-          clamp(
-            interaction.originSize + Math.max(dx, dy),
-            Math.min(32, maxSize),
-            maxSize,
-          ),
-        );
-        setSquare({
-          x: interaction.originX,
-          y: interaction.originY,
-          size,
-        });
+        setSquare(resizeSquare(origin, Math.max(dx, dy), source.width, source.height));
       }
     };
     const stop = () => setInteraction(null);
@@ -125,7 +166,7 @@ export function SliceTab({ active, onDeliver }: SliceTabProps) {
       window.removeEventListener('pointerup', stop);
       window.removeEventListener('pointercancel', stop);
     };
-  }, [interaction, source, square]);
+  }, [interaction, source]);
 
   const loadFile = useCallback(
     async (file: File) => {
@@ -166,15 +207,13 @@ export function SliceTab({ active, onDeliver }: SliceTabProps) {
     if (source) setSquare(centeredSquare(source.width, source.height));
   };
 
-  const startInteraction = (
-    event: React.PointerEvent<HTMLElement>,
-    kind: 'move' | 'resize',
-  ) => {
-    if (!source || !square || event.button !== 0) return;
+  const startInteraction = (event: React.PointerEvent<HTMLElement>, kind: 'move' | 'resize') => {
+    if (!source || !square || isExporting || event.button !== 0) return;
     const rect = imageRef.current?.getBoundingClientRect();
     if (!rect || rect.width <= 0 || rect.height <= 0) return;
     event.preventDefault();
     event.stopPropagation();
+    event.currentTarget.focus({ preventScroll: true });
     setInteraction({
       kind,
       startX: event.clientX,
@@ -187,53 +226,66 @@ export function SliceTab({ active, onDeliver }: SliceTabProps) {
     });
   };
 
+  const handleSquareKeyDown = (event: ReactKeyboardEvent<HTMLElement>, mode: 'move' | 'resize') => {
+    if (!source || !square || isExporting) return;
+    const next = adjustSquareByKey(
+      square,
+      event.key,
+      source.width,
+      source.height,
+      mode,
+      event.shiftKey,
+    );
+    if (!next) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setSquare(next);
+  };
+
   const exportSlices = async () => {
     if (!source || !square || isExporting) return;
     setIsExporting(true);
     let fullUrl: string | null = null;
     try {
-      // Round down to a multiple of the grid so every exported piece is a
-      // perfect square rather than differing by a pixel.
-      const selected = Math.max(1, Math.round(square.size));
-      const side = Math.max(grid, Math.floor(selected / grid) * grid);
-      const offset = Math.floor((selected - side) / 2);
+      // Rounds the export side down to a multiple of the grid so every piece
+      // is an exact square rather than differing by a pixel.
+      const plan = planSliceCrop(square, grid);
       const full = await getCropClient().export({
         file: source.file,
         format: 'png',
         quality: 100,
-        output: { width: side, height: side },
-        crop: {
-          x: Math.round(square.x + offset),
-          y: Math.round(square.y + offset),
-          width: side,
-          height: side,
-        },
+        output: { width: plan.side, height: plan.side },
+        crop: plan.crop,
       });
       fullUrl = URL.createObjectURL(full.blob);
       const image = await loadImage(fullUrl);
       const files: File[] = [];
       const suffix = grid === 2 ? '4-square' : '9-square';
-      for (let row = 0; row < grid; row += 1) {
-        for (let column = 0; column < grid; column += 1) {
-          const x0 = Math.round((column * side) / grid);
-          const x1 = Math.round(((column + 1) * side) / grid);
-          const y0 = Math.round((row * side) / grid);
-          const y1 = Math.round(((row + 1) * side) / grid);
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, x1 - x0);
-          canvas.height = Math.max(1, y1 - y0);
-          const context = canvas.getContext('2d');
-          if (!context) throw new Error('Canvas unavailable');
-          context.drawImage(image, x0, y0, x1 - x0, y1 - y0, 0, 0, x1 - x0, y1 - y0);
-          const blob = await canvasToBlob(canvas);
-          files.push(
-            new File(
-              [blob],
-              `${baseName(source.file.name)}-${suffix}-${row * grid + column + 1}.png`,
-              { type: 'image/png', lastModified: Date.now() },
-            ),
-          );
-        }
+      for (let index = 0; index < grid * grid; index += 1) {
+        const rect = slicePieceRect(index, grid, plan.side);
+        const canvas = document.createElement('canvas');
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Canvas unavailable');
+        context.drawImage(
+          image,
+          rect.x,
+          rect.y,
+          rect.width,
+          rect.height,
+          0,
+          0,
+          rect.width,
+          rect.height,
+        );
+        const blob = await canvasToBlob(canvas);
+        files.push(
+          new File([blob], `${baseName(source.file.name)}-${suffix}-${index + 1}.png`, {
+            type: 'image/png',
+            lastModified: Date.now(),
+          }),
+        );
       }
       onDeliver(files);
     } catch {
@@ -254,9 +306,14 @@ export function SliceTab({ active, onDeliver }: SliceTabProps) {
         }
       : undefined;
 
+  const squareSize = square ? Math.round(square.size) : 0;
+  const exportMaxSize =
+    source && square
+      ? Math.min(source.width - Math.round(square.x), source.height - Math.round(square.y))
+      : MIN_SLICE_SIZE;
+
   return (
     <div>
-
       {!source || !square ? (
         <div>
           {isLoading ? (
@@ -268,7 +325,10 @@ export function SliceTab({ active, onDeliver }: SliceTabProps) {
             <FileDropzone
               onFiles={(files) => void loadFile(files[0])}
               multiple={false}
-              title={t('Drop an image to slice, or click to choose', '拖入要切图的图片，或点击选择')}
+              title={t(
+                'Drop an image to slice, or click to choose',
+                '拖入要切图的图片，或点击选择',
+              )}
               draggingTitle={t('Drop to open the image', '松开以打开图片')}
               chooseLabel={t('Choose an image', '选择图片')}
             />
@@ -306,37 +366,72 @@ export function SliceTab({ active, onDeliver }: SliceTabProps) {
               </div>
             </div>
 
-            <div className="flex min-h-[260px] items-center justify-center bg-sunken/20 p-4 sm:p-6">
-              <div className="relative inline-block max-w-full overflow-hidden rounded-lg">
-                <img
-                  ref={imageRef}
-                  src={source.previewUrl}
-                  alt={source.file.name}
-                  className="block max-h-[560px] w-auto max-w-full select-none object-contain"
-                  draggable={false}
-                />
-                <div
-                  onPointerDown={(event) => startInteraction(event, 'move')}
-                  className="absolute cursor-grab touch-none border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.35)] active:cursor-grabbing"
-                  style={squareStyle}
-                >
-                  <div
-                    className="pointer-events-none absolute inset-0 grid"
-                    style={{
-                      gridTemplateColumns: `repeat(${grid}, minmax(0, 1fr))`,
-                      gridTemplateRows: `repeat(${grid}, minmax(0, 1fr))`,
-                    }}
-                  >
-                    {Array.from({ length: grid * grid }, (_, index) => (
-                      <span key={index} className="border border-white/70" />
-                    ))}
-                  </div>
-                  <span
-                    onPointerDown={(event) => startInteraction(event, 'resize')}
-                    className="absolute -bottom-2 -right-2 size-4 cursor-nwse-resize rounded-full border-2 border-paper bg-accent shadow-sm"
-                    aria-hidden="true"
+            <div className="flex min-h-[260px] items-center justify-center bg-sunken/20 p-5 sm:p-6">
+              <div className="relative inline-block max-w-full">
+                <div className="relative overflow-hidden rounded-lg">
+                  <img
+                    ref={imageRef}
+                    src={source.previewUrl}
+                    alt={source.file.name}
+                    className="block max-h-[560px] w-auto max-w-full select-none object-contain"
+                    draggable={false}
                   />
+                  {squareStyle ? (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute border-2 border-transparent"
+                      style={{
+                        ...squareStyle,
+                        boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.35)',
+                      }}
+                    />
+                  ) : null}
                 </div>
+                {squareStyle ? (
+                  <div
+                    role="group"
+                    tabIndex={0}
+                    aria-roledescription={t('Resizable square selection', '可调整大小的正方形选区')}
+                    aria-label={t(
+                      `Square selection, ${squareSize} × ${squareSize} pixels at ${Math.round(square.x)}, ${Math.round(square.y)}. Arrow keys move; hold Shift for 10 px steps.`,
+                      `正方形选区 ${squareSize} × ${squareSize} 像素，位置 ${Math.round(square.x)}, ${Math.round(square.y)}。方向键移动，按住 Shift 每次 10 像素。`,
+                    )}
+                    aria-describedby={KEYBOARD_HINT_ID}
+                    onPointerDown={(event) => startInteraction(event, 'move')}
+                    onKeyDown={(event) => handleSquareKeyDown(event, 'move')}
+                    className="absolute z-10 cursor-grab touch-none border-2 border-white active:cursor-grabbing"
+                    style={squareStyle}
+                  >
+                    <div
+                      className="pointer-events-none absolute inset-0 grid"
+                      style={{
+                        gridTemplateColumns: `repeat(${grid}, minmax(0, 1fr))`,
+                        gridTemplateRows: `repeat(${grid}, minmax(0, 1fr))`,
+                      }}
+                    >
+                      {Array.from({ length: grid * grid }, (_, index) => (
+                        <span key={index} className="border border-white/70" />
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={t(
+                        `Resize square selection, currently ${squareSize} × ${squareSize} pixels. Right or Down grows, Left or Up shrinks; hold Shift for 10 px steps; Home resets to the minimum size.`,
+                        `调整正方形选区大小，当前 ${squareSize} × ${squareSize} 像素。右/下方向键放大，左/上方向键缩小；按住 Shift 每次 10 像素；Home 回到最小尺寸。`,
+                      )}
+                      aria-describedby={KEYBOARD_HINT_ID}
+                      onPointerDown={(event) => startInteraction(event, 'resize')}
+                      onKeyDown={(event) => handleSquareKeyDown(event, 'resize')}
+                      className="group absolute flex size-10 cursor-nwse-resize touch-none items-center justify-center rounded-full"
+                      style={{ right: -20, bottom: -20 }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="block size-4 rounded-full border-2 border-paper bg-accent shadow-sm transition-transform duration-150 group-hover:scale-110 group-focus-visible:scale-110"
+                      />
+                    </button>
+                  </div>
+                ) : null}
               </div>
             </div>
           </section>
@@ -390,11 +485,53 @@ export function SliceTab({ active, onDeliver }: SliceTabProps) {
                 </div>
               </div>
 
+              <div className="border-t border-line pt-4">
+                <span className="mb-2 block text-[11px] text-muted">
+                  {t('Selection position & size', '选区位置与大小')}
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  <SliceNumberField
+                    label={t('Size (px)', '尺寸 (px)')}
+                    value={squareSize}
+                    min={MIN_SLICE_SIZE}
+                    max={exportMaxSize}
+                    disabled={isExporting}
+                    onCommit={(value) =>
+                      setSquare(setSquareSize(square, value, source.width, source.height))
+                    }
+                  />
+                  <SliceNumberField
+                    label="X (px)"
+                    value={Math.round(square.x)}
+                    min={0}
+                    max={Math.max(0, source.width - squareSize)}
+                    disabled={isExporting}
+                    onCommit={(value) =>
+                      setSquare(
+                        setSquarePosition(square, value, square.y, source.width, source.height),
+                      )
+                    }
+                  />
+                  <SliceNumberField
+                    label="Y (px)"
+                    value={Math.round(square.y)}
+                    min={0}
+                    max={Math.max(0, source.height - squareSize)}
+                    disabled={isExporting}
+                    onCommit={(value) =>
+                      setSquare(
+                        setSquarePosition(square, square.x, value, source.width, source.height),
+                      )
+                    }
+                  />
+                </div>
+              </div>
+
               <div className="space-y-1 border-t border-line pt-3.5 text-[10.5px]">
                 <div className="flex items-baseline justify-between">
                   <span className="text-faint">{t('Square area', '正方形选区')}</span>
                   <span className="font-mono tabular-nums text-ink">
-                    {Math.round(square.size)} × {Math.round(square.size)}
+                    {squareSize} × {squareSize} px
                   </span>
                 </div>
                 <div className="flex items-baseline justify-between">
@@ -411,15 +548,16 @@ export function SliceTab({ active, onDeliver }: SliceTabProps) {
                 disabled={isExporting}
                 onClick={() => void exportSlices()}
               >
-                {isExporting
-                  ? t('Splitting', '正在切图')
-                  : t('Slice & continue', '切图并继续导出')}
+                {isExporting ? t('Splitting', '正在切图') : t('Slice & continue', '切图并继续导出')}
               </Button>
 
-              <p className="text-center text-[10px] leading-relaxed text-faint">
+              <p
+                id={KEYBOARD_HINT_ID}
+                className="text-center text-[10px] leading-relaxed text-faint"
+              >
                 {t(
-                  'Drag the square to move it; drag its corner to resize. Pieces keep the source resolution.',
-                  '拖动正方形选区调整位置，拖动右下角调整大小；切图保持原图分辨率。',
+                  'Drag the square to move it, or drag the corner handle to resize. You can also use the Size / X / Y fields. Keyboard: Tab to the square and use arrow keys to move (Shift: 10 px); Tab to the corner handle to resize.',
+                  '拖动正方形选区调整位置，拖动右下角控制点调整大小；也可直接填写尺寸 / X / Y。键盘：Tab 到选区后用方向键移动（Shift 每次 10 像素），Tab 到右下角控制点后用方向键缩放。',
                 )}
               </p>
             </div>

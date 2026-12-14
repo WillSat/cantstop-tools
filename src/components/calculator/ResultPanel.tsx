@@ -1,6 +1,11 @@
 import { cn } from '../../lib/utils';
 import { t } from '../../lib/i18n';
-import type { CalculatorErrorCode, CalculatorResult, CalculatorSolution } from '../../lib/calculator';
+import type {
+  CalculatorEngineStatus,
+  CalculatorErrorCode,
+  CalculatorResult,
+  CalculatorSolution,
+} from '../../lib/calculator';
 import { StaticMath } from './StaticMath';
 import { AlertIcon, CopyIcon, InfoIcon } from '../icons';
 
@@ -10,11 +15,15 @@ interface ResultPanelProps {
   result: CalculatorResult | null;
   isRunning: boolean;
   hasInput: boolean;
+  engineStatus: CalculatorEngineStatus;
   className?: string;
   onCopy: (text: string, label: Copy) => void;
 }
 
-function errorCopy(code: CalculatorErrorCode, detail?: string): { title: string; description: string } {
+function errorCopy(
+  code: CalculatorErrorCode,
+  detail?: string,
+): { title: string; description: string } {
   switch (code) {
     case 'empty':
       return {
@@ -133,7 +142,7 @@ function SolutionRow({ variable, solution }: { variable: string; solution: Calcu
       </div>
       {solution.approxLatex ? (
         <div className="mt-1.5 flex items-start gap-1.5 border-t border-line/70 pt-1.5">
-          <span className="mt-1 shrink-0 font-mono text-[10px] text-faint">≈</span>
+          <span className="mt-1 shrink-0 font-mono text-[10.5px] text-faint">≈</span>
           <div className="calc-hscroll max-w-full overflow-x-auto">
             <StaticMath latex={solution.approxLatex} className="text-[13px] text-muted" />
           </div>
@@ -143,12 +152,30 @@ function SolutionRow({ variable, solution }: { variable: string; solution: Calcu
   );
 }
 
-export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: ResultPanelProps) {
-  const title =
-    result?.kind === 'solutions' ? t('Solutions', '方程解') : t('Result', '结果');
+export function ResultPanel({
+  result,
+  isRunning,
+  hasInput,
+  engineStatus,
+  className,
+  onCopy,
+}: ResultPanelProps) {
+  const title = result?.kind === 'solutions' ? t('Solutions', '方程解') : t('Result', '结果');
+  const errorInfo = result?.kind === 'error' ? errorCopy(result.code, result.detail) : null;
+  const copyHelp =
+    result?.kind === 'value' && !result.copyText
+      ? t('Copy is unavailable because the result is too long.', '结果过长，无法复制。')
+      : null;
 
   const status = (() => {
     if (isRunning) {
+      if (engineStatus === 'loading') {
+        return {
+          label: t('Loading engine', '加载引擎'),
+          tone: 'text-muted',
+          dot: 'bg-accent pulse-dot',
+        };
+      }
       return {
         label: t('Computing', '计算中'),
         tone: 'text-muted',
@@ -156,6 +183,13 @@ export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: 
       };
     }
     if (!result) {
+      if (engineStatus === 'failed') {
+        return {
+          label: t('Engine unavailable', '引擎未加载'),
+          tone: 'text-danger',
+          dot: 'bg-danger',
+        };
+      }
       return {
         label: hasInput ? t('Ready', '待计算') : t('Waiting', '等待输入'),
         tone: 'text-faint',
@@ -167,7 +201,11 @@ export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: 
     }
     if (result.kind === 'value') {
       if (result.exactLatex && result.approxLatex) {
-        return { label: t('Exact + decimal', '精确 + 数值'), tone: 'text-success', dot: 'bg-success' };
+        return {
+          label: t('Exact + decimal', '精确 + 数值'),
+          tone: 'text-success',
+          dot: 'bg-success',
+        };
       }
       if (result.approxLatex) {
         return { label: t('Decimal', '数值'), tone: 'text-success', dot: 'bg-success' };
@@ -181,18 +219,27 @@ export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: 
       return { label: t('No solution', '无解'), tone: 'text-muted', dot: 'bg-line-strong' };
     }
     return {
-      label: result.solutions.length === 1 ? t('1 root', '1 个根') : t(`${result.solutions.length} roots`, `${result.solutions.length} 个根`),
+      label:
+        result.solutions.length === 1
+          ? t('1 root', '1 个根')
+          : t(`${result.solutions.length} roots`, `${result.solutions.length} 个根`),
       tone: 'text-success',
       dot: 'bg-success',
     };
   })();
 
   return (
-    <section className={cn('flex min-w-0 flex-col', className)} aria-label={t('Calculator result', '计算结果')}>
+    <section
+      className={cn('flex min-w-0 flex-col', className)}
+      aria-label={t('Calculator result', '计算结果')}
+    >
       <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-3 sm:px-5">
         <h2 className="text-[13px] font-medium text-ink">{title}</h2>
-        <span className={cn('inline-flex items-center gap-1.5 font-mono text-[9.5px]', status.tone)} aria-live="polite">
-          <span className={cn('size-1.5 rounded-full', status.dot)} />
+        <span
+          className={cn('inline-flex items-center gap-1.5 font-mono text-[10.5px]', status.tone)}
+          aria-live="polite"
+        >
+          <span className={cn('size-1.5 rounded-full', status.dot)} aria-hidden="true" />
           {status.label}
         </span>
       </div>
@@ -202,30 +249,58 @@ export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: 
           {isRunning ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 py-10 text-center">
               <span className="pulse-dot size-2 rounded-full bg-accent" />
-              <p className="text-[11.5px] text-muted">{t('Computing…', '正在计算…')}</p>
-              <p className="text-[9.5px] text-faint">{t('Exact arithmetic runs locally', '精确运算在本地完成')}</p>
+              <p className="text-[12px] text-muted">
+                {engineStatus === 'loading'
+                  ? t('Loading the math engine…', '正在加载数学引擎…')
+                  : t('Computing…', '正在计算…')}
+              </p>
+              <p className="text-[10.5px] leading-relaxed text-faint">
+                {engineStatus === 'loading'
+                  ? t(
+                      'The first run loads the engine once; later runs are instant.',
+                      '首次计算会加载一次引擎，之后即可立即计算。',
+                    )
+                  : t(
+                      'Exact and decimal forms are computed symbolically.',
+                      '精确形式与小数形式均通过符号计算得出。',
+                    )}
+              </p>
             </div>
           ) : null}
 
           {!isRunning && !result ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 py-10 text-center">
               <StaticMath latex="f(x)" display className="text-[30px] text-faint" />
-              <p className="mt-1 text-[11.5px] text-muted">
-                {hasInput
-                  ? t('Press Enter to evaluate', '按回车开始计算')
-                  : t('Your answer appears here', '结果将显示在这里')}
-              </p>
-              <p className="max-w-[250px] text-[9.5px] leading-relaxed text-faint">
-                {hasInput
-                  ? t('Results are kept exact whenever possible.', '会尽可能保留精确形式。')
-                  : t('Type a formula, then press Enter.', '输入公式后按回车。')}
-              </p>
+              {engineStatus === 'failed' ? (
+                <>
+                  <p className="mt-1 text-[12px] text-muted">
+                    {t('The math engine could not be loaded.', '数学引擎加载失败。')}
+                  </p>
+                  <p className="max-w-[260px] text-[10.5px] leading-relaxed text-faint">
+                    {t(
+                      'Check your connection, then press Evaluate to try again.',
+                      '请检查网络连接，然后再次点击计算重试。',
+                    )}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="mt-1 text-[12px] text-muted">
+                    {hasInput
+                      ? t('Press Enter to evaluate', '按回车开始计算')
+                      : t('Your answer appears here', '结果将显示在这里')}
+                  </p>
+                  <p className="max-w-[260px] text-[10.5px] leading-relaxed text-faint">
+                    {t('Results are kept exact whenever possible.', '会尽可能保留精确形式。')}
+                  </p>
+                </>
+              )}
             </div>
           ) : null}
 
           {!isRunning && result?.kind === 'value' ? (
             <div className="flex flex-1 flex-col">
-              <span className="mono-label text-[8.5px] uppercase tracking-[0.12em]">
+              <span className="mono-label text-[10px] uppercase tracking-[0.12em]">
                 {result.exactOmitted ? t('Approximate result', '近似结果') : t('Value', '结果')}
               </span>
 
@@ -243,13 +318,17 @@ export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: 
                 <div className="mt-3 flex items-start gap-2 border-t border-line pt-3">
                   <span className="mt-0.5 shrink-0 font-mono text-[12px] text-faint">≈</span>
                   <div className="calc-hscroll max-w-full overflow-x-auto">
-                    <StaticMath latex={result.approxLatex} display className="text-[15px] text-ink" />
+                    <StaticMath
+                      latex={result.approxLatex}
+                      display
+                      className="text-[15px] text-ink"
+                    />
                   </div>
                 </div>
               ) : null}
 
               {result.exactOmitted ? (
-                <p className="mt-3 text-[9.5px] leading-relaxed text-faint">
+                <p className="mt-3 text-[10.5px] leading-relaxed text-faint">
                   {t(
                     'The exact form is too long to display; the decimal approximation is shown instead.',
                     '精确形式过长无法显示，此处显示数值近似。',
@@ -258,7 +337,7 @@ export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: 
               ) : null}
 
               {result.hasVariables ? (
-                <p className="mt-3 text-[9.5px] leading-relaxed text-faint">
+                <p className="mt-3 text-[10.5px] leading-relaxed text-faint">
                   {t(
                     'Symbolic result — substitute the variable with a value to get a number.',
                     '符号结果 — 代入变量的值即可得到数值。',
@@ -269,9 +348,12 @@ export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: 
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3.5">
                 <button
                   type="button"
-                  onClick={() => result.copyText && onCopy(result.copyText, ['Copy result', '复制结果'])}
+                  onClick={() =>
+                    result.copyText && onCopy(result.copyText, ['Copy result', '复制结果'])
+                  }
                   disabled={!result.copyText}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[10.5px] text-muted transition-colors hover:border-line-strong hover:text-ink disabled:opacity-40"
+                  aria-describedby={copyHelp ? 'calc-copy-help' : undefined}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-[11.5px] text-muted transition-colors hover:border-line-strong hover:text-ink disabled:pointer-events-none disabled:opacity-40"
                 >
                   <CopyIcon size={12} />
                   {t('Copy value', '复制结果')}
@@ -280,12 +362,17 @@ export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: 
                   <button
                     type="button"
                     onClick={() => onCopy(result.exactLatex ?? '', ['Copy LaTeX', '复制 LaTeX'])}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 font-mono text-[10px] text-muted transition-colors hover:border-line-strong hover:text-ink"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 font-mono text-[11px] text-muted transition-colors hover:border-line-strong hover:text-ink"
                   >
                     {t('Copy LaTeX', '复制 LaTeX')}
                   </button>
                 ) : null}
               </div>
+              {copyHelp ? (
+                <p id="calc-copy-help" className="mt-2 text-[11px] leading-relaxed text-muted">
+                  {copyHelp}
+                </p>
+              ) : null}
             </div>
           ) : null}
 
@@ -301,7 +388,7 @@ export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: 
                   <p className="mt-2 text-[11.5px] font-medium text-ink">
                     {t('Infinitely many solutions', '无穷多解')}
                   </p>
-                  <p className="mx-auto mt-1 max-w-[260px] text-[10px] leading-relaxed text-muted">
+                  <p className="mx-auto mt-1 max-w-[260px] text-[11px] leading-relaxed text-muted">
                     {t(
                       'Both sides are equivalent, so every value of the variable is a solution.',
                       '等式两边等价，因此变量的任意取值都是解。',
@@ -313,8 +400,10 @@ export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: 
               {result.state === 'none' ? (
                 <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-line bg-sunken/20 px-4 py-10 text-center">
                   <span className="font-mono text-[24px] text-faint">∅</span>
-                  <p className="mt-2 text-[11.5px] font-medium text-ink">{t('No solutions', '无解')}</p>
-                  <p className="mx-auto mt-1 max-w-[260px] text-[10px] leading-relaxed text-muted">
+                  <p className="mt-2 text-[12px] font-medium text-ink">
+                    {t('No solutions', '无解')}
+                  </p>
+                  <p className="mx-auto mt-1 max-w-[260px] text-[11px] leading-relaxed text-muted">
                     {t(
                       `No value of ${result.variable} satisfies this equation.`,
                       `没有 ${result.variable} 的取值能满足该方程。`,
@@ -325,8 +414,9 @@ export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: 
 
               {result.state === 'solved' ? (
                 <>
-                  <span className="mono-label text-[8.5px] uppercase tracking-[0.12em]">
-                    {t('Solved for', '求解变量')} <span className="text-ink">{result.variable}</span>
+                  <span className="mono-label text-[10px] uppercase tracking-[0.12em]">
+                    {t('Solved for', '求解变量')}{' '}
+                    <span className="text-ink">{result.variable}</span>
                   </span>
                   <div className="mt-2.5 space-y-2">
                     {result.solutions.map((solution, index) => (
@@ -341,7 +431,7 @@ export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: 
                   {result.complex || result.principal || result.truncated ? (
                     <div className="mt-3 space-y-1">
                       {result.complex ? (
-                        <p className="flex items-start gap-1.5 text-[9.5px] leading-relaxed text-faint">
+                        <p className="flex items-start gap-1.5 text-[10.5px] leading-relaxed text-faint">
                           <InfoIcon size={11} className="mt-0.5 shrink-0" />
                           {t(
                             'Complex solutions are included; i is the imaginary unit.',
@@ -350,7 +440,7 @@ export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: 
                         </p>
                       ) : null}
                       {result.principal ? (
-                        <p className="flex items-start gap-1.5 text-[9.5px] leading-relaxed text-faint">
+                        <p className="flex items-start gap-1.5 text-[10.5px] leading-relaxed text-faint">
                           <InfoIcon size={11} className="mt-0.5 shrink-0" />
                           {t(
                             'Principal roots within one period are shown; trigonometric solutions repeat periodically.',
@@ -359,12 +449,9 @@ export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: 
                         </p>
                       ) : null}
                       {result.truncated ? (
-                        <p className="flex items-start gap-1.5 text-[9.5px] leading-relaxed text-faint">
+                        <p className="flex items-start gap-1.5 text-[10.5px] leading-relaxed text-faint">
                           <InfoIcon size={11} className="mt-0.5 shrink-0" />
-                          {t(
-                            'Only the first solutions are displayed.',
-                            '仅显示前若干个解。',
-                          )}
+                          {t('Only the first solutions are displayed.', '仅显示前若干个解。')}
                         </p>
                       ) : null}
                     </div>
@@ -374,8 +461,10 @@ export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: 
                     <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3.5">
                       <button
                         type="button"
-                        onClick={() => result.copyText && onCopy(result.copyText, ['Copy solutions', '复制解'])}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[10.5px] text-muted transition-colors hover:border-line-strong hover:text-ink"
+                        onClick={() =>
+                          result.copyText && onCopy(result.copyText, ['Copy solutions', '复制解'])
+                        }
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-[11.5px] text-muted transition-colors hover:border-line-strong hover:text-ink"
                       >
                         <CopyIcon size={12} />
                         {t('Copy solutions', '复制解')}
@@ -393,19 +482,19 @@ export function ResultPanel({ result, isRunning, hasInput, className, onCopy }: 
                 <div className="flex gap-2.5">
                   <AlertIcon size={15} className="mt-0.5 shrink-0 text-danger" />
                   <div className="min-w-0">
-                    <p className="text-[11.5px] font-medium text-danger">{errorCopy(result.code).title}</p>
-                    <p className="mt-1 text-[10.5px] leading-relaxed text-danger/80">
-                      {errorCopy(result.code).description}
+                    <p className="text-[12px] font-medium text-danger">{errorInfo?.title}</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-danger/80">
+                      {errorInfo?.description}
                     </p>
                     {result.detail ? (
-                      <p className="mt-2 break-all rounded-md bg-danger/10 px-2 py-1 font-mono text-[9.5px] text-danger/80">
+                      <p className="mt-2 break-all rounded-md bg-danger/10 px-2 py-1 font-mono text-[10.5px] text-danger/80">
                         {result.detail}
                       </p>
                     ) : null}
                   </div>
                 </div>
               </div>
-              <p className="mt-3 text-[9.5px] leading-relaxed text-faint">
+              <p className="mt-3 text-[10.5px] leading-relaxed text-faint">
                 {t('Edit the formula, then run it again.', '修改公式后再次计算。')}
               </p>
             </div>

@@ -64,8 +64,12 @@ const GUIDES: Record<StudioTab, GuideContent> = {
     ],
     items: [
       [
-        'Drag the square selection to move it, or drag its corner handle to resize it.',
-        '拖动正方形选区调整位置，拖动右下角控制点调整大小。',
+        'Drag the square selection to move it, or drag its corner handle to resize it. The Size, X and Y fields set it numerically.',
+        '拖动正方形选区调整位置，拖动右下角控制点调整大小；也可以用尺寸、X、Y 输入框直接设置数值。',
+      ],
+      [
+        'Keyboard: Tab to the square and use arrow keys to move it (Shift = 10 px steps). Tab to the corner handle and use arrow keys to resize it; Home sets the minimum size.',
+        '键盘：Tab 到选区后用方向键移动（按住 Shift 每次 10 像素）；Tab 到右下角控制点后用方向键缩放，Home 回到最小尺寸。',
       ],
       [
         'Pick 2 × 2 or 3 × 3. Each exported piece is an exact square and keeps the source resolution.',
@@ -97,6 +101,10 @@ const GUIDES: Record<StudioTab, GuideContent> = {
         '转换后可逐张下载，或打包为 ZIP；原图不会被覆盖。',
       ],
       [
+        'Stop halts the queue immediately. Unfinished images return to ready so you can retry them, while finished results stay available.',
+        '“停止”会立即中止队列：未完成的图片回到待转换状态可再次转换，已完成的结果会保留。',
+      ],
+      [
         'Direct download saves the current PNG results without converting or re-encoding them.',
         '“直接下载”可跳过转换和重新编码，直接保存当前 PNG 结果。',
       ],
@@ -119,10 +127,7 @@ export function ImageStudioGuide({ tab }: { tab: StudioTab }) {
       <ul className="mt-3 space-y-1.5 text-[11px] leading-relaxed text-muted">
         {guide.items.map((item) => (
           <li key={item[0]} className="flex gap-2">
-            <span
-              className="mt-[7px] size-1 shrink-0 rounded-full bg-faint"
-              aria-hidden="true"
-            />
+            <span className="mt-[7px] size-1 shrink-0 rounded-full bg-faint" aria-hidden="true" />
             <span>{t(...item)}</span>
           </li>
         ))}

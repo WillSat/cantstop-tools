@@ -65,8 +65,7 @@ export function ColorTool() {
   const hex = useMemo(() => hslToHex(hsl), [hsl]);
   const formats = useMemo(() => colorFormats(hsl), [hsl]);
   const ink = readableInk(hex);
-  const harmony =
-    HARMONIES.find((item) => item.id === selectedHarmony) ?? HARMONIES[0];
+  const harmony = HARMONIES.find((item) => item.id === selectedHarmony) ?? HARMONIES[0];
   const harmonyMarkers: HueWheelMarker[] = useMemo(() => {
     const colors = swatchHexes(hsl, selectedHarmony);
     return schemeSwatches(hsl, selectedHarmony).map((swatch, index) => ({
@@ -119,7 +118,7 @@ export function ColorTool() {
     <div className="space-y-4">
       <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
         <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-          <div className="p-4 sm:p-5">
+          <div className="min-w-0 p-4 sm:p-5">
             <div
               className="relative flex min-h-[178px] flex-col overflow-hidden rounded-xl px-5 py-4"
               style={{ backgroundColor: hex, color: ink }}
@@ -150,7 +149,7 @@ export function ColorTool() {
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2">
+              <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3 py-1">
                 <span className="font-mono text-[10px] text-faint">#</span>
                 <input
                   value={hexDraft.replace(/^#/, '')}
@@ -158,7 +157,7 @@ export function ColorTool() {
                   onBlur={() => setHexDraft(hex)}
                   aria-label={t('HEX color value', 'HEX 颜色值')}
                   spellCheck={false}
-                  className="w-[92px] bg-transparent font-mono text-[12px] uppercase text-ink outline-none"
+                  className="h-9 w-[92px] bg-transparent font-mono text-[12px] uppercase text-ink outline-none"
                 />
               </label>
               <input
@@ -171,7 +170,7 @@ export function ColorTool() {
                 aria-label={t('Pick a color', '选择颜色')}
                 className="size-10 cursor-pointer rounded-xl border border-line bg-surface p-1"
               />
-              <span className="text-[10px] leading-relaxed text-faint">
+              <span className="text-[10.5px] leading-relaxed text-faint">
                 {t('Drag the plane or hue wheel too.', '也可以直接拖动颜色分布图和色相环。')}
               </span>
             </div>
@@ -190,7 +189,7 @@ export function ColorTool() {
                   value={Math.round(hsl.h)}
                   onChange={(event) => updateHsl({ h: Number(event.target.value) })}
                   aria-label={t('Hue', '色相')}
-                  className="mt-1.5 w-full"
+                  className="mt-1.5 h-9 w-full"
                   style={{ accentColor: hex }}
                 />
               </label>
@@ -207,7 +206,7 @@ export function ColorTool() {
                   value={Math.round(hsl.s * 100)}
                   onChange={(event) => updateHsl({ s: Number(event.target.value) / 100 })}
                   aria-label={t('Saturation', '饱和度')}
-                  className="mt-1.5 w-full"
+                  className="mt-1.5 h-9 w-full"
                   style={{ accentColor: hex }}
                 />
               </label>
@@ -224,18 +223,16 @@ export function ColorTool() {
                   value={Math.round(hsl.l * 100)}
                   onChange={(event) => updateHsl({ l: Number(event.target.value) / 100 })}
                   aria-label={t('Lightness', '明度')}
-                  className="mt-1.5 w-full"
+                  className="mt-1.5 h-9 w-full"
                   style={{ accentColor: hex }}
                 />
               </label>
             </div>
           </div>
 
-          <div className="border-t border-line p-4 sm:p-5 lg:border-l lg:border-t-0">
+          <div className="min-w-0 border-t border-line p-4 sm:p-5 lg:border-l lg:border-t-0">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[13px] font-medium text-ink">
-                {t('Color formats', '颜色格式')}
-              </h2>
+              <h2 className="text-[13px] font-medium text-ink">{t('Color formats', '颜色格式')}</h2>
               <span className="font-mono text-[9px] text-faint">8</span>
             </div>
             <div className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line">
@@ -243,17 +240,15 @@ export function ColorTool() {
                 const value = formats[key];
                 return (
                   <div key={key} className="flex items-center gap-2 px-3 py-2">
-                    <span className="w-12 shrink-0 font-mono text-[9px] text-faint">
-                      {label}
-                    </span>
-                    <code className="min-w-0 flex-1 truncate font-mono text-[10px] text-ink-soft">
+                    <span className="w-12 shrink-0 font-mono text-[10px] text-faint">{label}</span>
+                    <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-ink-soft">
                       {value}
                     </code>
                     <button
                       type="button"
                       onClick={() => void copy(label, value)}
                       aria-label={t(`Copy ${label}`, `复制 ${label}`)}
-                      className="flex size-6 shrink-0 items-center justify-center rounded-md text-faint transition-colors hover:bg-sunken hover:text-ink"
+                      className="flex size-9 shrink-0 items-center justify-center rounded-md text-faint transition-colors hover:bg-sunken hover:text-ink"
                     >
                       {copied === label ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
                     </button>
@@ -261,7 +256,7 @@ export function ColorTool() {
                 );
               })}
             </div>
-            <p className="mt-3 text-[9px] leading-relaxed text-faint">
+            <p className="mt-3 text-[10px] leading-relaxed text-faint">
               {t(
                 'CIELAB / CIELCH use D65 white. CMYK is a simple conversion, not a print profile.',
                 'CIELAB / CIELCH 使用 D65 白点；CMYK 为简单换算，不代表印刷配置文件。',
@@ -327,10 +322,7 @@ export function ColorTool() {
                 hsl={hsl}
                 markers={harmonyMarkers}
                 centerTop={t(HARMONY_SHORT[selectedHarmony][0], HARMONY_SHORT[selectedHarmony][1])}
-                centerBottom={t(
-                  `${harmonyMarkers.length} colors`,
-                  `${harmonyMarkers.length} 色`,
-                )}
+                centerBottom={t(`${harmonyMarkers.length} colors`, `${harmonyMarkers.length} 色`)}
                 ariaLabel={t(
                   'Harmony scheme positions on the hue wheel',
                   '配色方案在色相环上的位置',
@@ -366,12 +358,12 @@ export function ColorTool() {
                       className="block w-full text-left"
                     >
                       <span className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-medium text-ink">
+                        <span className="text-[11.5px] font-medium text-ink">
                           {t(item.label[0], item.label[1])}
                         </span>
                         {active ? <CheckIcon size={12} className="text-accent" /> : null}
                       </span>
-                      <span className="mt-0.5 block text-[9px] leading-relaxed text-faint">
+                      <span className="mt-0.5 block text-[10px] leading-relaxed text-faint">
                         {t(item.description[0], item.description[1])}
                       </span>
                     </button>
@@ -383,11 +375,11 @@ export function ColorTool() {
                           title={swatch}
                           aria-label={t(`Copy ${swatch}`, `复制 ${swatch}`)}
                           onClick={() => void copySwatch(swatch)}
-                          className="relative flex min-h-10 w-full items-start justify-start overflow-hidden rounded-md border border-black/10 transition-[filter] hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                          className="relative flex min-h-11 w-full items-start justify-start overflow-hidden rounded-md border border-black/10 transition-[filter] hover:brightness-105"
                           style={{ backgroundColor: swatch, color: readableInk(swatch) }}
                         >
                           <span
-                            className="pointer-events-none absolute left-1.5 top-1.5 font-mono text-[10px] leading-none tracking-tight"
+                            className="pointer-events-none absolute left-1.5 top-1.5 font-mono text-[10.5px] leading-none tracking-tight"
                             style={{
                               writingMode: 'vertical-rl',
                             }}

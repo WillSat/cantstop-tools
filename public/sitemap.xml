@@ -65,34 +65,18 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://cantstop.win/encoder</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/encoder"/>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/encoder"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/encoder"/>
+    <loc>https://cantstop.win/pdf</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/pdf"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/pdf"/>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://cantstop.win/zh/encoder</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/encoder"/>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/encoder"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/encoder"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://cantstop.win/timestamp</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/timestamp"/>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/timestamp"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/timestamp"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://cantstop.win/zh/timestamp</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/timestamp"/>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/timestamp"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/timestamp"/>
+    <loc>https://cantstop.win/zh/pdf</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/pdf"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/pdf"/>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -125,6 +109,38 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/metronome"/>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/metronome"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/metronome"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/encoder</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/encoder"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/encoder"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/encoder"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/zh/encoder</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/encoder"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/encoder"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/encoder"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/timestamp</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/timestamp"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/timestamp"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/timestamp"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/zh/timestamp</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/timestamp"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/timestamp"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/timestamp"/>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -173,6 +189,38 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/fancy-text"/>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/fancy-text"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/fancy-text"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/reaction-test</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/reaction-test"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/reaction-test"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/reaction-test"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/zh/reaction-test</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/reaction-test"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/reaction-test"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/reaction-test"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/schulte-table</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/schulte-table"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/schulte-table"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/schulte-table"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/zh/schulte-table</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/schulte-table"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/schulte-table"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/schulte-table"/>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -253,54 +301,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/crontab"/>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/crontab"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/crontab"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://cantstop.win/reaction-test</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/reaction-test"/>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/reaction-test"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/reaction-test"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://cantstop.win/zh/reaction-test</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/reaction-test"/>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/reaction-test"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/reaction-test"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://cantstop.win/schulte-table</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/schulte-table"/>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/schulte-table"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/schulte-table"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://cantstop.win/zh/schulte-table</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/schulte-table"/>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/schulte-table"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/schulte-table"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://cantstop.win/pdf</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/pdf"/>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/pdf"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/pdf"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://cantstop.win/zh/pdf</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/pdf"/>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/pdf"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/pdf"/>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

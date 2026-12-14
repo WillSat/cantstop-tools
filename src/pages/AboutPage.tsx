@@ -4,16 +4,14 @@ import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { ArrowUpRightIcon, HeartIcon, LogoMark } from '../components/icons';
 import { ACKNOWLEDGEMENTS } from '../lib/acknowledgements';
 import { t } from '../lib/i18n';
+import { ABOUT_META } from '../lib/tools';
 
 const REPOSITORY_URL = 'https://github.com/WillSat/cantstop-tools';
 
 export function AboutPage() {
   usePageMeta(
-    t('About · Cantstop Tools', '关于 · Cantstop Tools'),
-    t(
-      'About Cantstop Tools: a browser-native toolbox with no uploads and no account. Source code, support the author, and acknowledgements for the open-source projects used by this site.',
-      '关于 Cantstop Tools：无需上传、无需账号的浏览器本地工具箱。包含源码入口、赞赏作者，以及本站使用的开源项目鸣谢。',
-    ),
+    t(ABOUT_META.title[0], ABOUT_META.title[1]),
+    t(ABOUT_META.description[0], ABOUT_META.description[1]),
   );
 
   return (
@@ -153,15 +151,18 @@ export function AboutPage() {
 
             <p className="border-t border-line pt-4 text-[9.5px] leading-relaxed text-faint">
               {t(
-                'This list covers direct dependencies, model weights and typefaces. Transitive dependencies remain under their own licenses. Keep this list in sync with the Acknowledgements section in README.md.',
-                '此列表列出直接依赖、模型权重与字体；间接依赖遵循各自许可证。新增依赖时，请同步更新 README.md 的鸣谢列表。',
+                'This list covers the main direct runtime, build and test dependencies, model weights and typefaces. Transitive dependencies and type-only packages remain under their own licenses. Keep this list in sync with the Acknowledgements section in README.md.',
+                '此列表列出主要的直接运行时、构建与测试依赖、模型权重与字体；间接依赖与纯类型包遵循各自许可证。新增依赖时，请同步更新 README.md 的鸣谢列表。',
               )}
             </p>
           </div>
         </section>
 
-        <p className="px-1 pt-1 text-[10px] text-faint">
-          <Link to="/" className="underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink">
+        <p className="pt-1 text-[10px] text-faint">
+          <Link
+            to="/"
+            className="inline-flex min-h-9 items-center px-1 underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink"
+          >
             {t('Back to all tools', '返回全部工具')}
           </Link>
         </p>

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '../components/ui/Toast';
 import { getCodecClient } from '../lib/conversion/client';
-import type { ConversionStage } from '../lib/conversion/protocol';
+import { runConversionQueue, type QueueRunSummary } from '../lib/conversion/queue';
+import type { ConversionStage, ConvertPayload } from '../lib/conversion/protocol';
 import {
   OUTPUT_FORMAT_MAP,
   OUTPUT_FORMATS,
@@ -64,6 +65,11 @@ export interface QueueStats {
   savings: number;
 }
 
+export interface ConversionRunSummary extends QueueRunSummary {
+  /** Timestamp used by the UI to announce and reveal the finished run. */
+  finishedAt: number;
+}
+
 const previewLimiter = createLimiter(3);
 
 const initialQualities = Object.fromEntries(
@@ -95,6 +101,7 @@ export function useImageJobs() {
   const [isConverting, setIsConverting] = useState(false);
   const [isZipping, setIsZipping] = useState(false);
   const [runProgress, setRunProgress] = useState({ total: 0, done: 0 });
+  const [lastRun, setLastRun] = useState<ConversionRunSummary | null>(null);
 
   const jobsRef = useRef(jobs);
   useEffect(() => {
@@ -133,11 +140,7 @@ export function useImageJobs() {
           if (job.id !== id) return job;
           const values = typeof patch === 'function' ? patch(job) : patch;
           const merged = { ...job, ...values };
-          if (
-            job.thumbnailIsObjectUrl &&
-            job.thumbnail &&
-            merged.thumbnail !== job.thumbnail
-          ) {
+          if (job.thumbnailIsObjectUrl && job.thumbnail && merged.thumbnail !== job.thumbnail) {
             URL.revokeObjectURL(job.thumbnail);
           }
           changed = true;
@@ -246,18 +249,15 @@ export function useImageJobs() {
     [probe, toast],
   );
 
-  const removeJob = useCallback(
-    (id: string) => {
-      setJobs((current) => {
-        const job = current.find((candidate) => candidate.id === id);
-        if (!job || job.status === 'converting' || job.status === 'queued') return current;
-        if (job.thumbnailIsObjectUrl && job.thumbnail) URL.revokeObjectURL(job.thumbnail);
-        if (job.result) URL.revokeObjectURL(job.result.url);
-        return current.filter((candidate) => candidate.id !== id);
-      });
-    },
-    [],
-  );
+  const removeJob = useCallback((id: string) => {
+    setJobs((current) => {
+      const job = current.find((candidate) => candidate.id === id);
+      if (!job || job.status === 'converting' || job.status === 'queued') return current;
+      if (job.thumbnailIsObjectUrl && job.thumbnail) URL.revokeObjectURL(job.thumbnail);
+      if (job.result) URL.revokeObjectURL(job.result.url);
+      return current.filter((candidate) => candidate.id !== id);
+    });
+  }, []);
 
   const clearJobs = useCallback(() => {
     if (isConverting) return;
@@ -271,6 +271,14 @@ export function useImageJobs() {
     setRunProgress({ total: 0, done: 0 });
   }, [isConverting]);
 
+  const setModeStateSafe = useCallback((nextFormat: OutputFormat) => {
+    setModeState((currentMode) =>
+      supportsMode(nextFormat, currentMode)
+        ? currentMode
+        : OUTPUT_FORMAT_MAP[nextFormat].defaultMode,
+    );
+  }, []);
+
   const setFormat = useCallback(
     (next: OutputFormat) => {
       if (next === format) return;
@@ -278,14 +286,8 @@ export function useImageJobs() {
       setFormatState(next);
       setModeStateSafe(next);
     },
-    [format, markStale],
+    [format, markStale, setModeStateSafe],
   );
-
-  const setModeStateSafe = useCallback((nextFormat: OutputFormat) => {
-    setModeState((currentMode) =>
-      supportsMode(nextFormat, currentMode) ? currentMode : OUTPUT_FORMAT_MAP[nextFormat].defaultMode,
-    );
-  }, []);
 
   const setMode = useCallback(
     (next: Mode) => {
@@ -320,18 +322,19 @@ export function useImageJobs() {
     [markStale],
   );
 
-  const cancelRequested = useRef(false);
+  const runningRef = useRef(false);
+  const runAbortRef = useRef<AbortController | null>(null);
 
   const convertAll = useCallback(async () => {
-    if (isConverting) return;
+    if (runningRef.current) return;
     const targets = jobsRef.current.filter(
-      (job) =>
-        job.status !== 'done' ||
-        job.stale ||
-        job.result === undefined,
+      (job) => job.status !== 'done' || job.stale || job.result === undefined,
     );
     if (targets.length === 0) return;
 
+    runningRef.current = true;
+    const controller = new AbortController();
+    runAbortRef.current = controller;
     const activeSettings = settingsRef.current;
     const targetIds = new Set(targets.map((job) => job.id));
 
@@ -353,115 +356,139 @@ export function useImageJobs() {
     setIsConverting(true);
     setRunProgress({ total: targets.length, done: 0 });
 
-    let cursor = 0;
-    let completed = 0;
-    let failed = 0;
-
-    const consume = async () => {
-      while (cursor < targets.length) {
-        if (completed >= targets.length) break;
-        const index = cursor;
-        cursor += 1;
-        const target = targets[index];
-        updateJob(target.id, { status: 'converting', stage: 'decoding', error: undefined });
-
-        try {
-          const result = await getCodecClient().convert(
-            target.file,
-            {
-              format: activeSettings.format,
-              mode: activeSettings.mode,
-              quality: activeSettings.quality,
-              background: activeSettings.background,
-              preserveMetadata: activeSettings.preserveMetadata,
-            },
-            (stage) => {
-              updateJob(target.id, { stage });
-            },
-          );
-          const blob = new Blob([result.buffer], { type: result.mimeType });
-          const url = URL.createObjectURL(blob);
-          updateJob(target.id, (current) => ({
-            status: 'done',
-            stage: undefined,
-            error: undefined,
-            stale: false,
-            width: result.width,
-            height: result.height,
-            thumbnail: result.thumbnail ?? current.thumbnail,
-            thumbnailIsObjectUrl: result.thumbnail ? false : current.thumbnailIsObjectUrl,
-            result: {
-              blob,
-              url,
-              size: blob.size,
-              format: activeSettings.format,
-              mode: activeSettings.mode,
-              quality: activeSettings.quality,
-              width: result.width,
-              height: result.height,
-            },
-          }));
-        } catch (error) {
-          failed += 1;
-          updateJob(target.id, {
-            status: 'error',
-            stage: undefined,
-            error: messageFor(error),
-            stale: false,
-          });
-        } finally {
-          completed += 1;
-          setRunProgress({ total: targets.length, done: completed });
-        }
-      }
+    const client = getCodecClient();
+    const conversionOptions = {
+      format: activeSettings.format,
+      mode: activeSettings.mode,
+      quality: activeSettings.quality,
+      background: activeSettings.background,
+      preserveMetadata: activeSettings.preserveMetadata,
     };
 
-    const concurrency = getCodecClient().concurrency;
-    await Promise.all(
-      Array.from({ length: Math.min(concurrency, targets.length) }, () => consume()),
+    let summary: QueueRunSummary = {
+      total: targets.length,
+      completed: 0,
+      failed: 0,
+      cancelled: 0,
+    };
+    let runnerError: unknown = null;
+    try {
+      summary = await runConversionQueue<ImageJob, ConvertPayload>(
+        targets,
+        {
+          convert: (target, signal) =>
+            client.convert(
+              target.file,
+              conversionOptions,
+              (stage) => updateJob(target.id, { stage }),
+              signal,
+            ),
+          onStart: (target) =>
+            updateJob(target.id, { status: 'converting', stage: 'decoding', error: undefined }),
+          onDone: (target, result) => {
+            const blob = new Blob([result.buffer], { type: result.mimeType });
+            const url = URL.createObjectURL(blob);
+            updateJob(target.id, (current) => ({
+              status: 'done',
+              stage: undefined,
+              error: undefined,
+              stale: false,
+              width: result.width,
+              height: result.height,
+              thumbnail: result.thumbnail ?? current.thumbnail,
+              thumbnailIsObjectUrl: result.thumbnail ? false : current.thumbnailIsObjectUrl,
+              result: {
+                blob,
+                url,
+                size: blob.size,
+                format: activeSettings.format,
+                mode: activeSettings.mode,
+                quality: activeSettings.quality,
+                width: result.width,
+                height: result.height,
+              },
+            }));
+          },
+          onError: (target, error) =>
+            updateJob(target.id, {
+              status: 'error',
+              stage: undefined,
+              error: messageFor(error),
+              stale: false,
+            }),
+          onCancelled: (target) =>
+            updateJob(target.id, { status: 'ready', stage: undefined, error: undefined }),
+          onProgress: (progress) => setRunProgress(progress),
+        },
+        { concurrency: client.concurrency, signal: controller.signal },
+      );
+    } catch (error) {
+      runnerError = error;
+    }
+
+    // Defensive reset: no job may be left stuck in a running state after a stop.
+    setJobs((current) =>
+      current.some((job) => job.status === 'queued' || job.status === 'converting')
+        ? current.map((job) =>
+            job.status === 'queued' || job.status === 'converting'
+              ? { ...job, status: 'ready', stage: undefined, error: undefined }
+              : job,
+          )
+        : current,
     );
 
-    if (cancelRequested.current) {
-      setJobs((current) =>
-        current.map((job) =>
-          job.status === 'queued'
-            ? { ...job, status: 'ready', stage: undefined }
-            : job,
-        ),
-      );
+    const stopped = summary.cancelled > 0 || summary.completed + summary.failed < summary.total;
+    if (runnerError !== null) {
+      toast.push(messageFor(runnerError), 'error');
+    } else if (stopped) {
+      const detailsEn = [
+        `${summary.completed} done`,
+        ...(summary.failed > 0 ? [`${summary.failed} failed`] : []),
+        ...(summary.cancelled > 0 ? [`${summary.cancelled} ready to retry`] : []),
+      ].join(' · ');
+      const detailsZh = [
+        `已完成 ${summary.completed} 张`,
+        ...(summary.failed > 0 ? [`失败 ${summary.failed} 张`] : []),
+        ...(summary.cancelled > 0 ? [`${summary.cancelled} 张待重试`] : []),
+      ].join(' · ');
+      toast.push(t(`Conversion stopped · ${detailsEn}`, `已停止转换 · ${detailsZh}`));
+    } else if (summary.failed > 0) {
       toast.push(
         t(
-          `Conversion stopped · ${completed} image${completed === 1 ? '' : 's'} done`,
-          `已停止转换，完成 ${completed} 张`,
-        ),
-      );
-    } else if (failed > 0) {
-      toast.push(
-        t(
-          `${failed} image${failed === 1 ? '' : 's'} failed. See the list for details.`,
-          `${failed} 张图片处理失败，请查看列表中的说明`,
+          `${summary.failed} image${summary.failed === 1 ? '' : 's'} failed. See the list for details.`,
+          `${summary.failed} 张图片处理失败，请查看列表中的说明`,
         ),
         'error',
       );
     }
 
-    cancelRequested.current = false;
+    setLastRun({ ...summary, finishedAt: Date.now() });
+    runningRef.current = false;
+    runAbortRef.current = null;
     setIsConverting(false);
     setRunProgress({ total: 0, done: 0 });
-  }, [isConverting, toast, updateJob]);
+  }, [toast, updateJob]);
 
   const cancelConversion = useCallback(() => {
-    if (!isConverting) return;
-    cancelRequested.current = true;
-  }, [isConverting]);
+    if (!runningRef.current) return;
+    runAbortRef.current?.abort();
+    // Belt and suspenders: also cancel any conversion still queued in the
+    // codec client (e.g. behind an in-flight probe) and recycle its workers.
+    getCodecClient().cancelConversions();
+    // Give immediate UI feedback for jobs that have not started yet; in-flight
+    // jobs settle through the runner's onCancelled callback.
+    setJobs((current) => {
+      if (!current.some((job) => job.status === 'queued')) return current;
+      return current.map((job) =>
+        job.status === 'queued' ? { ...job, status: 'ready', stage: undefined } : job,
+      );
+    });
+  }, []);
 
-  const downloadJob = useCallback(
-    (job: ImageJob) => {
-      if (!job.result) return;
-      triggerDownload(job.result.blob, outputName(job.file.name, job.result.format));
-    },
-    [],
-  );
+  const downloadJob = useCallback((job: ImageJob) => {
+    if (!job.result) return;
+    triggerDownload(job.result.blob, outputName(job.file.name, job.result.format));
+  }, []);
 
   const downloadAll = useCallback(async () => {
     const done = jobsRef.current.filter((job) => job.result);
@@ -484,7 +511,10 @@ export function useImageJobs() {
       );
     } catch {
       toast.push(
-        t('ZIP download failed. Try downloading images one by one.', '打包下载失败，请尝试逐张下载'),
+        t(
+          'ZIP download failed. Try downloading images one by one.',
+          '打包下载失败，请尝试逐张下载',
+        ),
         'error',
       );
     } finally {
@@ -498,10 +528,7 @@ export function useImageJobs() {
     if (current.length === 1) {
       triggerDownload(current[0].file, current[0].file.name);
       toast.push(
-        t(
-          'Source image downloaded without converting.',
-          '已跳过转换，直接下载原图。',
-        ),
+        t('Source image downloaded without converting.', '已跳过转换，直接下载原图。'),
         'success',
       );
       return;
@@ -524,13 +551,7 @@ export function useImageJobs() {
         'success',
       );
     } catch {
-      toast.push(
-        t(
-          'Could not download the source images.',
-          '原图下载失败，请重试。',
-        ),
-        'error',
-      );
+      toast.push(t('Could not download the source images.', '原图下载失败，请重试。'), 'error');
     } finally {
       setIsZipping(false);
     }
@@ -567,10 +588,7 @@ export function useImageJobs() {
     [jobs],
   );
 
-  const activeJob = useMemo(
-    () => jobs.find((job) => job.status === 'converting'),
-    [jobs],
-  );
+  const activeJob = useMemo(() => jobs.find((job) => job.status === 'converting'), [jobs]);
 
   const overallProgress = useMemo(() => {
     if (runProgress.total === 0) return 0;
@@ -584,6 +602,12 @@ export function useImageJobs() {
 
   useEffect(() => {
     return () => {
+      if (runAbortRef.current) {
+        runAbortRef.current.abort();
+        getCodecClient().cancelConversions();
+        runAbortRef.current = null;
+        runningRef.current = false;
+      }
       for (const job of jobsRef.current) {
         if (job.thumbnailIsObjectUrl && job.thumbnail) URL.revokeObjectURL(job.thumbnail);
         if (job.result) URL.revokeObjectURL(job.result.url);
@@ -614,6 +638,7 @@ export function useImageJobs() {
     downloadSources,
     isConverting,
     isZipping,
+    lastRun,
     activeJob,
     overallProgress,
     runProgress,

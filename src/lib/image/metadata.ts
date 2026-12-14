@@ -7,8 +7,8 @@ interface Metadata {
 
 const JPEG_EXIF_SIGNATURE = new Uint8Array([0x45, 0x78, 0x69, 0x66, 0, 0]); // "Exif\0\0"
 const JPEG_XMP_SIGNATURE = new Uint8Array([
-  0x68, 0x74, 0x74, 0x70, 0x3a, 0x2f, 0x2f, 0x6e, 0x73, 0x2e, 0x61, 0x64, 0x6f, 0x62, 0x65,
-  0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x78, 0x61, 0x70, 0x2f, 0x31, 0x2e, 0x30, 0x2f, 0,
+  0x68, 0x74, 0x74, 0x70, 0x3a, 0x2f, 0x2f, 0x6e, 0x73, 0x2e, 0x61, 0x64, 0x6f, 0x62, 0x65, 0x2e,
+  0x63, 0x6f, 0x6d, 0x2f, 0x78, 0x61, 0x70, 0x2f, 0x31, 0x2e, 0x30, 0x2f, 0,
 ]); // "http://ns.adobe.com/xap/1.0/\0"
 const PNG_SIGNATURE = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
 const XMP_KEYWORD = 'XML:com.adobe.xmp';
@@ -27,12 +27,7 @@ function readU32(bytes: Uint8Array, offset: number, littleEndian = false): numbe
   );
 }
 
-function writeU16(
-  bytes: Uint8Array,
-  offset: number,
-  value: number,
-  littleEndian = false,
-): void {
+function writeU16(bytes: Uint8Array, offset: number, value: number, littleEndian = false): void {
   new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).setUint16(
     offset,
     value,
@@ -108,7 +103,9 @@ function parseXmpFromJpeg(bytes: Uint8Array): Uint8Array | undefined {
   return undefined;
 }
 
-function pngChunks(bytes: Uint8Array): Array<{ type: string; data: Uint8Array; start: number; end: number }> {
+function pngChunks(
+  bytes: Uint8Array,
+): Array<{ type: string; data: Uint8Array; start: number; end: number }> {
   if (!startsWith(bytes, PNG_SIGNATURE)) return [];
   const chunks: Array<{ type: string; data: Uint8Array; start: number; end: number }> = [];
   let offset = 8;
@@ -292,19 +289,11 @@ function injectPngMetadata(buffer: Uint8Array, metadata: Metadata): Uint8Array {
     parts.push(pngChunk('eXIf', metadata.exif));
   }
   if (metadata.xmp && metadata.xmp.length > 0) {
-    const data = concatBytes([
-      ascii(XMP_KEYWORD),
-      new Uint8Array([0, 0, 0, 0, 0]),
-      metadata.xmp,
-    ]);
+    const data = concatBytes([ascii(XMP_KEYWORD), new Uint8Array([0, 0, 0, 0, 0]), metadata.xmp]);
     parts.push(pngChunk('iTXt', data));
   }
   if (parts.length === 0) return buffer;
-  return concatBytes([
-    buffer.subarray(0, idat.start),
-    ...parts,
-    buffer.subarray(idat.start),
-  ]);
+  return concatBytes([buffer.subarray(0, idat.start), ...parts, buffer.subarray(idat.start)]);
 }
 
 /**

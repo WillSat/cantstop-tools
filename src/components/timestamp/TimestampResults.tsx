@@ -11,12 +11,7 @@ interface TimestampResultsProps {
   onCopy: (label: string, value: string) => void;
 }
 
-export function TimestampResults({
-  result,
-  hasError,
-  className,
-  onCopy,
-}: TimestampResultsProps) {
+export function TimestampResults({ result, hasError, className, onCopy }: TimestampResultsProps) {
   const makeRow = (english: string, chinese: string, value: string, hint?: string) => ({
     label: t(english, chinese),
     copyLabel: t(`Copy ${english}`, `复制${chinese}`),
@@ -44,14 +39,14 @@ export function TimestampResults({
           {rows.map((row) => (
             <div key={row.label} className="flex items-start gap-3 px-5 py-3.5">
               <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:gap-3">
-                <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.08em] text-faint sm:w-[76px] sm:pt-0.5">
+                <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.08em] text-faint sm:w-[84px] sm:pt-0.5">
                   {row.label}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="break-words font-mono text-[11.5px] leading-relaxed text-ink">
+                  <p className="break-words font-mono text-[12px] leading-relaxed text-ink">
                     {row.value}
                   </p>
-                  {row.hint ? <p className="mt-0.5 text-[9.5px] text-faint">{row.hint}</p> : null}
+                  {row.hint ? <p className="mt-0.5 text-[10.5px] text-faint">{row.hint}</p> : null}
                 </div>
               </div>
               <IconButton
@@ -66,7 +61,7 @@ export function TimestampResults({
         </div>
       ) : (
         <div className="flex min-h-[260px] items-center justify-center px-5">
-          <p className="text-[11px] text-faint">
+          <p className="text-[11.5px] text-faint">
             {hasError
               ? t('Fix the input to see results', '修正输入后显示结果')
               : t('Results appear as you type', '输入后自动显示结果')}

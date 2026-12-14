@@ -124,8 +124,8 @@ export function fitAspectMax(
   if (!ratio || !Number.isFinite(ratio) || ratio <= 0) return clampCropRect(rect);
   const centerX = rect.x + rect.w / 2;
   const centerY = rect.y + rect.h / 2;
-  let widthPx = Math.min(sourceWidth, sourceHeight * ratio);
-  let heightPx = widthPx / ratio;
+  const widthPx = Math.min(sourceWidth, sourceHeight * ratio);
+  const heightPx = widthPx / ratio;
 
   const width = widthPx / sourceWidth;
   const height = heightPx / sourceHeight;

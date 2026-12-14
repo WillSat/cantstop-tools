@@ -21,6 +21,7 @@ interface OperationPanelProps {
   isRunning: boolean;
   canRun: boolean;
   runLabel: string;
+  runHint: string | null;
   className?: string;
   onOperationChange: (operation: EncoderOperation) => void;
   onDirectionChange: (direction: EncoderDirection) => void;
@@ -36,6 +37,7 @@ export function OperationPanel({
   isRunning,
   canRun,
   runLabel,
+  runHint,
   className,
   onOperationChange,
   onDirectionChange,
@@ -89,7 +91,7 @@ export function OperationPanel({
                       disabled={isRunning}
                       onClick={() => onOperationChange(item.id)}
                       className={cn(
-                        'h-8 rounded-lg border font-mono text-[10.5px] tracking-[0.02em] transition-colors',
+                        'h-9 rounded-lg border font-mono text-[11px] tracking-[0.02em] transition-colors',
                         active
                           ? 'border-accent/50 bg-accent-soft text-ink'
                           : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',
@@ -120,7 +122,7 @@ export function OperationPanel({
                   disabled={isRunning}
                   onClick={() => onDirectionChange(value)}
                   className={cn(
-                    'h-8 rounded-lg text-[11.5px] transition-colors',
+                    'h-9 rounded-lg text-[12px] transition-colors',
                     active
                       ? 'bg-surface font-medium text-ink shadow-sm'
                       : 'text-muted hover:text-ink',
@@ -136,7 +138,7 @@ export function OperationPanel({
         {operation === 'aes' ? (
           <div>
             <label className="flex flex-col gap-1.5">
-              <span className="flex items-center gap-1.5 text-[11px] text-muted">
+              <span className="flex items-center gap-1.5 text-[11.5px] text-muted">
                 <LockIcon size={12} />
                 {t('Password', '密码')}
               </span>
@@ -147,17 +149,17 @@ export function OperationPanel({
                 onChange={(event) => onPasswordChange(event.target.value)}
                 placeholder={t('Enter password', '输入密码')}
                 autoComplete="off"
-                className="h-9 w-full rounded-lg border border-line bg-surface px-2.5 text-[12px] text-ink outline-none transition-colors focus:border-accent/60"
+                className="h-10 w-full rounded-lg border border-line bg-surface px-2.5 text-[12.5px] text-ink outline-none transition-colors focus:border-accent/60"
               />
             </label>
-            <p className="mt-2 font-mono text-[9px] leading-relaxed text-faint">
+            <p className="mt-2 font-mono text-[10px] leading-relaxed text-faint">
               {t(AES_FORMAT_NOTE.en, AES_FORMAT_NOTE.zh)}
             </p>
           </div>
         ) : null}
 
         {legacyHash ? (
-          <p className="text-[10px] leading-relaxed text-warn">
+          <p className="text-[11px] leading-relaxed text-warn">
             {t(
               'MD5 / SHA-1 are for verification only, not security.',
               'MD5 / SHA-1 仅适合校验，不适合安全用途。',
@@ -175,9 +177,15 @@ export function OperationPanel({
           onClick={onRun}
           title={t('Shortcut: ⌘ / Ctrl + Enter', '快捷键：⌘ / Ctrl + Enter')}
           aria-keyshortcuts="Meta+Enter Control+Enter"
+          aria-describedby={runHint ? 'encoder-run-help' : undefined}
         >
           {runLabel}
         </Button>
+        {runHint ? (
+          <p id="encoder-run-help" className="mt-2 text-[11px] leading-relaxed text-muted">
+            {runHint}
+          </p>
+        ) : null}
       </div>
     </div>
   );

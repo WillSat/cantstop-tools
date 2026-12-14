@@ -30,8 +30,7 @@ export interface ConversionResult {
 }
 
 export type ConversionOutcome =
-  | { ok: true; result: ConversionResult }
-  | { ok: false; error: LocalizedMessage };
+  { ok: true; result: ConversionResult } | { ok: false; error: LocalizedMessage };
 
 /** Input is rejected above this size so the synchronous conversion can't freeze the tab. */
 export const MAX_INPUT_CHARS = 2_000_000;
@@ -101,7 +100,10 @@ function csvParseWarning(error: ParseError): LocalizedMessage {
 
   switch (error.code) {
     case 'UndetectableDelimiter':
-      return message('No delimiter was detected; commas were used.', '未检测到分隔符，已按逗号解析。');
+      return message(
+        'No delimiter was detected; commas were used.',
+        '未检测到分隔符，已按逗号解析。',
+      );
     case 'InvalidQuotes':
       return message(
         `Unexpected quote character${suffixEn}. Check the quoting around that line.`,
@@ -336,12 +338,7 @@ function jsonToCsv(input: string): ConversionOutcome {
   const arrayRows = Array.isArray(first);
 
   if (!objectRows && !arrayRows) {
-    return fail(
-      message(
-        'Item 1 must be an object or an array.',
-        '第 1 项必须是对象或数组。',
-      ),
-    );
+    return fail(message('Item 1 must be an object or an array.', '第 1 项必须是对象或数组。'));
   }
 
   for (let index = 1; index < parsed.length; index += 1) {
@@ -382,10 +379,7 @@ function jsonToCsv(input: string): ConversionOutcome {
     }
     if (headers.length === 0) {
       return fail(
-        message(
-          'No object keys were found to use as columns.',
-          '没有找到可用作列名的对象字段。',
-        ),
+        message('No object keys were found to use as columns.', '没有找到可用作列名的对象字段。'),
       );
     }
     if (headers.length > MAX_COLUMNS) return fail(tooManyColumns());
@@ -412,9 +406,7 @@ function jsonToCsv(input: string): ConversionOutcome {
       if (row.length > width) width = row.length;
     }
     if (width === 0) {
-      return fail(
-        message('Rows have no columns to export.', '数据行中没有可导出的列。'),
-      );
+      return fail(message('Rows have no columns to export.', '数据行中没有可导出的列。'));
     }
     if (width > MAX_COLUMNS) return fail(tooManyColumns());
 

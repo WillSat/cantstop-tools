@@ -74,6 +74,25 @@ for (const file of [
   if (fs.existsSync(path.join(dist, file))) shell.add(`/${file}`);
 }
 
+// Parser-blocking classic scripts in the document head (language redirect,
+// theme boot, meta injection). index.html requests them before the app boots,
+// so a cached shell needs them precached to work offline.
+const indexHtmlPath = path.join(dist, 'index.html');
+if (fs.existsSync(indexHtmlPath)) {
+  const html = fs.readFileSync(indexHtmlPath, 'utf8');
+  for (const match of html.matchAll(/(?:src|href)=["'](\/scripts\/[^"'?#]+)["']/g)) {
+    const scriptUrl = match[1];
+    if (!fs.existsSync(path.join(dist, scriptUrl.slice(1)))) {
+      console.error(`[sw] index.html references missing boot script: ${scriptUrl}`);
+      process.exit(1);
+    }
+    shell.add(scriptUrl);
+  }
+}
+for (const file of ['scripts/boot.js', 'scripts/head.js']) {
+  if (fs.existsSync(path.join(dist, file))) shell.add(`/${file}`);
+}
+
 const shellList = [...shell].sort();
 
 const hash = crypto.createHash('sha256');
@@ -90,6 +109,10 @@ for (const url of shellList) {
 const version = hash.digest('hex').slice(0, 16);
 
 const template = fs.readFileSync('scripts/sw-template.js', 'utf8');
+if (!template.includes('__VERSION__') || !template.includes('__SHELL__')) {
+  console.error('[sw] template is missing __VERSION__ or __SHELL__ placeholder');
+  process.exit(1);
+}
 const output = template
   .replace('__VERSION__', version)
   .replace('__SHELL__', JSON.stringify(shellList));

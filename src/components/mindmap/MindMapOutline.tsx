@@ -292,7 +292,7 @@ function OutlineRow({
                 }}
                 aria-label={t('Add child', '添加子节点')}
                 title={t('Add child', '添加子节点')}
-                className="flex size-6 items-center justify-center rounded-md text-[rgb(var(--mm-ink)/0.32)] opacity-60 transition-all hover:bg-[rgb(var(--mm-hover)/0.07)] hover:text-[rgb(var(--mm-ink-strong))] focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                className="relative flex size-6 items-center justify-center rounded-md text-[rgb(var(--mm-ink)/0.32)] opacity-60 transition-all after:absolute after:-inset-1.5 after:content-[''] hover:bg-[rgb(var(--mm-hover)/0.07)] hover:text-[rgb(var(--mm-ink-strong))] focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
               >
                 <PlusIcon size={13} />
               </button>
@@ -373,7 +373,7 @@ export function MindMapOutline({
             <button
               type="button"
               onClick={onAddRoot}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl border border-[rgb(var(--mm-glass-border)/0.14)] bg-[rgb(var(--mm-glass-bg)/0.52)] px-2.5 text-[9px] font-semibold text-[rgb(var(--mm-ink)/0.68)] shadow-sm transition-colors hover:bg-[rgb(var(--mm-glass-bg)/0.72)] hover:text-[rgb(var(--mm-ink-strong))]"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[rgb(var(--mm-glass-border)/0.14)] bg-[rgb(var(--mm-glass-bg)/0.52)] px-2.5 text-[9px] font-semibold text-[rgb(var(--mm-ink)/0.68)] shadow-sm transition-colors hover:bg-[rgb(var(--mm-glass-bg)/0.72)] hover:text-[rgb(var(--mm-ink-strong))]"
             >
               <PlusIcon size={13} />
               {t('Root', '根节点')}
@@ -388,12 +388,11 @@ export function MindMapOutline({
               'rounded-3xl border border-[rgb(var(--mm-glass-border)/0.12)] bg-[rgb(var(--mm-glass-bg)/0.5)] px-6 py-12 text-center',
             )}
           >
-            <p className="text-[13px] font-medium">{t('Nothing outlined yet.', '大纲还是空的。')}</p>
+            <p className="text-[13px] font-medium">
+              {t('Nothing outlined yet.', '大纲还是空的。')}
+            </p>
             <p className="mt-1 text-[10px] leading-relaxed text-[rgb(var(--mm-ink)/0.48)]">
-              {t(
-                'Create a root idea to start outlining.',
-                '创建一个根节点开始整理大纲。',
-              )}
+              {t('Create a root idea to start outlining.', '创建一个根节点开始整理大纲。')}
             </p>
             {!locked ? (
               <button

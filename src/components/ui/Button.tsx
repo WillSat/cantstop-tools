@@ -9,7 +9,7 @@ const base =
   'inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-[background-color,color,border-color,opacity,transform] duration-200 disabled:pointer-events-none disabled:opacity-40 active:translate-y-px';
 
 const sizes: Record<ButtonSize, string> = {
-  sm: 'h-8.5 px-3.5 text-[12.5px]',
+  sm: 'h-9 px-3.5 text-[12.5px]',
   md: 'h-10.5 px-5 text-[13.5px]',
   lg: 'h-12 px-6 text-[14px]',
 };

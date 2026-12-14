@@ -11,6 +11,7 @@ import { t } from '../lib/i18n';
 
 export function MetronomePage() {
   const metronome = useMetronome();
+  const { toggle } = metronome;
 
   usePageMeta(
     t('Metronome · Cantstop Tools', '节拍器 · Cantstop Tools'),
@@ -35,11 +36,11 @@ export function MetronomePage() {
         return;
       }
       event.preventDefault();
-      void metronome.toggle();
+      void toggle();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [metronome.toggle]);
+  }, [toggle]);
 
   return (
     <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
@@ -72,7 +73,7 @@ export function MetronomePage() {
             className={cn(
               'mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14px] font-medium transition-[background-color,color,opacity,transform] duration-200 active:translate-y-px',
               metronome.isRunning
-                ? 'bg-[#a9473f] text-white hover:bg-[#b6544a]'
+                ? 'bg-danger text-paper hover:bg-danger/90'
                 : 'bg-ink text-paper hover:bg-ink-soft',
             )}
           >
@@ -81,12 +82,18 @@ export function MetronomePage() {
           </button>
 
           <p className="mt-3 text-center text-[10px] text-faint">
-            {t('Space to start / stop · sound synthesized locally', '空格键 开始 / 停止 · 声音在本地合成')}
+            {t(
+              'Space to start / stop · sound synthesized locally',
+              '空格键 开始 / 停止 · 声音在本地合成',
+            )}
           </p>
         </section>
 
         {metronome.error ? (
-          <div className="mt-4 flex items-start gap-2 rounded-xl border border-danger/20 bg-danger/5 px-3.5 py-2.5 text-[11px] leading-relaxed text-danger">
+          <div
+            role="alert"
+            className="mt-4 flex items-start gap-2 rounded-xl border border-danger/20 bg-danger/5 px-3.5 py-2.5 text-[11px] leading-relaxed text-danger"
+          >
             <AlertIcon size={13} className="mt-0.5 shrink-0" />
             {metronome.error}
           </div>

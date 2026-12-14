@@ -12,15 +12,29 @@ import type { ComputeEngine, Expression } from '@cortex-js/compute-engine';
  * promise is cached, so the cost is paid once per session.
  */
 
+/**
+ * Lifecycle of the lazily imported symbolic engine. The route never loads it
+ * on entry: `idle` stays until a user intent calls `preloadCalculatorEngine`
+ * or `calculate`.
+ */
+export type CalculatorEngineStatus = 'idle' | 'loading' | 'ready' | 'failed';
+
 let enginePromise: Promise<ComputeEngine> | null = null;
+let engineStatus: CalculatorEngineStatus = 'idle';
 
 function loadEngine(): Promise<ComputeEngine> {
   if (!enginePromise) {
+    engineStatus = 'loading';
     enginePromise = import('@cortex-js/compute-engine')
-      .then((module) => new module.ComputeEngine())
+      .then((module) => {
+        const engine = new module.ComputeEngine();
+        engineStatus = 'ready';
+        return engine;
+      })
       .catch((error: unknown) => {
         // Allow a later attempt to retry after a transient chunk-load failure.
         enginePromise = null;
+        engineStatus = 'failed';
         throw error;
       });
   }
@@ -28,8 +42,10 @@ function loadEngine(): Promise<ComputeEngine> {
 }
 
 /**
- * Start downloading and instantiating the symbolic engine ahead of the first
- * evaluation. Resolves when the engine is ready; never rejects.
+ * Start downloading and instantiating the symbolic engine ahead of an
+ * evaluation the user has shown intent to run. Call this from a pointer,
+ * keyboard or focus handler — never on route entry. Resolves when the engine
+ * is ready; never rejects.
  */
 export async function preloadCalculatorEngine(): Promise<void> {
   try {
@@ -39,9 +55,14 @@ export async function preloadCalculatorEngine(): Promise<void> {
   }
 }
 
+/** Current lazy-load state of the symbolic engine. */
+export function getCalculatorEngineStatus(): CalculatorEngineStatus {
+  return engineStatus;
+}
+
 /** Whether the engine chunk has finished loading (not required for results). */
 export function isCalculatorEngineReady(): boolean {
-  return enginePromise !== null;
+  return engineStatus === 'ready';
 }
 
 /** Maximum number of LaTeX characters accepted from the editor. */
@@ -121,7 +142,8 @@ export interface CalculatorErrorResult {
   detail?: string;
 }
 
-export type CalculatorResult = CalculatorValueResult | CalculatorSolutionsResult | CalculatorErrorResult;
+export type CalculatorResult =
+  CalculatorValueResult | CalculatorSolutionsResult | CalculatorErrorResult;
 
 type MathJson = unknown;
 
@@ -422,7 +444,10 @@ function evaluateExpression(expression: Expression): CalculatorResult {
  * error result so the UI always has something localized to render. The engine
  * is loaded on demand, so the first call also resolves the lazy chunk.
  */
-export async function calculate(latex: string, angleMode: AngleMode = 'rad'): Promise<CalculatorResult> {
+export async function calculate(
+  latex: string,
+  angleMode: AngleMode = 'rad',
+): Promise<CalculatorResult> {
   const input = latex.trim();
   if (input.length === 0) return { kind: 'error', code: 'empty' };
   if (input.length > MAX_INPUT_LENGTH) return { kind: 'error', code: 'too-long' };

@@ -1,17 +1,13 @@
+import { useId } from 'react';
 import type { ImageJob, QueueStats } from '../../hooks/useImageJobs';
 import { sourceLabel } from '../../lib/formats';
 import { t } from '../../lib/i18n';
 import { formatBytes, formatDimensions } from '../../lib/utils';
-import {
-  CheckIcon,
-  CloseIcon,
-  DownloadTrayIcon,
-  InfoIcon,
-  SpinnerIcon,
-  StopIcon,
-} from '../icons';
+import { CheckIcon, CloseIcon, DownloadTrayIcon, InfoIcon, SpinnerIcon } from '../icons';
 import { Button } from '../ui/Button';
+import { IconButton } from '../ui/IconButton';
 import { ProgressBar } from '../ui/ProgressBar';
+import { RunProgress } from './RunProgress';
 
 interface QueuePanelProps {
   jobs: ImageJob[];
@@ -26,15 +22,6 @@ interface QueuePanelProps {
   onDownloadSources: () => void;
   onCancel: () => void;
 }
-
-function stageLabel(job: ImageJob): string {
-  if (job.status === 'probing') return t('Reading image', '读取图片');
-  if (job.status === 'queued') return t('Queued', '等待中');
-  if (job.stage === 'decoding') return t('Decoding', '解码中');
-  if (job.stage === 'encoding') return t('Encoding', '编码中');
-  return t('Processing', '处理中');
-}
-
 
 function Thumbnail({ job }: { job: ImageJob }) {
   return (
@@ -72,17 +59,17 @@ function Thumbnail({ job }: { job: ImageJob }) {
   );
 }
 
-function JobRow({
-  job,
-  onRemove,
-}: {
-  job: ImageJob;
-  onRemove: (id: string) => void;
-}) {
+function JobRow({ job, onRemove }: { job: ImageJob; onRemove: (id: string) => void }) {
   const busy = job.status === 'converting' || job.status === 'queued';
+  const removeHint = busy
+    ? t('Stop the conversion before removing this image.', '请先停止转换，再移除这张图片。')
+    : t('Remove this image', '移除这张图片');
 
   return (
-    <li className="group relative flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-sunken/30 sm:px-5">
+    <li
+      data-job-status={job.status}
+      className="group relative flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-sunken/30 sm:px-5"
+    >
       <Thumbnail job={job} />
 
       <div className="min-w-0 flex-1">
@@ -97,68 +84,74 @@ function JobRow({
           ) : null}
         </div>
 
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10.5px] text-faint">
+        <div className="mt-0.5 flex items-center gap-x-2 whitespace-nowrap text-[10.5px] text-faint">
           <span className="font-mono tracking-[0.04em]">{sourceLabel(job.source)}</span>
           {formatDimensions(job.width, job.height) ? (
             <>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{formatDimensions(job.width, job.height)}</span>
+              <span aria-hidden="true" className="hidden sm:inline">
+                ·
+              </span>
+              <span className="hidden tabular-nums sm:inline">
+                {formatDimensions(job.width, job.height)}
+              </span>
             </>
           ) : null}
           <span aria-hidden="true">·</span>
           <span className="tabular-nums">{formatBytes(job.file.size)}</span>
-
         </div>
 
-        {job.status === 'converting' ? (
-          <div className="mt-2 flex items-center gap-2.5">
-            <ProgressBar
-              indeterminate
-              className="max-w-[140px]"
-              label={t(`${job.file.name} conversion progress`, `${job.file.name} 转换进度`)}
-            />
+        {/* Reserved height keeps row height stable across statuses so the
+            progress and Stop controls do not jump while images finish. */}
+        <div className="mt-1.5 flex min-h-[20px] items-center">
+          {job.status === 'converting' ? (
+            <div className="flex w-full items-center gap-2.5">
+              <ProgressBar
+                indeterminate
+                className="max-w-[140px]"
+                label={t(`${job.file.name} conversion progress`, `${job.file.name} 转换进度`)}
+              />
+              <span className="flex items-center gap-1.5 text-[10px] text-muted">
+                <span className="size-1.5 rounded-full bg-accent pulse-dot" aria-hidden="true" />
+                {job.stage === 'encoding' ? t('Encoding', '编码中') : t('Decoding', '解码中')}
+              </span>
+            </div>
+          ) : job.status === 'queued' ? (
+            <div className="flex items-center gap-1.5 text-[10px] text-faint">
+              <SpinnerIcon size={11} />
+              {t('Waiting to process', '正在等待处理')}
+            </div>
+          ) : job.status === 'probing' ? (
+            <div className="flex items-center gap-1.5 text-[10px] text-faint">
+              <SpinnerIcon size={11} />
+              {t('Reading image info', '正在读取图片信息')}
+            </div>
+          ) : job.status === 'done' ? (
             <span className="flex items-center gap-1.5 text-[10px] text-muted">
-              <span className="size-1.5 rounded-full bg-accent pulse-dot" aria-hidden="true" />
-              {job.stage === 'encoding' ? t('Encoding', '编码中') : t('Decoding', '解码中')}
+              <CheckIcon size={11} className="text-accent" />
+              {t('Converted', '已转换')}
             </span>
-          </div>
-        ) : null}
-
-        {job.status === 'queued' ? (
-          <div className="mt-2 flex items-center gap-1.5 text-[10px] text-faint">
-            <SpinnerIcon size={11} />
-            {t('Waiting to process', '正在等待处理')}
-          </div>
-        ) : null}
-
-        {job.status === 'probing' ? (
-          <div className="mt-2 flex items-center gap-1.5 text-[10px] text-faint">
-            <SpinnerIcon size={11} />
-            {t('Reading image info', '正在读取图片信息')}
-          </div>
-        ) : null}
-
-        {job.status === 'error' ? (
-          <p className="mt-1.5 flex items-start gap-1.5 text-[10.5px] leading-snug text-danger">
-            <InfoIcon size={12} className="mt-px shrink-0" />
-            <span className="line-clamp-2" title={job.error}>
-              {job.error ?? t('Processing failed', '处理失败')}
-            </span>
-          </p>
-        ) : null}
+          ) : job.status === 'error' ? (
+            <p className="flex items-start gap-1.5 text-[10.5px] leading-snug text-danger">
+              <InfoIcon size={12} className="mt-px shrink-0" />
+              <span className="line-clamp-2" title={job.error}>
+                {job.error ?? t('Processing failed', '处理失败')}
+              </span>
+            </p>
+          ) : null}
+        </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-0.5 self-center">
-        <button
-          type="button"
-          onClick={() => onRemove(job.id)}
+      <div className="flex shrink-0 items-center self-center">
+        <IconButton
+          label={t(`Remove ${job.file.name}`, `移除 ${job.file.name}`)}
+          title={removeHint}
+          size="sm"
+          tone="danger"
           disabled={busy}
-          aria-label={t(`Remove ${job.file.name}`, `移除 ${job.file.name}`)}
-          title={t('Remove this image', '移除这张图片')}
-          className="flex size-8 items-center justify-center rounded-full text-faint transition-colors hover:bg-danger/10 hover:text-danger disabled:pointer-events-none disabled:opacity-30"
+          onClick={() => onRemove(job.id)}
         >
           <CloseIcon size={15} />
-        </button>
+        </IconButton>
       </div>
     </li>
   );
@@ -177,10 +170,13 @@ export function QueuePanel({
   onDownloadSources,
   onCancel,
 }: QueuePanelProps) {
-  const activeStage = activeJob ? stageLabel(activeJob) : t('Processing', '处理中');
+  const clearHintId = useId();
 
   return (
-    <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
+    <section
+      aria-label={t('Image queue', '图片队列')}
+      className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
         <div className="flex items-center gap-2.5">
           <h2 className="text-[13px] font-medium text-ink">{t('Images', '图片')}</h2>
@@ -192,66 +188,49 @@ export function QueuePanel({
             · {formatBytes(stats.totalBytes)}
           </span>
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <button
-            type="button"
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <Button
+            size="sm"
+            variant="ghost"
             onClick={onClear}
             disabled={isConverting}
-            className="text-[11px] text-faint transition-colors hover:text-danger disabled:pointer-events-none disabled:opacity-40"
+            title={
+              isConverting
+                ? t('Stop the conversion before clearing the list.', '请先停止转换，再清空列表。')
+                : undefined
+            }
+            aria-describedby={isConverting ? clearHintId : undefined}
           >
             {t('Clear list', '清空列表')}
-          </button>
+          </Button>
           <Button
             size="sm"
             variant="secondary"
             icon={<DownloadTrayIcon size={13} />}
             loading={isZipping}
             disabled={jobs.length === 0}
-            title={t(
-              'Download the source files without converting',
-              '不转换，直接下载原文件',
-            )}
+            title={t('Download the source files without converting', '不转换，直接下载原文件')}
             onClick={onDownloadSources}
           >
             {t('Direct download', '直接下载')}
           </Button>
         </div>
       </div>
-
       {isConverting ? (
-        <div className="border-b border-line bg-sunken/40 px-5 py-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <SpinnerIcon size={13} className="shrink-0 text-accent" />
-              <span className="text-[11.5px] text-ink">{t('Converting', '正在转换')}</span>
-              <span className="font-mono text-[10.5px] tabular-nums text-faint">
-                {runProgress.done} / {runProgress.total}
-              </span>
-            </div>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={onCancel}
-              icon={<StopIcon size={12} />}
-              className="shrink-0"
-            >
-              {t('Stop', '停止')}
-            </Button>
-          </div>
-          <ProgressBar
-            value={overallProgress}
-            className="mt-2.5"
-            label={t('Overall conversion progress', '总体转换进度')}
-          />
-          <div className="mt-2 flex items-center justify-between gap-3 text-[10.5px] text-faint">
-            <span className="truncate" title={activeJob?.file.name}>
-              {activeJob ? `${activeJob.file.name} · ${activeStage}` : t('Preparing…', '准备中…')}
-            </span>
-            <span className="shrink-0 font-mono tabular-nums">{Math.round(overallProgress)}%</span>
-          </div>
-        </div>
+        <span id={clearHintId} className="sr-only">
+          {t('Stop the conversion before clearing the list.', '请先停止转换，再清空列表。')}
+        </span>
       ) : null}
 
+      {/* Overall progress lives under the settings action on mobile instead. */}
+      <RunProgress
+        isConverting={isConverting}
+        runProgress={runProgress}
+        overallProgress={overallProgress}
+        activeJob={activeJob}
+        onCancel={onCancel}
+        className="hidden lg:block"
+      />
 
       <ul className="divide-y divide-line">
         {jobs.map((job) => (

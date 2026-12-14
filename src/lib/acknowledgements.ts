@@ -49,8 +49,8 @@ export const ACKNOWLEDGEMENTS: readonly CreditGroup[] = [
         url: 'https://pdf-lib.js.org/',
         license: 'MIT',
         description: [
-          'Page editing, metadata and image embedding for PDFs.',
-          'PDF 页面编辑、元数据与图片嵌入。',
+          'PDF page editing, metadata, image embedding and mind-map PDF export.',
+          'PDF 页面编辑、元数据、图片嵌入与思维导图 PDF 导出。',
         ],
       },
       {
@@ -63,42 +63,51 @@ export const ACKNOWLEDGEMENTS: readonly CreditGroup[] = [
         name: 'fflate',
         url: 'https://github.com/101arrowz/fflate',
         license: 'MIT',
-        description: ['ZIP packaging for image exports.', '图片导出的 ZIP 打包。'],
+        description: [
+          'ZIP packaging for image, PDF-page and DOCX exports.',
+          '图片、PDF 页面与 DOCX 导出的 ZIP 打包。',
+        ],
       },
       {
         name: 'YAML',
         url: 'https://eemeli.org/yaml/',
         license: 'ISC',
-        description: ['YAML parsing in the data converter.', '数据转换中的 YAML 解析。'],
+        description: [
+          'YAML parsing and serialization in the data converter.',
+          '数据转换中的 YAML 解析与生成。',
+        ],
       },
       {
         name: 'Papa Parse',
         url: 'https://www.papaparse.com/',
         license: 'MIT',
-        description: ['CSV parsing in the data converter.', '数据转换中的 CSV 解析。'],
+        description: [
+          'CSV parsing and serialization in the data converter.',
+          '数据转换中的 CSV 解析与生成。',
+        ],
       },
       {
         name: 'MathLive',
         url: 'https://mathlive.io/',
         license: 'MIT',
-        description: ['Typeset formula input for the calculator.', '计算器的公式排版输入。'],
+        description: [
+          'Typeset formula input and math rendering for the calculator and LaTeX editor.',
+          '计算器与 LaTeX 编辑器的公式排版输入与数学渲染。',
+        ],
       },
       {
         name: 'CortexJS Compute Engine',
         url: 'https://cortexjs.io/compute-engine/',
         license: 'MIT',
-        description: [
-          'High-precision evaluation and equation solving.',
-          '高精度求值与方程求解。',
-        ],
+        description: ['High-precision evaluation and equation solving.', '高精度求值与方程求解。'],
       },
       {
         name: 'MathJax',
         url: 'https://www.mathjax.org/',
         license: 'Apache-2.0',
         description: [
-          'LaTeX typesetting and standalone SVG export for formulas.',
-          '公式的 LaTeX 排版与独立 SVG 导出。',
+          'LaTeX typesetting, MathML conversion and standalone SVG export for formulas.',
+          '公式的 LaTeX 排版、MathML 转换与独立 SVG 导出。',
         ],
       },
       {
@@ -138,15 +147,18 @@ export const ACKNOWLEDGEMENTS: readonly CreditGroup[] = [
         name: '@noble/hashes',
         url: 'https://github.com/paulmillr/noble-hashes',
         license: 'MIT',
-        description: ['Audited hashing primitives.', '经过审计的哈希算法实现。'],
+        description: [
+          'Audited hashing primitives for the encoder and AI asset verification.',
+          '经过审计的哈希实现，用于编码工具与 AI 资源校验。',
+        ],
       },
       {
         name: 'ONNX Runtime Web',
         url: 'https://onnxruntime.ai/docs/tutorials/web/',
         license: 'MIT',
         description: [
-          'Local WebGPU inference for the Real-ESRGAN super-resolution models.',
-          '为 Real-ESRGAN 超分辨率模型提供本地 WebGPU 推理。',
+          'Self-hosted ONNX Runtime Web 1.31.1 for local WebGPU inference with the Real-ESRGAN super-resolution models.',
+          '自托管的 ONNX Runtime Web 1.31.1，为 Real-ESRGAN 超分辨率模型提供本地 WebGPU 推理。',
         ],
       },
     ],
@@ -165,12 +177,21 @@ export const ACKNOWLEDGEMENTS: readonly CreditGroup[] = [
         ],
       },
       {
-        name: 'SkillSafe Real-ESRGAN ONNX',
+        name: 'SkillSafe Real-ESRGAN x2plus ONNX',
         url: 'https://huggingface.co/skillsafe-ai/realesrgan-x2plus',
         license: 'BSD-3-Clause',
         description: [
-          'Verified FP16 ONNX conversions of the Real-ESRGAN weights served on demand.',
-          '按需下载、经过校验的 Real-ESRGAN 权重 FP16 ONNX 转换。',
+          'FP16 ONNX conversion of Real-ESRGAN x2plus for 2× photo upscaling. Self-hosted in split chunks and SHA-256 verified before use.',
+          'Real-ESRGAN x2plus 的 FP16 ONNX 转换，用于照片 2× 放大。由本站分块自托管，并在使用前按 SHA-256 校验。',
+        ],
+      },
+      {
+        name: 'SkillSafe Real-ESRGAN anime 6B ONNX',
+        url: 'https://huggingface.co/skillsafe-ai/realesrgan-x4plus-anime-6b',
+        license: 'BSD-3-Clause',
+        description: [
+          'FP16 ONNX conversion of Real-ESRGAN anime 6B for 4× anime upscaling. Self-hosted and SHA-256 verified before use.',
+          'Real-ESRGAN anime 6B 的 FP16 ONNX 转换，用于动漫 4× 放大。由本站自托管，并在使用前按 SHA-256 校验。',
         ],
       },
     ],
@@ -207,7 +228,64 @@ export const ACKNOWLEDGEMENTS: readonly CreditGroup[] = [
         name: 'Wrangler',
         url: 'https://developers.cloudflare.com/workers/wrangler/',
         license: 'MIT OR Apache-2.0',
-        description: ['Cloudflare Workers build and deployment.', 'Cloudflare Workers 构建与部署。'],
+        description: [
+          'Cloudflare Workers build and deployment.',
+          'Cloudflare Workers 构建与部署。',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'testing',
+    title: ['Testing & quality', '测试与质量'],
+    items: [
+      {
+        name: 'Vitest',
+        url: 'https://vitest.dev/',
+        license: 'MIT',
+        description: ['Unit and integration test runner.', '单元与集成测试运行器。'],
+      },
+      {
+        name: 'Testing Library',
+        url: 'https://testing-library.com/',
+        license: 'MIT',
+        description: ['DOM testing utilities for React components.', 'React 组件的 DOM 测试工具。'],
+      },
+      {
+        name: 'fake-indexeddb',
+        url: 'https://github.com/dumbmatter/fakeIndexedDB',
+        license: 'Apache-2.0',
+        description: [
+          'In-memory IndexedDB for storage tests.',
+          '用于存储测试的内存 IndexedDB 实现。',
+        ],
+      },
+      {
+        name: 'jsdom',
+        url: 'https://github.com/jsdom/jsdom',
+        license: 'MIT',
+        description: [
+          'DOM implementation for browser-like tests.',
+          '为类浏览器测试提供 DOM 实现。',
+        ],
+      },
+      {
+        name: 'Playwright',
+        url: 'https://playwright.dev/',
+        license: 'Apache-2.0',
+        description: ['End-to-end browser tests.', '端到端浏览器测试。'],
+      },
+      {
+        name: 'ESLint',
+        url: 'https://eslint.org/',
+        license: 'MIT',
+        description: ['Linting for TypeScript and React.', 'TypeScript 与 React 代码检查。'],
+      },
+      {
+        name: 'Prettier',
+        url: 'https://prettier.io/',
+        license: 'MIT',
+        description: ['Consistent code formatting.', '统一的代码格式化。'],
       },
     ],
   },

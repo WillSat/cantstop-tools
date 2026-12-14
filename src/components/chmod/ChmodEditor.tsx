@@ -88,7 +88,7 @@ export function ChmodEditor({
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[10.5px] text-muted transition-colors hover:border-line-strong hover:text-ink"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-[11.5px] text-muted transition-colors hover:border-line-strong hover:text-ink"
         >
           <RotateCcwIcon size={12} />
           {t('Reset', '重置')}
@@ -99,8 +99,8 @@ export function ChmodEditor({
         <div>
           <label htmlFor={octalId} className="block">
             <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <span className="text-[11px] text-muted">{t('Octal mode', '八进制模式')}</span>
-              <span className="font-mono text-[9px] text-faint">
+              <span className="text-[12px] text-muted">{t('Octal mode', '八进制模式')}</span>
+              <span className="font-mono text-[10.5px] text-faint">
                 {t('3 or 4 digits · 0–7', '3 或 4 位 · 0–7')}
               </span>
             </span>
@@ -128,7 +128,7 @@ export function ChmodEditor({
             {invalid ? (
               <p
                 role="status"
-                className="flex items-start gap-1.5 text-[10.5px] leading-relaxed text-danger"
+                className="flex items-start gap-1.5 text-[11px] leading-relaxed text-danger"
               >
                 <AlertIcon size={12} className="mt-0.5 shrink-0" />
                 {t(
@@ -137,7 +137,7 @@ export function ChmodEditor({
                 )}
               </p>
             ) : (
-              <p className="text-[10.5px] leading-relaxed text-faint">
+              <p className="text-[11px] leading-relaxed text-faint">
                 {t(
                   'Add a leading digit to set setuid, setgid and sticky.',
                   '增加首位数字可设置 setuid、setgid 与 sticky。',
@@ -159,14 +159,14 @@ export function ChmodEditor({
                   aria-pressed={active}
                   onClick={() => onModeChange(preset.mode)}
                   className={cn(
-                    'inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 font-mono text-[10.5px] transition-colors',
+                    'inline-flex h-9 items-center gap-1.5 rounded-full border px-3 font-mono text-[11px] transition-colors',
                     active
                       ? 'border-accent/50 bg-accent-soft text-ink'
                       : 'border-line bg-surface text-ink/85 hover:border-line-strong hover:text-ink',
                   )}
                 >
                   {formatOctalMode(preset.mode)}
-                  <span className="font-sans text-[9.5px] text-faint">
+                  <span className="font-sans text-[10.5px] text-faint">
                     {t(preset.labelEn, preset.labelZh)}
                   </span>
                 </button>
@@ -219,7 +219,7 @@ export function ChmodEditor({
                       <span className="block text-[11px] font-medium leading-snug text-ink">
                         {label}
                       </span>
-                      <span className="mt-0.5 block text-[9.5px] leading-relaxed text-faint">
+                      <span className="mt-0.5 block text-[10.5px] leading-relaxed text-faint">
                         {t(special.descriptionEn, special.descriptionZh)}
                       </span>
                     </span>
@@ -227,7 +227,7 @@ export function ChmodEditor({
                 );
               })}
             </div>
-            <p className="mt-2 text-[9px] leading-relaxed text-faint">
+            <p className="mt-2 text-[10.5px] leading-relaxed text-faint">
               {t(
                 'Setuid, setgid and sticky replace the execute letters with s, S, t or T.',
                 'Setuid、setgid 与 sticky 会把执行位字母替换为 s、S、t 或 T。',

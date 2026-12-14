@@ -40,10 +40,11 @@ export interface PixelSize {
 const PIXEL_MIN = 16;
 
 function clampPixel(value: number): number {
-  return Math.min(MAX_OUTPUT_SIDE, Math.max(PIXEL_MIN, Math.round(Number.isFinite(value) ? value : PIXEL_MIN)));
+  return Math.min(
+    MAX_OUTPUT_SIDE,
+    Math.max(PIXEL_MIN, Math.round(Number.isFinite(value) ? value : PIXEL_MIN)),
+  );
 }
-
-
 
 export function useImageCropper() {
   const toast = useToast();
@@ -159,7 +160,10 @@ export function useImageCropper() {
       }
       if (next === 'pixel') {
         const nextSize = cropPixelSize(crop, source?.width ?? 1, source?.height ?? 1);
-        setPixelSizeState({ width: clampPixel(nextSize.width), height: clampPixel(nextSize.height) });
+        setPixelSizeState({
+          width: clampPixel(nextSize.width),
+          height: clampPixel(nextSize.height),
+        });
         applyRatio(clampPixel(nextSize.width) / clampPixel(nextSize.height));
       }
       if (next === 'ratio') {
@@ -223,9 +227,7 @@ export function useImageCropper() {
       const width = clampPixel(initial.w * (source?.width ?? 1));
       const height = clampPixel(initial.h * (source?.height ?? 1));
       setPixelSizeState({ width, height });
-      setCrop(
-        fitAspect(initial, width / height, source?.width ?? 1, source?.height ?? 1),
-      );
+      setCrop(fitAspect(initial, width / height, source?.width ?? 1, source?.height ?? 1));
     }
   }, [mode, ratio, source]);
 
@@ -280,7 +282,9 @@ export function useImageCropper() {
       });
     } catch (error) {
       toast.push(
-        error instanceof Error ? error.message : t('Export failed. Please try again.', '导出失败，请重试'),
+        error instanceof Error
+          ? error.message
+          : t('Export failed. Please try again.', '导出失败，请重试'),
         'error',
       );
       return null;

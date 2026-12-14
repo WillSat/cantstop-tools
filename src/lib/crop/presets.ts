@@ -5,15 +5,7 @@ import type { CropStage } from './geometry';
 export type CropOutputFormat = 'jpg' | 'png' | 'webp';
 
 export type RatioPresetId =
-  | 'free'
-  | '1:1'
-  | '4:3'
-  | '3:2'
-  | '16:9'
-  | '9:16'
-  | '3:4'
-  | '2:3'
-  | 'custom';
+  'free' | '1:1' | '4:3' | '3:2' | '16:9' | '9:16' | '3:4' | '2:3' | 'custom';
 
 export interface RatioPreset {
   id: RatioPresetId;

@@ -1,33 +1,11 @@
+import { INDEXABLE_PATHS } from './tools';
+
+export { INDEXABLE_PATHS };
+
 export const SITE_ORIGIN = 'https://cantstop.win';
 export const INDEXABLE_HOST = 'cantstop.win';
 export const SITE_NAME = 'Cantstop Tools';
 export type SiteLanguage = 'en' | 'zh';
-
-/** Add tool routes here so search engines can index them. */
-export const INDEXABLE_PATHS = [
-  '/',
-  '/image',
-  '/super-resolution',
-  '/encoder',
-  '/timestamp',
-  '/spectrogram',
-  '/metronome',
-  '/symbols',
-  '/regex',
-  '/fancy-text',
-  '/chmod',
-  '/base-converter',
-  '/data-converter',
-  '/calculator',
-  '/crontab',
-  '/reaction-test',
-  '/schulte-table',
-  '/pdf',
-  '/latex',
-  '/color',
-  '/mindmap',
-  '/about',
-] as const;
 
 export function stripLanguagePrefix(pathname: string): string {
   const path = canonicalPath(pathname);

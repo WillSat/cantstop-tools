@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { t } from '../../lib/i18n';
 import {
@@ -13,26 +13,36 @@ import {
 } from '../icons';
 import { useToast } from '../ui/Toast';
 import { cn } from '../../lib/utils';
-import {
-  createMindMapFileFromDocument,
-  deleteMindMapFile,
-  exportMindMap,
-  MINDMAP_THEMES,
-  loadMindMapFile,
-  normalizeDocument,
-  renameMindMapFile,
-  setMindMapFileLocked,
-  type MindMapFileSummary,
-} from '../../lib/mindmap';
+import { MINDMAP_THEMES, type MindMapFileSummary } from '../../lib/mindmap';
+import type { MindMapStorageError, MindMapStorageInitResult } from '../../lib/mindmapStorage';
+import type { ThemePreference } from '../../hooks/useTheme';
 import { MM_GLASS } from './mindmapStyles';
 import { MindMapThemeToggle } from './MindMapThemeToggle';
-import type { ThemePreference } from '../../hooks/useTheme';
+import { MindMapErrorBanner, MindMapStorageNotice } from './MindMapStorageUi';
+
+export interface MindMapOverviewActionError {
+  error: MindMapStorageError;
+  retry?: () => void;
+}
 
 interface MindMapOverviewProps {
   files: MindMapFileSummary[];
+  initInfo: MindMapStorageInitResult | null;
+  openingId: string | null;
+  creating: boolean;
+  repairing: boolean;
+  error: MindMapOverviewActionError | null;
   onCreate: () => void;
   onOpen: (id: string) => void;
-  onRefresh: () => void;
+  onImport: (file: File) => Promise<void>;
+  onRename: (id: string, name: string) => Promise<boolean>;
+  onToggleLock: (id: string, locked: boolean) => Promise<MindMapFileSummary | null>;
+  onDelete: (id: string) => Promise<boolean>;
+  onExportFile: (id: string) => Promise<void>;
+  onExportBackup: () => Promise<void>;
+  onRepair: () => Promise<void>;
+  onDismissError: () => void;
+  onRetryError: () => void;
   theme: ThemePreference;
   onThemeChange: (theme: ThemePreference) => void;
 }
@@ -60,13 +70,6 @@ function MapGlyph({ hue }: { hue: number }) {
   );
 }
 
-
-interface RootPreview {
-  id: string;
-  text: string;
-  theme: number;
-}
-
 function rootColor(theme: number): string {
   const hue = MINDMAP_THEMES[Math.max(0, Math.min(MINDMAP_THEMES.length - 1, theme))]?.hue ?? 201;
   return `hsl(${hue} 46% 44%)`;
@@ -80,7 +83,8 @@ function relativeTime(iso: string): string {
   const hour = 60 * minute;
   const day = 24 * hour;
   if (diff < minute) return t('just now', '刚刚');
-  if (diff < hour) return t(`${Math.floor(diff / minute)}m ago`, `${Math.floor(diff / minute)} 分钟前`);
+  if (diff < hour)
+    return t(`${Math.floor(diff / minute)}m ago`, `${Math.floor(diff / minute)} 分钟前`);
   if (diff < day) return t(`${Math.floor(diff / hour)}h ago`, `${Math.floor(diff / hour)} 小时前`);
   if (diff < 7 * day) return t(`${Math.floor(diff / day)}d ago`, `${Math.floor(diff / day)} 天前`);
   return new Date(iso).toLocaleDateString();
@@ -88,9 +92,22 @@ function relativeTime(iso: string): string {
 
 export function MindMapOverview({
   files,
+  initInfo,
+  openingId,
+  creating,
+  repairing,
+  error,
   onCreate,
   onOpen,
-  onRefresh,
+  onImport,
+  onRename,
+  onToggleLock,
+  onDelete,
+  onExportFile,
+  onExportBackup,
+  onRepair,
+  onDismissError,
+  onRetryError,
   theme,
   onThemeChange,
 }: MindMapOverviewProps) {
@@ -111,24 +128,10 @@ export function MindMapOverview({
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<MindMapFileSummary | null>(null);
-  const rootPreviews = useMemo(() => {
-    const map = new Map<string, RootPreview[]>();
-    for (const file of files) {
-      const record = loadMindMapFile(file.id);
-      map.set(
-        file.id,
-        (record?.nodes ?? [])
-          .filter((node) => node.parentId === null)
-          .slice(0, 8)
-          .map((node) => ({
-            id: node.id,
-            text: node.text.trim(),
-            theme: node.theme ?? 0,
-          })),
-      );
-    }
-    return map;
-  }, [files]);
+  const [importing, setImporting] = useState(false);
+  const [exportingId, setExportingId] = useState<string | null>(null);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!deleteTarget) return;
@@ -139,27 +142,21 @@ export function MindMapOverview({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [deleteTarget]);
 
-  const [importing, setImporting] = useState(false);
-
-  const commitRename = () => {
+  const commitRename = async () => {
     if (!renamingId) return;
-    const result = renameMindMapFile(renamingId, renameDraft);
-    if (result) {
-      onRefresh();
-      setRenamingId(null);
-    } else {
+    if (!renameDraft.trim()) {
       toast.push(t('A file name is required.', '文件名不能为空。'), 'error');
+      return;
     }
+    const ok = await onRename(renamingId, renameDraft);
+    if (ok) setRenamingId(null);
   };
 
-  const toggleFileLock = (file: MindMapFileSummary) => {
-    const saved = setMindMapFileLocked(file.id, !file.locked);
-    if (saved) {
-      onRefresh();
-      if (saved.locked) {
-        setRenamingId(null);
-        setDeleteTarget((current) => (current?.id === saved.id ? null : current));
-      }
+  const toggleFileLock = async (file: MindMapFileSummary) => {
+    const saved = await onToggleLock(file.id, !file.locked);
+    if (saved && saved.locked) {
+      setRenamingId(null);
+      setDeleteTarget((current) => (current?.id === saved.id ? null : current));
     }
   };
 
@@ -167,35 +164,50 @@ export function MindMapOverview({
     if (!file || importing) return;
     setImporting(true);
     try {
-      const parsed = JSON.parse(await file.text()) as unknown;
-      const document = normalizeDocument(parsed);
-      if (!document) throw new Error('Invalid mind map');
-      createMindMapFileFromDocument(document);
-      onRefresh();
-      toast.push(t('File imported.', '文件已导入。'), 'success');
-    } catch {
-      toast.push(t('That file is not a valid mind map.', '该文件不是有效的思维导图。'), 'error');
+      await onImport(file);
     } finally {
       setImporting(false);
     }
   };
 
-  const exportFile = (id: string) => {
-    const record = loadMindMapFile(id);
-    if (!record) return;
-    exportMindMap({
-      app: 'cantstop-mindmap',
-      version: 1,
-      savedAt: new Date().toISOString(),
-      name: record.name,
-      nodes: record.nodes,
-    });
-    toast.push(t('File exported.', '文件已导出。'), 'success');
+  const exportFile = async (id: string) => {
+    if (exportingId) return;
+    setExportingId(id);
+    try {
+      await onExportFile(id);
+    } finally {
+      setExportingId(null);
+    }
+  };
+
+  const exportBackup = async () => {
+    if (backupBusy) return;
+    setBackupBusy(true);
+    try {
+      await onExportBackup();
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      await onDelete(deleteTarget.id);
+      // Close the dialog either way so the error banner (if any) stays visible.
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
     <div className="mindmap-root fixed inset-0 flex flex-col overflow-hidden bg-[var(--mm-page-bg)] font-sans text-[rgb(var(--mm-ink))]">
-      <div className="mm-ambient pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div
+        className="mm-ambient pointer-events-none absolute inset-0 overflow-hidden"
+        aria-hidden="true"
+      >
         <div className="absolute -left-40 -top-40 size-[560px] rounded-full bg-[radial-gradient(circle,rgba(64,143,129,0.11),transparent_68%)] blur-3xl" />
         <div className="absolute -bottom-56 right-[-10%] size-[680px] rounded-full bg-[radial-gradient(circle,rgba(187,139,83,0.09),transparent_68%)] blur-3xl" />
       </div>
@@ -244,9 +256,21 @@ export function MindMapOverview({
             disabled={importing}
             title={t('Import JSON', '导入 JSON')}
             aria-label={t('Import JSON', '导入 JSON')}
-            className="flex size-8 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.65)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:opacity-35"
+            className="flex size-9 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.65)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:opacity-35"
           >
             <UploadIcon size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              void exportBackup();
+            }}
+            disabled={backupBusy || files.length === 0}
+            title={t('Export all maps as backup JSON', '导出全部导图为 JSON 备份')}
+            aria-label={t('Export all maps as backup JSON', '导出全部导图为 JSON 备份')}
+            className="flex size-9 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.65)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-35"
+          >
+            <DownloadIcon size={15} />
           </button>
           <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
           <MindMapThemeToggle theme={theme} onChange={onThemeChange} />
@@ -255,6 +279,30 @@ export function MindMapOverview({
 
       <main className="relative z-10 flex-1 overflow-y-auto overscroll-contain px-4 pb-16 pt-14 sm:px-8 sm:pt-20">
         <div className="mx-auto w-full max-w-[1080px]">
+          {error ? (
+            <MindMapErrorBanner
+              error={error.error}
+              onExportBackup={() => {
+                void exportBackup();
+              }}
+              exportLabel={t('Export all maps', '导出全部导图')}
+              onRetry={error.retry ? onRetryError : undefined}
+              onDismiss={onDismissError}
+              className="mb-3"
+            />
+          ) : null}
+          <MindMapStorageNotice
+            init={initInfo}
+            onExportBackup={() => {
+              void exportBackup();
+            }}
+            onRetryRepair={() => {
+              void onRepair();
+            }}
+            repairing={repairing}
+            className="mb-3"
+          />
+
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-[rgb(var(--mm-ink)/0.40)]">
@@ -267,10 +315,11 @@ export function MindMapOverview({
             <button
               type="button"
               onClick={onCreate}
-              className="flex h-10 items-center gap-2 rounded-xl bg-[rgb(var(--mm-ink-strong))] px-4 text-[11px] font-semibold text-[rgb(var(--mm-glass-bg))] shadow-[0_12px_30px_rgba(24,27,22,0.18)] transition-transform hover:-translate-y-0.5"
+              disabled={creating}
+              className="flex h-10 items-center gap-2 rounded-xl bg-[rgb(var(--mm-ink-strong))] px-4 text-[11px] font-semibold text-[rgb(var(--mm-glass-bg))] shadow-[0_12px_30px_rgba(24,27,22,0.18)] transition-transform hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-60"
             >
               <PlusIcon size={14} />
-              {t('New file', '新建文件')}
+              {creating ? t('Creating…', '创建中…') : t('New file', '新建文件')}
             </button>
           </div>
 
@@ -284,15 +333,17 @@ export function MindMapOverview({
                 <button
                   type="button"
                   onClick={onCreate}
-                  className="flex h-9 items-center gap-1.5 rounded-xl bg-[rgb(var(--mm-ink-strong))] px-3.5 text-[10px] font-semibold text-[rgb(var(--mm-glass-bg))]"
+                  disabled={creating}
+                  className="flex h-9 items-center gap-1.5 rounded-xl bg-[rgb(var(--mm-ink-strong))] px-3.5 text-[10px] font-semibold text-[rgb(var(--mm-glass-bg))] disabled:pointer-events-none disabled:opacity-60"
                 >
                   <PlusIcon size={13} />
-                  {t('New file', '新建文件')}
+                  {creating ? t('Creating…', '创建中…') : t('New file', '新建文件')}
                 </button>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex h-9 items-center gap-1.5 rounded-xl border border-[rgb(var(--mm-glass-border)/0.10)] bg-[rgb(var(--mm-glass-bg)/0.50)] px-3.5 text-[10px] font-medium"
+                  disabled={importing}
+                  className="flex h-9 items-center gap-1.5 rounded-xl border border-[rgb(var(--mm-glass-border)/0.10)] bg-[rgb(var(--mm-glass-bg)/0.50)] px-3.5 text-[10px] font-medium disabled:pointer-events-none disabled:opacity-60"
                 >
                   <UploadIcon size={13} />
                   {t('Import JSON', '导入 JSON')}
@@ -303,9 +354,12 @@ export function MindMapOverview({
             <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {files.map((file) => {
                 const renaming = renamingId === file.id;
+                const opening = openingId === file.id;
+                const roots = file.roots ?? [];
                 return (
                   <article
                     key={file.id}
+                    aria-busy={opening || undefined}
                     className={cn(
                       MM_GLASS,
                       'group relative flex flex-col overflow-hidden rounded-2xl p-4 transition-colors hover:border-[rgb(var(--mm-glass-border)/0.20)]',
@@ -314,10 +368,24 @@ export function MindMapOverview({
                   >
                     <button
                       type="button"
+                      disabled={openingId !== null || renaming}
                       onClick={() => onOpen(file.id)}
                       aria-label={t(`Open ${file.name}`, `打开 ${file.name}`)}
-                      className="absolute inset-0 z-0 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20231e]/40"
+                      className="absolute inset-0 z-0 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--mm-ink)/0.40)] disabled:cursor-default"
                     />
+
+                    {opening ? (
+                      <div
+                        role="status"
+                        className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center gap-2 rounded-2xl bg-[rgb(var(--mm-glass-bg)/0.72)] text-[10.5px] font-medium text-[rgb(var(--mm-ink)/0.75)] backdrop-blur-sm"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="size-4 animate-spin rounded-full border-2 border-[rgb(var(--mm-ink)/0.16)] border-t-[rgb(var(--mm-ink)/0.72)]"
+                        />
+                        {t('Opening…', '正在打开…')}
+                      </div>
+                    ) : null}
 
                     <div className="pointer-events-none relative z-10 flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
@@ -326,11 +394,13 @@ export function MindMapOverview({
                             autoFocus
                             value={renameDraft}
                             onChange={(event) => setRenameDraft(event.target.value)}
-                            onBlur={commitRename}
+                            onBlur={() => {
+                              void commitRename();
+                            }}
                             onClick={(event) => event.stopPropagation()}
                             onKeyDown={(event) => {
                               event.stopPropagation();
-                              if (event.key === 'Enter') commitRename();
+                              if (event.key === 'Enter') void commitRename();
                               if (event.key === 'Escape') setRenamingId(null);
                             }}
                             maxLength={80}
@@ -342,11 +412,12 @@ export function MindMapOverview({
                             {file.name}
                           </h3>
                         )}
-                        <p className="mt-1 flex items-center gap-1.5 font-mono text-[9px] text-[rgb(var(--mm-ink)/0.40)]">
-                          <span>{relativeTime(file.updatedAt)}</span>
+                        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-[9px] text-[rgb(var(--mm-ink)/0.40)]">
+                          <span className="whitespace-nowrap">{relativeTime(file.updatedAt)}</span>
                           <span className="text-[rgb(var(--mm-ink)/0.20)]">/</span>
-                          <span>
-                            {file.rootCount} {t('roots', '根')} / {file.nodeCount} {t('nodes', '节点')}
+                          <span className="whitespace-nowrap">
+                            {file.rootCount} {t('roots', '根')} / {file.nodeCount}{' '}
+                            {t('nodes', '节点')}
                           </span>
                         </p>
                       </div>
@@ -354,12 +425,19 @@ export function MindMapOverview({
                       <div className="pointer-events-auto flex shrink-0 items-center gap-0.5 rounded-lg border border-[rgb(var(--mm-glass-border)/0.06)] bg-[rgb(var(--mm-glass-bg)/0.35)] p-0.5">
                         <button
                           type="button"
-                          onClick={() => toggleFileLock(file)}
-                          title={file.locked ? t('Unlock file', '解锁文件') : t('Lock file', '锁定文件')}
-                          aria-label={file.locked ? t('Unlock file', '解锁文件') : t('Lock file', '锁定文件')}
+                          disabled={openingId !== null || renaming}
+                          onClick={() => {
+                            void toggleFileLock(file);
+                          }}
+                          title={
+                            file.locked ? t('Unlock file', '解锁文件') : t('Lock file', '锁定文件')
+                          }
+                          aria-label={
+                            file.locked ? t('Unlock file', '解锁文件') : t('Lock file', '锁定文件')
+                          }
                           aria-pressed={file.locked}
                           className={cn(
-                            'flex size-7 items-center justify-center rounded-md transition-colors',
+                            'flex size-9 items-center justify-center rounded-md transition-colors disabled:pointer-events-none disabled:opacity-40',
                             file.locked
                               ? 'bg-[rgb(var(--mm-hover)/0.08)] text-[rgb(var(--mm-ink-strong))]'
                               : 'text-[rgb(var(--mm-ink)/0.45)] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]',
@@ -369,33 +447,36 @@ export function MindMapOverview({
                         </button>
                         <button
                           type="button"
-                          disabled={file.locked}
+                          disabled={file.locked || openingId !== null}
                           onClick={() => {
                             setRenamingId(file.id);
                             setRenameDraft(file.name);
                           }}
                           title={t('Rename', '重命名')}
                           aria-label={t('Rename', '重命名')}
-                          className="flex size-7 items-center justify-center rounded-md text-[rgb(var(--mm-ink)/0.45)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-25"
+                          className="flex size-9 items-center justify-center rounded-md text-[rgb(var(--mm-ink)/0.45)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-25"
                         >
                           <FileTextIcon size={13} />
                         </button>
                         <button
                           type="button"
-                          onClick={() => exportFile(file.id)}
+                          disabled={exportingId !== null || openingId !== null || renaming}
+                          onClick={() => {
+                            void exportFile(file.id);
+                          }}
                           title={t('Export JSON', '导出 JSON')}
                           aria-label={t('Export JSON', '导出 JSON')}
-                          className="flex size-7 items-center justify-center rounded-md text-[rgb(var(--mm-ink)/0.45)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
+                          className="flex size-9 items-center justify-center rounded-md text-[rgb(var(--mm-ink)/0.45)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-25"
                         >
                           <DownloadIcon size={13} />
                         </button>
                         <button
                           type="button"
-                          disabled={file.locked}
+                          disabled={file.locked || openingId !== null || renaming}
                           onClick={() => setDeleteTarget(file)}
                           title={t('Delete', '删除')}
                           aria-label={t('Delete', '删除')}
-                          className="flex size-7 items-center justify-center rounded-md text-[rgb(var(--mm-ink)/0.45)] transition-colors hover:bg-red-500/10 hover:text-red-600 disabled:pointer-events-none disabled:opacity-25"
+                          className="flex size-9 items-center justify-center rounded-md text-[rgb(var(--mm-ink)/0.45)] transition-colors hover:bg-danger/10 hover:text-danger disabled:pointer-events-none disabled:opacity-25"
                         >
                           <TrashIcon size={13} />
                         </button>
@@ -403,9 +484,9 @@ export function MindMapOverview({
                     </div>
 
                     <div className="pointer-events-none relative z-10 mt-3 flex flex-col gap-1.5 overflow-hidden">
-                      {(rootPreviews.get(file.id) ?? []).length > 0 ? (
+                      {roots.length > 0 ? (
                         <>
-                          {(rootPreviews.get(file.id) ?? []).slice(0, 3).map((root) => (
+                          {roots.slice(0, 3).map((root) => (
                             <div
                               key={root.id}
                               className="flex min-w-0 items-center gap-2 rounded-lg border border-[rgb(var(--mm-glass-border)/0.055)] bg-[rgb(var(--mm-glass-bg)/0.40)] px-2.5 py-1.5"
@@ -419,14 +500,16 @@ export function MindMapOverview({
                               </span>
                             </div>
                           ))}
-                          {(rootPreviews.get(file.id) ?? []).length > 3 ? (
+                          {roots.length > 3 ? (
                             <span className="pl-1 text-[9px] text-[rgb(var(--mm-ink)/0.32)]">
-                              +{(rootPreviews.get(file.id) ?? []).length - 3} {t('more roots', '个根节点')}
+                              +{roots.length - 3} {t('more roots', '个根节点')}
                             </span>
                           ) : null}
                         </>
                       ) : (
-                        <span className="text-[11px] text-[rgb(var(--mm-ink)/0.35)]">{t('Empty canvas', '空白画布')}</span>
+                        <span className="text-[11px] text-[rgb(var(--mm-ink)/0.35)]">
+                          {t('Empty canvas', '空白画布')}
+                        </span>
                       )}
                     </div>
                   </article>
@@ -454,7 +537,7 @@ export function MindMapOverview({
           >
             <div className="p-5">
               <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-600">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-danger/10 text-danger">
                   <TrashIcon size={16} />
                 </span>
                 <div className="min-w-0">
@@ -486,20 +569,19 @@ export function MindMapOverview({
                 type="button"
                 autoFocus
                 onClick={() => setDeleteTarget(null)}
-                className="h-8 rounded-lg px-3 text-[10.5px] font-medium text-[rgb(var(--mm-ink)/0.55)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.05)] hover:text-[rgb(var(--mm-ink-strong))]"
+                className="h-9 rounded-lg px-3 text-[10.5px] font-medium text-[rgb(var(--mm-ink)/0.55)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.05)] hover:text-[rgb(var(--mm-ink-strong))]"
               >
                 {t('Cancel', '取消')}
               </button>
               <button
                 type="button"
+                disabled={deleting}
                 onClick={() => {
-                  deleteMindMapFile(deleteTarget.id);
-                  setDeleteTarget(null);
-                  onRefresh();
+                  void confirmDelete();
                 }}
-                className="h-8 rounded-lg bg-[#d63434] px-3.5 text-[10.5px] font-semibold text-white shadow-[0_4px_14px_rgba(214,52,52,0.25)] transition-colors hover:bg-[#c22b2b]"
+                className="h-9 rounded-lg bg-danger px-3.5 text-[10.5px] font-semibold text-[rgb(var(--mm-glass-bg))] shadow-[0_4px_14px_rgba(214,52,52,0.25)] transition-opacity hover:opacity-90 disabled:opacity-60"
               >
-                {t('Delete file', '删除文件')}
+                {deleting ? t('Deleting…', '删除中…') : t('Delete file', '删除文件')}
               </button>
             </div>
           </div>

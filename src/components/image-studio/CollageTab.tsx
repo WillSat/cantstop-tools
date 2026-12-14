@@ -1,10 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { FileDropzone } from '../common/FileDropzone';
 import { Button } from '../ui/Button';
 import { useToast } from '../ui/Toast';
 import { CheckIcon, DownloadIcon, ImagePlusIcon, SpinnerIcon, TrashIcon } from '../icons';
 import { getCropClient } from '../../lib/crop/client';
-import { detectSourceFormat, FILE_ACCEPT, needsWorkerDecode, type SourceFormat } from '../../lib/formats';
+import {
+  detectSourceFormat,
+  FILE_ACCEPT,
+  needsWorkerDecode,
+  type SourceFormat,
+} from '../../lib/formats';
 import { t } from '../../lib/i18n';
 import { useWindowPaste } from '../../hooks/useSiteMeta';
 import { uid } from '../../lib/utils';
@@ -96,12 +101,7 @@ function overlaps(
   a: { x: number; y: number; width: number; height: number },
   b: { x: number; y: number; width: number; height: number },
 ): boolean {
-  return (
-    a.x < b.x + b.width &&
-    a.x + a.width > b.x &&
-    a.y < b.y + b.height &&
-    a.y + a.height > b.y
-  );
+  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 }
 
 function touches(
@@ -203,6 +203,7 @@ function EdgeOverlay({ activeEdge, valid }: { activeEdge: Edge | null; valid: bo
 
 export function CollageTab({ active, onDeliver }: CollageTabProps) {
   const toast = useToast();
+  const canvasHintId = useId();
   const hostRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const urlsRef = useRef<string[]>([]);
@@ -222,10 +223,7 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
   const [hoverTarget, setHoverTarget] = useState<HoverTarget | null>(null);
   const [hostWidth, setHostWidth] = useState(0);
 
-  const sourceMap = useMemo(
-    () => new Map(sources.map((source) => [source.id, source])),
-    [sources],
-  );
+  const sourceMap = useMemo(() => new Map(sources.map((source) => [source.id, source])), [sources]);
   const tileSources = useMemo(
     () =>
       tiles.flatMap((tile) => {
@@ -251,19 +249,14 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
 
   const viewScale = useMemo(() => {
     if (bounds.width <= 0 || bounds.height <= 0 || hostWidth <= 0) return 1;
-    return Math.min(
-      1,
-      (hostWidth - 64) / bounds.width,
-      VIEW_MAX_HEIGHT / bounds.height,
-    );
+    return Math.min(1, (hostWidth - 64) / bounds.width, VIEW_MAX_HEIGHT / bounds.height);
   }, [bounds, hostWidth]);
 
   const selectedTile = selectedTileId
-    ? tiles.find((tile) => tile.id === selectedTileId) ?? null
+    ? (tiles.find((tile) => tile.id === selectedTileId) ?? null)
     : null;
-  const selectedSource = selectedTile ? sourceMap.get(selectedTile.sourceId) ?? null : null;
-  const showEdgeHints =
-    tiles.length > 0 && Boolean(draggingTileId || draggingSourceId);
+  const selectedSource = selectedTile ? (sourceMap.get(selectedTile.sourceId) ?? null) : null;
+  const showEdgeHints = tiles.length > 0 && Boolean(draggingTileId || draggingSourceId);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -304,7 +297,7 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
     if (draggingSourceId) return sourceMap.get(draggingSourceId) ?? null;
     if (!draggingTileId) return null;
     const tile = tiles.find((candidate) => candidate.id === draggingTileId);
-    return tile ? sourceMap.get(tile.sourceId) ?? null : null;
+    return tile ? (sourceMap.get(tile.sourceId) ?? null) : null;
   };
 
   const resolveHover = (
@@ -328,8 +321,7 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
     const placement = placementFor(source, target, edge);
     const others = tiles.filter((tile) => tile.id !== excludeTileId);
     const valid =
-      !others.some((tile) => overlaps(placement, tile)) &&
-      isConnected([...others, placement]);
+      !others.some((tile) => overlaps(placement, tile)) && isConnected([...others, placement]);
     return { ...placement, valid };
   };
 
@@ -370,10 +362,7 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
           ),
           'error',
         );
-      } else if (
-        Math.abs(dragOffset.x) > 4 ||
-        Math.abs(dragOffset.y) > 4
-      ) {
+      } else if (Math.abs(dragOffset.x) > 4 || Math.abs(dragOffset.y) > 4) {
         toast.push(
           t(
             'Drop the image on one of the four areas of another image.',
@@ -404,9 +393,7 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
   }, [draggingTileId, dragOffset.x, dragOffset.y, sourceMap, tiles, toast, viewScale]);
 
   const addImages = async (files: File[]) => {
-    const valid = files.filter(
-      (file) => detectSourceFormat(file) !== 'unknown' && file.size > 0,
-    );
+    const valid = files.filter((file) => detectSourceFormat(file) !== 'unknown' && file.size > 0);
     if (valid.length === 0) {
       toast.push(t('Choose supported image files.', '请选择支持的图片文件。'), 'error');
       return;
@@ -439,10 +426,7 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
           },
         ]);
       } catch {
-        toast.push(
-          t(`${file.name} could not be read.`, `${file.name} 读取失败。`),
-          'error',
-        );
+        toast.push(t(`${file.name} could not be read.`, `${file.name} 读取失败。`), 'error');
       }
     }
     setIsLoading(false);
@@ -484,8 +468,7 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
       .map((edge) => placementFor(source, anchor, edge))
       .filter(
         (placement) =>
-          !others.some((tile) => overlaps(placement, tile)) &&
-          isConnected([...others, placement]),
+          !others.some((tile) => overlaps(placement, tile)) && isConnected([...others, placement]),
       );
     if (options.length === 0) {
       toast.push(
@@ -623,13 +606,10 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
 
   return (
     <div>
-
       <div className="grid items-start gap-4 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-6">
         <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <h2 className="text-[12px] font-medium text-ink">
-              {t('Images', '图片')}
-            </h2>
+            <h2 className="text-[12px] font-medium text-ink">{t('Images', '图片')}</h2>
             <span className="font-mono text-[9px] text-faint">
               {String(sources.length).padStart(2, '0')}
             </span>
@@ -660,10 +640,7 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
                     onDragEnd={clearTrayDrag}
                     onClick={() => addTile(source)}
                     className="group min-w-0 overflow-hidden rounded-lg border border-line bg-sunken/30 text-left transition-colors hover:border-accent/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    title={t(
-                      `Add ${source.name} to the canvas`,
-                      `把 ${source.name} 加入画布`,
-                    )}
+                    title={t(`Add ${source.name} to the canvas`, `把 ${source.name} 加入画布`)}
                   >
                     <span className="flex aspect-square items-center justify-center overflow-hidden">
                       <img
@@ -673,7 +650,7 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
                         className="h-full w-full object-cover"
                       />
                     </span>
-                    <span className="block truncate px-1.5 py-1 text-[8.5px] text-faint">
+                    <span className="block truncate px-1.5 py-1 text-[9.5px] text-faint">
                       {source.name}
                     </span>
                   </button>
@@ -681,7 +658,11 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
               </div>
             ) : null}
 
-            <p className="mt-3 flex min-h-[18px] items-center gap-1.5 text-[9.5px] leading-snug text-faint">
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-3 flex min-h-[18px] items-center gap-1.5 text-[9.5px] leading-snug text-faint"
+            >
               {selectedSource ? (
                 <>
                   <CheckIcon size={10} className="shrink-0 text-accent" />
@@ -699,7 +680,7 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
             </p>
 
             {isLoading ? (
-              <p className="mt-3 flex items-center gap-2 text-[10px] text-muted">
+              <p role="status" className="mt-3 flex items-center gap-2 text-[10px] text-muted">
                 <SpinnerIcon size={12} className="text-accent" />
                 {t('Reading images', '正在读取图片')}
               </p>
@@ -724,6 +705,7 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
               icon={<DownloadIcon size={13} />}
               loading={isExporting}
               disabled={tiles.length === 0 || isExporting}
+              aria-describedby={tiles.length === 0 ? canvasHintId : undefined}
               onClick={() => void exportCollage()}
             >
               {t('Continue to export', '继续导出')}
@@ -761,8 +743,7 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
                   clearTrayDrag();
                   return;
                 }
-                const sourceId =
-                  draggingSourceId || event.dataTransfer.getData(DRAG_TYPE);
+                const sourceId = draggingSourceId || event.dataTransfer.getData(DRAG_TYPE);
                 const source = sourceId ? sourceMap.get(sourceId) : null;
                 if (!source) {
                   clearTrayDrag();
@@ -815,6 +796,19 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
                     return (
                       <div
                         key={tile.id}
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={isSelected}
+                        aria-label={t(
+                          `Select ${source.name} on canvas`,
+                          `选中画布上的 ${source.name}`,
+                        )}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            setSelectedTileId(tile.id);
+                          }
+                        }}
                         onPointerDown={(event) => {
                           if (event.button !== 0) return;
                           event.preventDefault();
@@ -904,7 +898,7 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
                   <span className="flex size-10 items-center justify-center rounded-full border border-line bg-surface text-faint">
                     <ImagePlusIcon size={18} />
                   </span>
-                  <p className="text-[11px] text-muted">
+                  <p id={canvasHintId} className="text-[11px] text-muted">
                     {sources.length === 0
                       ? t(
                           'Add images to the left to start a collage.',
@@ -934,7 +928,11 @@ export function CollageTab({ active, onDeliver }: CollageTabProps) {
           </div>
 
           {exportProgress ? (
-            <div className="flex min-h-[42px] items-center border-t border-line px-4 py-2.5 text-[10px] text-faint sm:px-5">
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex min-h-[42px] items-center border-t border-line px-4 py-2.5 text-[10px] text-faint sm:px-5"
+            >
               <span className="flex items-center gap-2 text-muted">
                 <SpinnerIcon size={12} className="text-accent" />
                 {exportProgress}

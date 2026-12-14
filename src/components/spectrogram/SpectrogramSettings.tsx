@@ -1,10 +1,6 @@
 import { cn } from '../../lib/utils';
 import { t } from '../../lib/i18n';
-import {
-  FFT_SIZES,
-  type PeakCount,
-  type SpectrogramSettings,
-} from '../../lib/audio/spectrum';
+import { FFT_SIZES, type PeakCount, type SpectrogramSettings } from '../../lib/audio/spectrum';
 import { CloseIcon, RotateCcwIcon } from '../icons';
 
 interface SpectrogramSettingsProps {
@@ -15,9 +11,9 @@ interface SpectrogramSettingsProps {
   onResetMaxHold: () => void;
 }
 
-const fieldLabel = 'flex flex-col gap-1.5 text-[10px] text-white/42';
+const fieldLabel = 'flex flex-col gap-1.5 text-[10.5px] text-white/70';
 const inputClass =
-  'h-8.5 w-full rounded-md border border-white/10 bg-white/[0.035] px-2.5 font-mono text-[11px] text-white/80 outline-none transition-colors focus:border-white/25';
+  'h-9 w-full rounded-md border border-white/10 bg-white/[0.035] px-2.5 font-mono text-[11px] text-white/90 outline-none transition-colors focus:border-white/35';
 
 function NumberField({
   label,
@@ -53,7 +49,7 @@ function NumberField({
           className={cn(inputClass, suffix && 'pr-9')}
         />
         {suffix ? (
-          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-[9px] text-white/30">
+          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] text-white/65">
             {suffix}
           </span>
         ) : null}
@@ -70,13 +66,16 @@ export function SpectrogramSettings({
   onResetMaxHold,
 }: SpectrogramSettingsProps) {
   return (
-    <div className="mt-3 rounded-[18px] border border-white/10 bg-[#111316] p-4" style={{ colorScheme: 'dark' }}>
+    <div
+      className="mt-3 rounded-[18px] border border-white/10 bg-[#111316] p-4"
+      style={{ colorScheme: 'dark' }}
+    >
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-[12px] font-medium text-white/85">{t('Settings', '设置')}</h2>
         <button
           type="button"
           onClick={onClose}
-          className="flex size-7 items-center justify-center rounded-full text-white/45 transition-colors hover:bg-white/8 hover:text-white"
+          className="flex size-9 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/8 hover:text-white"
           aria-label={t('Close settings', '关闭设置')}
         >
           <CloseIcon size={14} />
@@ -88,7 +87,9 @@ export function SpectrogramSettings({
           <span>{t('FFT size', 'FFT 大小')}</span>
           <select
             value={settings.fftSize}
-            onChange={(event) => onChange({ fftSize: Number(event.target.value) as SpectrogramSettings['fftSize'] })}
+            onChange={(event) =>
+              onChange({ fftSize: Number(event.target.value) as SpectrogramSettings['fftSize'] })
+            }
             className={inputClass}
           >
             {FFT_SIZES.map((size) => (
@@ -159,7 +160,7 @@ export function SpectrogramSettings({
               onChange={(freqMax) => onChange({ freqMax })}
             />
           </div>
-          <p className="mt-1 font-mono text-[8.5px] text-white/25">
+          <p className="mt-1 font-mono text-[10px] text-white/65">
             {t(
               `Nyquist limit: ${maxFrequency.toLocaleString()} Hz`,
               `Nyquist 上限 ${maxFrequency.toLocaleString()} Hz`,
@@ -202,7 +203,7 @@ export function SpectrogramSettings({
 
         <div className="flex items-end justify-between gap-3 sm:col-span-2 lg:col-span-1">
           <div>
-            <span className="text-[10px] text-white/42">{t('Peak hold', '峰值保持')}</span>
+            <span className="text-[10.5px] text-white/70">{t('Peak hold', '峰值保持')}</span>
             <div className="mt-1.5 flex items-center gap-2">
               <button
                 type="button"
@@ -210,21 +211,25 @@ export function SpectrogramSettings({
                 aria-checked={settings.maxHold}
                 aria-label={t('Peak hold', '峰值保持')}
                 onClick={() => onChange({ maxHold: !settings.maxHold })}
-                className={cn(
-                  'relative h-5 w-9 rounded-full ring-1 ring-inset transition-colors',
-                  settings.maxHold
-                    ? 'bg-[#b34a52]/55 ring-[#b34a52]/45'
-                    : 'bg-white/10 ring-white/10',
-                )}
+                className="inline-flex h-9 w-11 items-center justify-center rounded-full"
               >
                 <span
-                  className="absolute left-[3px] top-1/2 size-3.5 rounded-full bg-white shadow-sm transition-transform"
-                  style={{
-                    transform: `translate(${settings.maxHold ? 16 : 0}px, -50%)`,
-                  }}
-                />
+                  className={cn(
+                    'relative h-5 w-9 rounded-full ring-1 ring-inset transition-colors',
+                    settings.maxHold
+                      ? 'bg-[#b34a52]/70 ring-[#b34a52]/55'
+                      : 'bg-white/12 ring-white/15',
+                  )}
+                >
+                  <span
+                    className="absolute left-[3px] top-1/2 size-3.5 -translate-y-1/2 rounded-full bg-white shadow-sm transition-transform"
+                    style={{
+                      transform: `translate(${settings.maxHold ? 16 : 0}px, -50%)`,
+                    }}
+                  />
+                </span>
               </button>
-              <span className="font-mono text-[9px] text-white/30">
+              <span className="font-mono text-[10px] text-white/65">
                 {settings.maxHold ? 'ON' : 'OFF'}
               </span>
             </div>
@@ -232,7 +237,7 @@ export function SpectrogramSettings({
           <button
             type="button"
             onClick={onResetMaxHold}
-            className="flex h-8 items-center gap-1.5 rounded-full border border-white/10 px-3 text-[10.5px] text-white/50 transition-colors hover:border-white/20 hover:text-white"
+            className="flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-3 text-[10.5px] text-white/75 transition-colors hover:border-white/25 hover:text-white"
           >
             <RotateCcwIcon size={12} />
             {t('Reset peaks', '重置峰值')}

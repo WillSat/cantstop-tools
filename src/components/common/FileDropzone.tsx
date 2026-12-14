@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { DragEvent } from 'react';
+import type { DragEvent, ReactNode } from 'react';
 import { cn } from '../../lib/utils';
 import { FILE_ACCEPT } from '../../lib/formats';
 import { ImagePlusIcon, LockIcon, PasteIcon, PlusIcon } from '../icons';
@@ -17,6 +17,8 @@ interface FileDropzoneProps {
   title?: string;
   draggingTitle?: string;
   chooseLabel?: string;
+  /** Custom leading glyph; defaults to the image/add icons. */
+  icon?: ReactNode;
 }
 
 function collectFiles(list: FileList | null): File[] {
@@ -36,6 +38,7 @@ export function FileDropzone({
   title,
   draggingTitle,
   chooseLabel,
+  icon,
 }: FileDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -87,13 +90,17 @@ export function FileDropzone({
     />
   );
 
+  const compactAriaLabel = chooseLabel ?? t('Add images', '添加图片');
+  const compactTitle = title ?? t('Add images', '添加图片');
+  const compactDraggingTitle = draggingTitle ?? t('Drop to add images', '松开以添加图片');
+
   if (compact) {
     return (
       <div
         role="button"
         tabIndex={disabled ? -1 : 0}
         aria-disabled={disabled || undefined}
-        aria-label={t('Add images', '添加图片')}
+        aria-label={compactAriaLabel}
         onClick={openPicker}
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === ' ') {
@@ -113,12 +120,12 @@ export function FileDropzone({
         )}
       >
         {input}
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted transition-colors group-hover:text-ink">
-          <PlusIcon size={15} />
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted transition-colors group-hover:text-ink">
+          {icon ?? <PlusIcon size={15} />}
         </span>
         <div>
           <div className="text-[12.5px] font-medium text-ink">
-            {dragging ? t('Drop to add images', '松开以添加图片') : t('Add images', '添加图片')}
+            {dragging ? compactDraggingTitle : compactTitle}
           </div>
           <div className="mt-0.5 text-[10.5px] text-faint">
             {hint ?? t('Drag, click or paste', '拖拽、点击或粘贴')}
@@ -161,7 +168,7 @@ export function FileDropzone({
         aria-hidden="true"
       >
         <span className="flex size-14 items-center justify-center rounded-2xl border border-accent/30 bg-accent-soft text-accent">
-          <ImagePlusIcon size={26} />
+          {icon ?? <ImagePlusIcon size={26} />}
         </span>
         <span className="text-[14px] font-medium text-ink">
           {draggingTitle ?? t('Drop to add images', '松开以添加图片')}
@@ -170,14 +177,13 @@ export function FileDropzone({
 
       <div className="mx-auto flex max-w-md flex-col items-center">
         <span className="flex size-14 items-center justify-center rounded-2xl border border-line bg-raised text-ink shadow-sm transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-0.5">
-          <ImagePlusIcon size={26} />
+          {icon ?? <ImagePlusIcon size={26} />}
         </span>
         <h2 className="mt-6 text-[19px] font-medium tracking-[-0.025em] text-ink sm:text-[21px]">
           {title ?? t('Drop images here, or click to choose', '拖入图片，或点击选择')}
         </h2>
-        <p className="mt-3 font-mono text-[9.5px] tracking-[0.1em] text-faint">
-          {formats}
-        </p>
+        {hint ? <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted">{hint}</p> : null}
+        <p className="mt-3 font-mono text-[9.5px] tracking-[0.1em] text-faint">{formats}</p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[10.5px] text-faint">
           {showPaste ? (

@@ -1,14 +1,8 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
-import { PdfDropzone } from './PdfDropzone';
-import {
-  CloseIcon,
-  DownloadIcon,
-  FileTextIcon,
-  LockIcon,
-  SpinnerIcon,
-} from '../icons';
+import { FileDropzone } from '../common/FileDropzone';
+import { CloseIcon, DownloadIcon, FileTextIcon, LockIcon, SpinnerIcon } from '../icons';
 import { encryptPdf, decryptPdf, fileToBytes, inspectPdf, type PdfInfo } from '../../lib/pdf';
 import { t } from '../../lib/i18n';
 import { baseName, formatBytes, triggerDownload } from '../../lib/utils';
@@ -26,6 +20,8 @@ export function PdfProtectPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ProtectResult | null>(null);
+  const passwordHintId = useId();
+  const mismatchId = useId();
 
   const loadPdf = async (file: File) => {
     setBusy(true);
@@ -82,6 +78,23 @@ export function PdfProtectPanel() {
     setBusy(false);
   };
 
+  const passwordMissing = !password;
+  const mismatch = !info?.encrypted && confirmPassword.length > 0 && confirmPassword !== password;
+  const confirmMissing = !info?.encrypted && confirmPassword.length === 0;
+  const hintText = passwordMissing
+    ? info?.encrypted
+      ? t('Enter the current password to remove protection.', '请输入当前密码以移除保护。')
+      : t('Enter a password to enable encryption.', '请输入密码以启用加密。')
+    : confirmMissing
+      ? t('Repeat the password to enable encryption.', '请再次输入密码以启用加密。')
+      : null;
+  const describedBy =
+    passwordMissing || (!info?.encrypted && confirmMissing)
+      ? passwordHintId
+      : mismatch
+        ? mismatchId
+        : undefined;
+
   return (
     <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
       <div className="border-b border-line px-4 py-3.5 sm:px-5">
@@ -92,9 +105,26 @@ export function PdfProtectPanel() {
 
       {!info ? (
         <div className="p-4 sm:p-5">
-          <PdfDropzone onFile={(file) => void loadPdf(file)} disabled={busy} />
+          <FileDropzone
+            onFiles={(files) => {
+              const file = files[0];
+              if (file) void loadPdf(file);
+            }}
+            disabled={busy}
+            multiple={false}
+            accept="application/pdf,.pdf"
+            showPaste={false}
+            formats="PDF"
+            icon={<FileTextIcon size={26} />}
+            title={t('Drop a PDF here, or click to choose', '拖入 PDF，或点击选择')}
+            draggingTitle={t('Drop the PDF here', '松开以读取 PDF')}
+            chooseLabel={t('Choose a PDF', '选择 PDF')}
+          />
           {error ? (
-            <p role="alert" className="mt-3 rounded-xl border border-danger/20 bg-danger/5 px-3 py-2 text-[11px] leading-relaxed text-danger">
+            <p
+              role="alert"
+              className="mt-3 rounded-xl border border-danger/20 bg-danger/5 px-3 py-2 text-[11px] leading-relaxed text-danger"
+            >
               {error}
             </p>
           ) : null}
@@ -125,10 +155,7 @@ export function PdfProtectPanel() {
             </div>
 
             <div className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-sunken/25 px-3 py-2.5">
-              <LockIcon
-                size={16}
-                className={info.encrypted ? 'text-accent' : 'text-faint'}
-              />
+              <LockIcon size={16} className={info.encrypted ? 'text-accent' : 'text-faint'} />
               <div>
                 <p className="text-[11px] font-medium text-ink">
                   {info.encrypted
@@ -169,11 +196,9 @@ export function PdfProtectPanel() {
               }}
               autoComplete={info.encrypted ? 'current-password' : 'new-password'}
               placeholder={
-                info.encrypted
-                  ? t('Current password', '当前密码')
-                  : t('New password', '新密码')
+                info.encrypted ? t('Current password', '当前密码') : t('New password', '新密码')
               }
-              className="mt-1.5 h-10.5 w-full rounded-xl border border-line bg-surface px-3.5 text-[12px] text-ink outline-none transition-colors placeholder:text-faint focus:border-accent/60"
+              className="mt-1.5 h-10.5 w-full rounded-xl border border-line bg-surface px-3.5 text-[12px] text-ink transition-colors placeholder:text-faint focus:border-accent/60"
             />
 
             {!info.encrypted ? (
@@ -195,10 +220,11 @@ export function PdfProtectPanel() {
                   }}
                   autoComplete="new-password"
                   placeholder={t('Repeat the password', '再次输入密码')}
-                  className="mt-1.5 h-10.5 w-full rounded-xl border border-line bg-surface px-3.5 text-[12px] text-ink outline-none transition-colors placeholder:text-faint focus:border-accent/60"
+                  aria-describedby={mismatch ? mismatchId : undefined}
+                  className="mt-1.5 h-10.5 w-full rounded-xl border border-line bg-surface px-3.5 text-[12px] text-ink transition-colors placeholder:text-faint focus:border-accent/60"
                 />
-                {confirmPassword && confirmPassword !== password ? (
-                  <p className="mt-1.5 text-[10px] leading-relaxed text-danger">
+                {mismatch ? (
+                  <p id={mismatchId} className="mt-1.5 text-[10px] leading-relaxed text-danger">
                     {t('Passwords do not match.', '两次输入的密码不一致。')}
                   </p>
                 ) : null}
@@ -210,32 +236,42 @@ export function PdfProtectPanel() {
               size="md"
               icon={<LockIcon size={14} />}
               loading={busy}
-              disabled={
-                busy ||
-                !password ||
-                (!info.encrypted && confirmPassword !== password)
-              }
+              disabled={busy || !password || (!info.encrypted && confirmPassword !== password)}
+              aria-describedby={describedBy}
               onClick={() => void runAction()}
             >
-              {info.encrypted
-                ? t('Remove password', '移除密码')
-                : t('Encrypt PDF', '加密 PDF')}
+              {info.encrypted ? t('Remove password', '移除密码') : t('Encrypt PDF', '加密 PDF')}
             </Button>
 
+            {hintText ? (
+              <p id={passwordHintId} className="mt-2 text-[10px] leading-relaxed text-faint">
+                {hintText}
+              </p>
+            ) : null}
+
             {error ? (
-              <p role="alert" className="mt-2 rounded-xl border border-danger/20 bg-danger/5 px-3 py-2 text-[10.5px] leading-relaxed text-danger">
+              <p
+                role="alert"
+                className="mt-2 rounded-xl border border-danger/20 bg-danger/5 px-3 py-2 text-[10.5px] leading-relaxed text-danger"
+              >
                 {error}
               </p>
             ) : null}
 
             {result ? (
-              <div className="mt-3 rounded-xl border border-accent/25 bg-accent-soft/30 px-3 py-3">
+              <div
+                role="status"
+                className="mt-3 rounded-xl border border-accent/25 bg-accent-soft/30 px-3 py-3"
+              >
                 <p className="text-[11px] font-medium text-ink">
                   {result.action === 'encrypt'
                     ? t('Password added.', '密码已添加。')
                     : t('Password removed.', '密码已移除。')}
                 </p>
-                <p className="mt-0.5 truncate font-mono text-[9px] text-faint" title={result.fileName}>
+                <p
+                  className="mt-0.5 truncate font-mono text-[9px] text-faint"
+                  title={result.fileName}
+                >
                   {result.fileName}
                 </p>
                 <Button
@@ -255,7 +291,7 @@ export function PdfProtectPanel() {
             ) : null}
 
             {busy ? (
-              <p className="mt-2 flex items-center gap-2 text-[10px] text-muted">
+              <p role="status" className="mt-2 flex items-center gap-2 text-[10px] text-muted">
                 <SpinnerIcon size={12} className="text-accent" />
                 {t('Processing locally…', '正在本地处理…')}
               </p>
