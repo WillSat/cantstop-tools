@@ -1,3 +1,4 @@
+import { parse, parseNumberAndBigInt, stringify } from 'lossless-json';
 import Papa from 'papaparse';
 import type { ParseError } from 'papaparse';
 
@@ -283,16 +284,14 @@ function cellText(value: unknown): string {
   switch (typeof value) {
     case 'string':
       return value;
+    case 'bigint':
+      return String(value);
     case 'number':
       return Number.isFinite(value) ? String(value) : '';
     case 'boolean':
       return value ? 'true' : 'false';
     default:
-      try {
-        return JSON.stringify(value) ?? '';
-      } catch {
-        return '';
-      }
+      return stringify(value) ?? '';
   }
 }
 
@@ -313,7 +312,7 @@ function jsonToCsv(input: string): ConversionOutcome {
 
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
+    parsed = parse(text, null, parseNumberAndBigInt);
   } catch (error) {
     return fail(invalidJsonMessage(error));
   }
@@ -326,6 +325,10 @@ function jsonToCsv(input: string): ConversionOutcome {
       ),
     );
   }
+  return rowsToCsv(parsed);
+}
+
+export function rowsToCsv(parsed: unknown[]): ConversionOutcome {
   if (parsed.length === 0) {
     return fail(
       message('The JSON array is empty; add at least one item.', 'JSON 数组为空，请至少保留一项。'),
@@ -361,6 +364,14 @@ function jsonToCsv(input: string): ConversionOutcome {
     }
   }
 
+  // Bound the padded grid before allocating every cell of a sparse input.
+  const tooManyCells = () =>
+    fail(
+      message(
+        'The expanded table is too large. Reduce the rows or columns.',
+        '展开后的表格过大，请减少行数或列数。',
+      ),
+    );
   let csv: string;
   let columns: number;
   let headerRow: boolean;
@@ -383,13 +394,15 @@ function jsonToCsv(input: string): ConversionOutcome {
       );
     }
     if (headers.length > MAX_COLUMNS) return fail(tooManyColumns());
+    if (headers.length * parsed.length > MAX_OUTPUT_CHARS) return tooManyCells();
 
     // Rows are objects keyed by the union of headers, so Papa writes the header
     // row itself and fills missing keys with empty cells.
     const rows = parsed.map((item) => {
       const record = item as Record<string, unknown>;
       const row: Record<string, string> = Object.create(null);
-      for (const header of headers) row[header] = cellText(record[header]);
+      for (const header of headers)
+        row[header] = Object.hasOwn(record, header) ? cellText(record[header]) : '';
       return row;
     });
     csv = Papa.unparse(rows, {
@@ -409,6 +422,7 @@ function jsonToCsv(input: string): ConversionOutcome {
       return fail(message('Rows have no columns to export.', '数据行中没有可导出的列。'));
     }
     if (width > MAX_COLUMNS) return fail(tooManyColumns());
+    if (width * parsed.length > MAX_OUTPUT_CHARS) return tooManyCells();
 
     const padded = rows.map((row) => {
       const cells = row.map(cellText);

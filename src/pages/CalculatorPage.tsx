@@ -7,7 +7,7 @@ import { MathFieldEditor, type MathFieldHandle } from '../components/calculator/
 import { SymbolPalette } from '../components/calculator/SymbolPalette';
 import { ResultPanel } from '../components/calculator/ResultPanel';
 import { CalculatorGuide } from '../components/calculator/CalculatorGuide';
-import { CopyIcon } from '../components/icons';
+import { ChevronDownIcon, CopyIcon } from '../components/icons';
 import {
   MAX_INPUT_LENGTH,
   calculate,
@@ -27,6 +27,7 @@ const RUN_DELAY_MS = 40;
 
 export function CalculatorPage() {
   const toast = useToast();
+  const [sourceOpen, setSourceOpen] = useState(false);
   const [latex, setLatex] = useState('');
   const [result, setResult] = useState<CalculatorResult | null>(null);
   const [isRunning, setIsRunning] = useState(false);
@@ -61,13 +62,13 @@ export function CalculatorPage() {
   // Grow the LaTeX source with its content, up to a fixed height, then scroll.
   useEffect(() => {
     const field = sourceRef.current;
-    if (!field) return;
+    if (!field || !field.clientWidth) return;
     field.style.height = 'auto';
     const maxHeight = 160;
     const nextHeight = Math.min(field.scrollHeight, maxHeight);
     field.style.height = `${nextHeight}px`;
     field.style.overflowY = field.scrollHeight > maxHeight ? 'auto' : 'hidden';
-  }, [latex]);
+  }, [latex, sourceOpen]);
 
   /**
    * Warm the symbolic engine on the first user intent (pointer, keyboard,
@@ -218,11 +219,11 @@ export function CalculatorPage() {
       : null;
 
   return (
-    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
+    <div className="container-page pb-16 pt-4 sm:pt-9 lg:pb-20 lg:pt-12">
       <ToolPageHeader title={t('Advanced Calculator', '高级计算')} />
 
       <section
-        className="mt-8 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel"
+        className="mt-4 sm:mt-8 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel"
         onPointerDownCapture={warmEngine}
         onKeyDownCapture={warmEngine}
         onFocusCapture={warmEngine}
@@ -266,8 +267,18 @@ export function CalculatorPage() {
               </div>
 
               <div className="mt-3 rounded-xl border border-line bg-sunken/35 focus-within:border-line-strong">
-                <div className="flex items-center justify-between gap-2 px-3 pt-2">
-                  <label htmlFor="latex-source" className="mono-label">
+                <div className="flex items-center justify-between gap-2 px-3 py-1 sm:pt-2 sm:pb-0">
+                  <button
+                    type="button"
+                    className="flex min-h-9 flex-1 items-center gap-2 text-xs text-muted sm:hidden"
+                    aria-expanded={sourceOpen}
+                    aria-controls="latex-source"
+                    onClick={() => setSourceOpen(!sourceOpen)}
+                  >
+                    {t('LaTeX source', 'LaTeX 源码')}
+                    <ChevronDownIcon size={14} className={sourceOpen ? 'rotate-180' : ''} />
+                  </button>
+                  <label htmlFor="latex-source" className="mono-label hidden sm:block">
                     {t('LaTeX source', 'LaTeX 源码')}
                   </label>
                   <button
@@ -283,6 +294,7 @@ export function CalculatorPage() {
                 <textarea
                   ref={sourceRef}
                   id="latex-source"
+                  aria-label={t('LaTeX source', 'LaTeX 源码')}
                   value={latex}
                   onChange={(event) => applyLatexSource(event.target.value)}
                   rows={2}
@@ -290,7 +302,7 @@ export function CalculatorPage() {
                   autoCapitalize="off"
                   autoCorrect="off"
                   placeholder={String.raw`\frac{1}{2} + \sqrt{2}`}
-                  className="block w-full resize-none overflow-y-auto bg-transparent px-3 pb-2.5 pt-1 font-mono text-[11.5px] leading-relaxed text-muted caret-accent placeholder:text-faint focus:outline-none"
+                  className={`${sourceOpen ? 'block' : 'hidden sm:block'} w-full resize-none overflow-y-auto bg-transparent px-3 pb-2.5 pt-1 font-mono text-base sm:text-description leading-relaxed text-muted caret-accent placeholder:text-faint focus:outline-none`}
                 />
               </div>
             </div>

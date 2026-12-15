@@ -112,6 +112,8 @@
 
 @theme {
   --blur-xl: 6px;
+  --text-description: 0.8125rem;
+  --text-tool-title: clamp(1.75rem, 4.6vw, 2.9rem);
 }
 
 @theme inline {
@@ -274,6 +276,29 @@ select:focus-visible {
   @media (min-width: 1024px) {
     .container-page {
       padding-inline: 2.5rem;
+    }
+  }
+
+  .hero-art {
+    mask-image: linear-gradient(to right, transparent 48%, rgb(0 0 0 / 0.12) 68%, black);
+    opacity: 0.75;
+  }
+
+  @media (min-width: 1024px) {
+    .hero-art {
+      mask-image: linear-gradient(to right, transparent 42%, black 73%);
+      opacity: 1;
+    }
+  }
+
+  /* The second English line spans most of a phone and about 670px at full size. */
+  .hero-art:lang(en) {
+    mask-image: linear-gradient(to right, transparent min(84%, 24rem), black);
+  }
+
+  @media (min-width: 640px) {
+    .hero-art:lang(en) {
+      mask-image: linear-gradient(to right, transparent min(67%, calc(50% + 8rem)), black 90%);
     }
   }
 

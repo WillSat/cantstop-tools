@@ -9,8 +9,8 @@
           "to": "/mindmap",
           "title": ["Mind Map", "思维导图"],
           "description": [
-            "A page-per-root mind map: small trees expand in full, large trees open focused branch pages, with tiered shared-node columns, autosave and JSON import/export.",
-            "每个根节点独立成页的思维导图：小树整页展开，大树进入聚焦分支页面，同树共子节点按级分列，自动保存并支持 JSON 导入导出。"
+            "Map ideas with local autosave and JSON import or export.",
+            "自动保存到本机，支持 JSON 导入导出。"
           ],
           "metaDescription": [
             "A page-per-root mind map. Small trees open in full, large trees expand single-child chains and open one focused branch page, with tiered same-tree shared-node columns. Everything stays local.",
@@ -28,8 +28,8 @@
           "to": "/image",
           "title": ["Image Studio", "图片工作台"],
           "description": [
-            "Crop by ratio, pixels or perspective, build seamless collages, slice square 2 × 2 / 3 × 3 grids, and batch convert to PNG, JPG, WebP, AVIF or JXL.",
-            "按比例、像素或透视裁剪，无缝拖拽拼图，切出 2 × 2 / 3 × 3 方形宫格，再批量转换为 PNG、JPG、WebP、AVIF 或 JXL。"
+            "Crop, combine, slice and batch convert images.",
+            "裁剪、拼图、宫格切图，批量转换图片格式。"
           ],
           "metaDescription": [
             "Crop by ratio, pixels or perspective, build drag-and-drop collages, split images into 2 × 2 or 3 × 3 grids, then convert and export as PNG, JPG, WebP, AVIF or JXL. Everything runs locally in your browser.",
@@ -39,7 +39,8 @@
             ["Crop", "裁剪"],
             ["Collage", "拼图"],
             ["Slice", "切图"],
-            ["Convert", "格式转换"]
+            ["Convert", "格式转换"],
+            ["Image compression", "图片压缩"]
           ],
           "featured": true
         },
@@ -48,8 +49,8 @@
           "to": "/super-resolution",
           "title": ["AI Super Resolution", "AI 图片超分辨率"],
           "description": [
-            "Upscale photos 2× and anime 4× locally with Real-ESRGAN. The runtime and models are self-hosted, downloaded in chunks, SHA-256 verified and cached in the browser; images are never uploaded.",
-            "用 Real-ESRGAN 在本地把照片放大 2×、动漫放大 4×。运行时与模型由本站自托管，分块下载、经 SHA-256 校验并缓存在浏览器中，图片不会上传。"
+            "Enlarge photos 2× or anime 4× on your device.",
+            "照片放大 2×，动漫放大 4×，在本机处理。"
           ],
           "metaDescription": [
             "Upscale photos 2× and anime 4× locally with Real-ESRGAN and ONNX Runtime Web on WebGPU. The self-hosted runtime and models load from this site in chunks, are SHA-256 verified and cached in your browser. No uploads.",
@@ -67,8 +68,8 @@
           "to": "/pdf",
           "title": ["PDF Toolkit", "PDF 工具"],
           "description": [
-            "View PDF metadata, add or remove pages, rotate, mirror and black-and-white pages, convert between PDF and images, and add or remove AES-256 passwords.",
-            "查看 PDF 元数据，增删页面，批量旋转、镜像、黑白化，PDF 与图片互转，并支持 AES-256 加解密。"
+            "Edit pages, convert images and manage PDF passwords.",
+            "增删、旋转和转换 PDF 页面，设置或移除密码。"
           ],
           "metaDescription": [
             "View PDF metadata, add or remove pages, rotate, mirror and batch black-and-white pages, merge images into a PDF, split pages into PNG images, and add or remove AES-256 passwords. All processing stays in your browser.",
@@ -160,7 +161,8 @@
           "tags": [
             ["Seconds / ms", "秒 / 毫秒"],
             ["ISO 8601", "ISO 8601"],
-            ["Local time", "本地时间"]
+            ["Local time", "本地时间"],
+            ["Time conversion", "时间转换"]
           ]
         },
         {
@@ -288,8 +290,8 @@
           "to": "/base-converter",
           "title": ["Base Converter", "进制转换"],
           "description": [
-            "Convert exactly between binary, octal, decimal, hex and base 24.",
-            "在二进制、八进制、十进制、十六进制与二十四进制之间精确转换。"
+            "Convert integers exactly between bases 2, 8, 10, 16 and 24.",
+            "精确转换二、八、十、十六及二十四进制整数。"
           ],
           "metaDescription": [
             "Convert integers exactly between binary, octal, decimal, hexadecimal and base 24 with native BigInt. Negative values and numbers up to 10,000 digits stay precise.",
@@ -325,8 +327,8 @@
           "to": "/calculator",
           "title": ["Advanced Calculator", "高级计算"],
           "description": [
-            "Edit typeset formulas, evaluate exactly or at high precision, solve equations, and work with variables, constants and functions in one calculator.",
-            "直接编辑排版公式，进行精确或高精度求值，求解方程，并在同一计算器中处理变量、常量与函数。"
+            "Edit formulas, evaluate expressions and solve equations.",
+            "编辑公式，精确计算或求解方程。"
           ],
           "metaDescription": [
             "An advanced calculator with WYSIWYG formula editing, exact arithmetic, high-precision decimals and automatic equation solving. Everything runs locally in your browser.",
@@ -362,8 +364,8 @@
           "to": "/latex",
           "title": ["LaTeX Formula Renderer", "LaTeX 公式渲染"],
           "description": [
-            "Compose formulas visually or in LaTeX, preview them live, and export transparent SVG vector images.",
-            "通过可视化或 LaTeX 代码编写公式，实时预览并导出透明 SVG 矢量图。"
+            "Preview equations and export SVG, PNG or Word files.",
+            "实时预览公式，导出 SVG、PNG 或 Word 文件。"
           ],
           "metaDescription": [
             "Compose LaTeX formulas with a visual editor and seven symbol categories, preview them, and export transparent SVG vector images. Everything runs in your browser.",
@@ -380,8 +382,8 @@
           "to": "/color",
           "title": ["Color Tool", "颜色工具"],
           "description": [
-            "Explore a color visually, convert between eight formats, and generate same-hue, complementary, split-complementary, triadic and square palettes.",
-            "可视化查看颜色，在八种颜色格式之间转换，并生成同色相、互补、分裂互补、三角对立与正方形配色。"
+            "Pick colors, convert eight formats and build palettes.",
+            "可视化取色，转换八种颜色格式并生成配色。"
           ],
           "metaDescription": [
             "Explore a color visually, convert between HEX, RGB, HSL, HSV, CMYK, CIELAB, CIELCH and OKLCH, and build same-hue, complementary, split-complementary, triadic and square palettes. All processing happens locally.",

@@ -78,6 +78,15 @@ export const ACKNOWLEDGEMENTS: readonly CreditGroup[] = [
         ],
       },
       {
+        name: 'lossless-json',
+        url: 'https://github.com/josdejong/lossless-json',
+        license: 'MIT',
+        description: [
+          'Preserving large integers during data conversion.',
+          '在数据转换中保留大整数精度。',
+        ],
+      },
+      {
         name: 'Papa Parse',
         url: 'https://www.papaparse.com/',
         license: 'MIT',

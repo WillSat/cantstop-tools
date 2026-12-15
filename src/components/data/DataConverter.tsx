@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useDataConversion } from '../../hooks/useDataConversion';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { useToast } from '../ui/Toast';
@@ -8,14 +9,11 @@ import {
   DEFAULT_CSV_OPTIONS,
   FORMAT_LABELS,
   MAX_INPUT_CHARS,
-  convertData,
   detectFormatFromFileName,
   formatExtension,
   formatMime,
-  type ConversionStats,
   type CsvOptions,
   type DataFormat,
-  type DataMessage,
 } from '../../lib/dataFormats';
 import { t } from '../../lib/i18n';
 import { cn, formatNumber } from '../../lib/utils';
@@ -47,15 +45,16 @@ export function DataConverter() {
   const [from, setFrom] = useState<DataFormat>('yaml');
   const [to, setTo] = useState<DataFormat>('json');
   const [input, setInput] = useState('');
-  const [output, setOutput] = useState('');
-  const [error, setError] = useState<DataMessage | null>(null);
-  const [warnings, setWarnings] = useState<DataMessage[]>([]);
-  const [stats, setStats] = useState<ConversionStats | null>(null);
+  const { result, busy, clearResult, convert, revision } = useDataConversion();
+  const output = result?.ok ? result.output : '';
+  const error = result && !result.ok ? result.error : null;
+  const warnings = result?.ok ? result.warnings : [];
+  const stats = result?.ok ? result.stats : null;
   const [fileName, setFileName] = useState<string | null>(null);
   const [csvOptions, setCsvOptions] = useState<CsvOptions>(DEFAULT_CSV_OPTIONS);
 
   const tooLarge = input.length > MAX_INPUT_CHARS;
-  const canConvert = input.trim().length > 0 && !tooLarge;
+  const canConvert = !busy && input.trim().length > 0 && !tooLarge;
   const canSwap = output.length > 0;
 
   const convertHelp = tooLarge
@@ -67,33 +66,7 @@ export function DataConverter() {
       ? t('Paste text or upload a file to enable Convert.', '粘贴文本或上传文件后可转换。')
       : null;
 
-  const clearResult = () => {
-    setOutput('');
-    setError(null);
-    setWarnings([]);
-    setStats(null);
-  };
-
-  const convert = (
-    source = input,
-    sourceFormat = from,
-    targetFormat = to,
-    options = csvOptions,
-  ) => {
-    if (!source.trim()) return;
-    const outcome = convertData(source, sourceFormat, targetFormat, options);
-    if (outcome.ok) {
-      setOutput(outcome.output);
-      setStats(outcome.stats);
-      setWarnings(outcome.warnings);
-      setError(null);
-    } else {
-      setOutput('');
-      setStats(null);
-      setWarnings([]);
-      setError(outcome.error);
-    }
-  };
+  const convertInput = () => convert(input, from, to, csvOptions);
 
   const handleInputChange = (value: string) => {
     setInput(value);
@@ -122,9 +95,9 @@ export function DataConverter() {
     const nextFrom = to;
     const nextTo = from;
     const text = output;
-    const nextOptions =
+    const nextOptions: CsvOptions =
       nextFrom === 'csv' && stats?.headerRow !== undefined
-        ? { ...csvOptions, header: stats.headerRow }
+        ? { delimiter: ',', header: stats.headerRow }
         : csvOptions;
 
     setCsvOptions(nextOptions);
@@ -133,18 +106,7 @@ export function DataConverter() {
     setTo(nextTo);
     setFileName(null);
 
-    const outcome = convertData(text, nextFrom, nextTo, nextOptions);
-    if (outcome.ok) {
-      setOutput(outcome.output);
-      setStats(outcome.stats);
-      setWarnings(outcome.warnings);
-      setError(null);
-    } else {
-      setOutput('');
-      setStats(null);
-      setWarnings([]);
-      setError(outcome.error);
-    }
+    convert(text, nextFrom, nextTo, nextOptions);
   };
 
   const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -152,21 +114,23 @@ export function DataConverter() {
     event.target.value = '';
     if (!file) return;
 
-    if (file.size > MAX_INPUT_CHARS) {
-      setError({
-        en: `File is too large (max ${MAX_INPUT_CHARS.toLocaleString('en-US')} characters).`,
-        zh: `文件过大（最多 ${MAX_INPUT_CHARS.toLocaleString('zh-CN')} 个字符）。`,
-      });
+    clearResult();
+    const reading = revision.current;
+    const tooLargeError = {
+      en: `File is too large (max ${MAX_INPUT_CHARS.toLocaleString('en-US')} characters).`,
+      zh: `文件过大（最多 ${MAX_INPUT_CHARS.toLocaleString('zh-CN')} 个字符）。`,
+    };
+    // UTF-8 uses up to three bytes per UTF-16 code unit, plus an optional BOM.
+    if (file.size > MAX_INPUT_CHARS * 3 + 3) {
+      clearResult(tooLargeError);
       return;
     }
 
     try {
       const text = await file.text();
+      if (reading !== revision.current) return;
       if (text.length > MAX_INPUT_CHARS) {
-        setError({
-          en: `File is too large (max ${MAX_INPUT_CHARS.toLocaleString('en-US')} characters).`,
-          zh: `文件过大（最多 ${MAX_INPUT_CHARS.toLocaleString('zh-CN')} 个字符）。`,
-        });
+        clearResult(tooLargeError);
         return;
       }
       const detected = detectFormatFromFileName(file.name) ?? from;
@@ -176,20 +140,10 @@ export function DataConverter() {
       setFileName(file.name);
       setFrom(detected);
       setTo(nextTo);
-      const outcome = convertData(text, detected, nextTo, csvOptions);
-      if (outcome.ok) {
-        setOutput(outcome.output);
-        setStats(outcome.stats);
-        setWarnings(outcome.warnings);
-        setError(null);
-      } else {
-        setOutput('');
-        setStats(null);
-        setWarnings([]);
-        setError(outcome.error);
-      }
+      convert(text, detected, nextTo, csvOptions);
     } catch {
-      setError({
+      if (reading !== revision.current) return;
+      clearResult({
         en: 'Could not read that file.',
         zh: '无法读取该文件。',
       });
@@ -222,7 +176,7 @@ export function DataConverter() {
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
       event.preventDefault();
-      if (canConvert) convert();
+      if (canConvert) convertInput();
     }
   };
 
@@ -346,7 +300,7 @@ export function DataConverter() {
               </span>
             </button>
 
-            <span className="text-[10.5px] text-faint">
+            <span className="text-xs text-faint">
               {t('Applied when reading CSV.', '仅在读取 CSV 时生效。')}
             </span>
           </div>
@@ -355,7 +309,7 @@ export function DataConverter() {
         <div className="order-3 flex min-w-0 flex-col border-b border-line lg:order-5 lg:border-b-0 lg:border-r">
           <div className="flex h-12 items-center justify-between gap-3 border-b border-line px-4 sm:px-5">
             <span className="mono-label">{t('Input', '输入')}</span>
-            <span className="truncate font-mono text-[10.5px] text-faint">
+            <span className="truncate font-mono text-xs text-faint">
               {fileName ?? formatLabel(from)}
             </span>
           </div>
@@ -370,9 +324,9 @@ export function DataConverter() {
             aria-invalid={error ? true : undefined}
             aria-describedby={convertHelp ? 'data-convert-help' : error ? 'data-error' : undefined}
             placeholder={placeholderFor(from)}
-            className="block min-h-[200px] w-full flex-1 resize-none border-0 bg-transparent px-4 py-3 font-mono text-[12px] leading-[1.7] text-ink outline-none placeholder:text-faint sm:min-h-[280px] sm:px-5 lg:min-h-[360px]"
+            className="block min-h-[200px] w-full flex-1 resize-none border-0 bg-transparent px-4 py-3 font-mono text-base sm:text-sm leading-[1.7] text-ink outline-none placeholder:text-faint sm:min-h-[280px] sm:px-5 lg:min-h-[360px]"
           />
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-line px-4 py-2 text-[10.5px] text-faint sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-line px-4 py-2 text-xs text-faint sm:px-5">
             <span className="min-w-0">
               {t(
                 'Paste text or upload a file · Ctrl/⌘ + Enter to convert',
@@ -406,12 +360,13 @@ export function DataConverter() {
             </Button>
             <Button
               size="sm"
-              onClick={() => convert()}
+              onClick={convertInput}
+              loading={busy}
               disabled={!canConvert}
               aria-describedby={convertHelp ? 'data-convert-help' : undefined}
               className="flex-1 sm:flex-none"
             >
-              {t('Convert', '转换')}
+              {busy ? t('Converting…', '转换中…') : t('Convert', '转换')}
             </Button>
           </div>
           {convertHelp ? (
@@ -430,10 +385,10 @@ export function DataConverter() {
               <div
                 id="data-error"
                 role="alert"
-                className="flex items-start gap-2 bg-danger/5 px-4 py-2.5 text-[11.5px] leading-relaxed text-danger sm:px-5"
+                className="flex items-start gap-2 bg-danger/5 px-4 py-2.5 text-description leading-relaxed text-danger sm:px-5"
               >
                 <AlertIcon size={13} className="mt-0.5 shrink-0" />
-                <span>{t(error.en, error.zh)}</span>
+                <span className="min-w-0 wrap-anywhere">{t(error.en, error.zh)}</span>
               </div>
             ) : null}
             {warnings.length > 0 ? (
@@ -458,7 +413,7 @@ export function DataConverter() {
           <div className="flex h-12 items-center justify-between gap-3 border-b border-line px-4 sm:px-5">
             <div className="flex min-w-0 items-baseline gap-2">
               <span className="mono-label">{t('Output', '输出')}</span>
-              <span className="truncate font-mono text-[10.5px] text-faint">{formatLabel(to)}</span>
+              <span className="truncate font-mono text-xs text-faint">{formatLabel(to)}</span>
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <IconButton
@@ -487,9 +442,9 @@ export function DataConverter() {
             spellCheck={false}
             aria-label={t('Converted output', '转换结果')}
             placeholder={t('Converted output appears here.', '转换结果显示在这里。')}
-            className="block min-h-[200px] w-full flex-1 resize-none border-0 bg-transparent px-4 py-3 font-mono text-[12px] leading-[1.7] text-ink outline-none placeholder:text-faint sm:min-h-[280px] sm:px-5 lg:min-h-[360px]"
+            className="block min-h-[200px] w-full flex-1 resize-none border-0 bg-transparent px-4 py-3 font-mono text-base sm:text-sm leading-[1.7] text-ink outline-none placeholder:text-faint sm:min-h-[280px] sm:px-5 lg:min-h-[360px]"
           />
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-line px-4 py-2 text-[10.5px] text-faint sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-line px-4 py-2 text-xs text-faint sm:px-5">
             <span id="data-output-help" className="min-w-0" aria-live="polite">
               {outputSummary}
             </span>

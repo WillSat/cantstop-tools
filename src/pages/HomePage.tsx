@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRightIcon, CloseIcon, SearchIcon } from '../components/icons';
+import { Link } from 'react-router-dom';
+import { ArrowRightIcon } from '../components/icons';
+import { ToolSearch } from '../components/home/ToolSearch';
 import { CharacterSphere } from '../components/home/CharacterSphere';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { t } from '../lib/i18n';
@@ -10,13 +10,13 @@ import { cn } from '../lib/utils';
 function Hero() {
   return (
     <section className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+      <div className="hero-art pointer-events-none absolute inset-0" aria-hidden="true">
         <CharacterSphere />
       </div>
 
-      <div className="container-page relative z-10 pb-14 pt-12 sm:pt-16 lg:pb-20 lg:pt-20">
+      <div className="container-page relative z-10 py-7 sm:py-12 lg:pb-20 lg:pt-20">
         <h1
-          className="display max-w-[780px] text-[clamp(2.55rem,7vw,4.8rem)] text-ink animate-rise"
+          className="display max-w-[780px] text-[clamp(1.8rem,8.7vw,2.55rem)] leading-[1.16] sm:text-[clamp(2.55rem,7vw,4.8rem)] sm:leading-[1.05] text-ink animate-rise"
           style={{ animationDelay: '60ms' }}
         >
           {t('Tools,', '把工具，')}
@@ -28,277 +28,24 @@ function Hero() {
   );
 }
 
-function escapeSearchPattern(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** A whole word in descriptions, so "base" does not match "worker-based". */
-function containsWholeWord(text: string, token: string): boolean {
-  if (!/^[a-z0-9]+$/i.test(token)) return text.includes(token);
-  return new RegExp(`(^|[^a-z0-9])${escapeSearchPattern(token)}($|[^a-z0-9])`, 'i').test(text);
-}
-
-type ToolGroup = (typeof TOOL_CATEGORIES)[number];
-type SearchResult = { tool: ToolGroup['tools'][number]; group: ToolGroup };
-
 function ToolsSection() {
-  const navigate = useNavigate();
-  const [query, setQuery] = useState('');
-  const [open, setOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const searchWrapRef = useRef<HTMLDivElement>(null);
-  const normalizedQuery = query.trim().toLowerCase();
-
-  const results = useMemo<SearchResult[]>(() => {
-    const tokens = normalizedQuery ? normalizedQuery.split(/\s+/) : [];
-    if (tokens.length === 0) return [];
-
-    return TOOL_CATEGORIES.flatMap((group) =>
-      group.tools
-        .filter((tool) => {
-          const primary = [
-            group.category[0],
-            group.category[1],
-            tool.title[0],
-            tool.title[1],
-            ...tool.tags.flat(),
-          ]
-            .join(' ')
-            .toLowerCase();
-          const description = [tool.description[0], tool.description[1]].join(' ').toLowerCase();
-          return tokens.every(
-            (token) => primary.includes(token) || containsWholeWord(description, token),
-          );
-        })
-        .map((tool) => ({ tool, group })),
-    );
-  }, [normalizedQuery]);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      event.preventDefault();
-      searchRef.current?.focus();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!searchWrapRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [open]);
-
-  const updateQuery = (value: string) => {
-    setQuery(value);
-    setActiveIndex(0);
-    setOpen(value.trim().length > 0);
-  };
-
-  const close = () => setOpen(false);
-
-  const selectResult = (result: SearchResult) => {
-    close();
-    navigate(result.tool.to);
-  };
-
-  const onSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      if (results.length === 0) return;
-      if (!open) setOpen(true);
-      setActiveIndex((index) => (index + 1) % results.length);
-      return;
-    }
-    if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      if (results.length === 0) return;
-      if (!open) setOpen(true);
-      setActiveIndex((index) => (index - 1 + results.length) % results.length);
-      return;
-    }
-    if (event.key === 'Enter') {
-      if (open && results[activeIndex]) {
-        event.preventDefault();
-        selectResult(results[activeIndex]);
-      }
-      return;
-    }
-    if (event.key === 'Escape') {
-      if (open) close();
-      else if (query) updateQuery('');
-    }
-  };
-
-  const showPanel = open && normalizedQuery.length > 0;
-  const listboxId = 'tool-search-results';
-
   return (
     <section id="tools" className="scroll-mt-24 border-t border-line">
-      <div className="container-page py-14 lg:py-20">
+      <div className="container-page py-6 sm:py-10 lg:py-14">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="display text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink">
+          <h2 className="display text-2xl sm:text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink">
             {t('Tools', '工具')}
           </h2>
 
-          <div
-            ref={searchWrapRef}
-            className="relative w-full sm:w-[340px]"
-            onBlur={(event) => {
-              const nextTarget = event.relatedTarget as Node | null;
-              // When the pointer goes down on a result, the browser can blur
-              // the input before the link receives its click. Do not tear down
-              // the popover in that case; the outside-pointer listener closes
-              // it when the click actually lands elsewhere.
-              if (!nextTarget) return;
-              if (!event.currentTarget.contains(nextTarget)) close();
-            }}
-          >
-            <SearchIcon
-              size={15}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-faint"
-            />
-            <input
-              ref={searchRef}
-              type="text"
-              value={query}
-              onChange={(event) => updateQuery(event.target.value)}
-              onFocus={() => {
-                if (query.trim()) setOpen(true);
-              }}
-              onKeyDown={onSearchKeyDown}
-              role="combobox"
-              aria-label={t('Search tools', '搜索工具')}
-              aria-expanded={showPanel}
-              aria-controls={showPanel ? listboxId : undefined}
-              aria-autocomplete="list"
-              aria-activedescendant={
-                showPanel && results[activeIndex] ? `tool-search-option-${activeIndex}` : undefined
-              }
-              placeholder={t('Search tools', '搜索工具')}
-              spellCheck={false}
-              autoCapitalize="off"
-              autoCorrect="off"
-              className="h-11 w-full rounded-full border border-line bg-surface pl-10 pr-11 text-[12px] text-ink shadow-sm transition-colors placeholder:text-faint focus:border-line-strong focus:outline-none focus:ring-1 focus:ring-line-strong/30"
-            />
-            {query ? (
-              <button
-                type="button"
-                aria-label={t('Clear search', '清除搜索')}
-                onClick={() => {
-                  updateQuery('');
-                  searchRef.current?.focus();
-                }}
-                className="absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-faint transition-colors hover:bg-sunken hover:text-ink"
-              >
-                <CloseIcon size={12} />
-              </button>
-            ) : (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[9px] text-faint sm:block"
-              >
-                /
-              </span>
-            )}
-
-            {showPanel ? (
-              <div className="absolute right-0 top-[calc(100%+0.5rem)] z-40 w-[min(26rem,calc(100vw-2.5rem))] overflow-hidden rounded-2xl border border-line bg-surface shadow-float">
-                <div className="flex items-center justify-between border-b border-line px-3.5 py-2">
-                  <span className="mono-label">{t('Search results', '搜索结果')}</span>
-                  <span className="font-mono text-[9px] text-faint">
-                    {String(results.length).padStart(2, '0')}
-                  </span>
-                </div>
-
-                {results.length > 0 ? (
-                  <div
-                    id={listboxId}
-                    role="listbox"
-                    aria-label={t('Matching tools', '匹配工具')}
-                    className="max-h-[min(56vh,420px)] overflow-y-auto p-1.5"
-                  >
-                    {results.map((result, index) => {
-                      const title = t(result.tool.title[0], result.tool.title[1]);
-                      const category = t(result.group.category[0], result.group.category[1]);
-                      return (
-                        <Link
-                          key={result.tool.to}
-                          id={`tool-search-option-${index}`}
-                          to={result.tool.to}
-                          role="option"
-                          aria-selected={index === activeIndex}
-                          onClick={close}
-                          onMouseEnter={() => setActiveIndex(index)}
-                          className={`flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors ${
-                            index === activeIndex ? 'bg-sunken' : 'hover:bg-sunken/70'
-                          }`}
-                        >
-                          <span className="mono-label w-5 shrink-0">{result.tool.index}</span>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-[13px] font-medium text-ink">{title}</p>
-                            <p className="mt-0.5 truncate text-[10px] text-faint">{category}</p>
-                          </div>
-                          <ArrowRightIcon size={13} className="shrink-0 text-faint" />
-                        </Link>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="px-4 py-8 text-center">
-                    <p className="text-[12px] text-muted">
-                      {t(
-                        `No tools match “${query.trim()}”`,
-                        `没有找到与“${query.trim()}”匹配的工具`,
-                      )}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        updateQuery('');
-                        searchRef.current?.focus();
-                      }}
-                      className="mt-2 inline-flex min-h-9 items-center px-1 text-[10.5px] text-faint underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink"
-                    >
-                      {t('Clear search', '清除搜索')}
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : null}
-          </div>
+          <ToolSearch />
         </div>
 
-        <p className="sr-only" role="status" aria-live="polite">
-          {normalizedQuery
-            ? t(
-                `${results.length} ${results.length === 1 ? 'tool' : 'tools'} found`,
-                `找到 ${results.length} 个工具`,
-              )
-            : ''}
-        </p>
-
-        <div className="mt-6">
+        <div className="mt-2.5 sm:mt-6">
           {TOOL_CATEGORIES.map((group, groupIndex) => (
             <section
               key={group.id}
               className={cn(
-                'grid gap-3 py-6 lg:grid-cols-[168px_minmax(0,1fr)] lg:gap-x-10 lg:py-8',
+                'grid gap-3 py-4.5 sm:py-6 lg:grid-cols-[168px_minmax(0,1fr)] lg:gap-x-10 lg:py-8',
                 groupIndex > 0 && 'border-t border-line',
               )}
             >
@@ -309,43 +56,29 @@ function ToolsSection() {
                 <span className="mono-label">{String(group.tools.length).padStart(2, '0')}</span>
               </header>
 
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-2.5 sm:gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {group.tools.map((tool) => (
                   <Link
                     key={tool.to}
                     to={tool.to}
-                    className="group relative flex min-h-[98px] flex-col rounded-2xl border border-line bg-surface p-4 transition-colors duration-300 hover:border-line-strong"
+                    className="group relative flex flex-col sm:min-h-[98px] rounded-2xl border border-line bg-surface px-4 py-3 sm:py-4 transition-colors duration-300 hover:border-line-strong"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-baseline gap-2.5">
-                        {tool.featured ? (
-                          <span
-                            className="shrink-0 text-[15px] leading-none text-accent"
-                            aria-hidden="true"
-                          >
-                            ★
-                          </span>
-                        ) : (
-                          <span className="mono-label shrink-0">{tool.index}</span>
+                      <h4
+                        className={cn(
+                          'text-base leading-snug tracking-[-0.025em] text-ink',
+                          tool.featured ? 'font-semibold' : 'font-medium',
                         )}
-                        <h4
-                          className={cn(
-                            'text-[15px] leading-snug tracking-[-0.025em] text-ink',
-                            tool.featured
-                              ? 'font-semibold underline decoration-ink/40 underline-offset-4'
-                              : 'font-medium',
-                          )}
-                        >
-                          {t(tool.title[0], tool.title[1])}
-                        </h4>
-                      </div>
+                      >
+                        {t(tool.title[0], tool.title[1])}
+                      </h4>
                       <ArrowRightIcon
                         size={14}
                         className="mt-0.5 shrink-0 text-faint transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-ink"
                       />
                     </div>
 
-                    <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
+                    <p className="mt-1.5 text-description leading-normal text-muted">
                       {t(tool.description[0], tool.description[1])}
                     </p>
                   </Link>

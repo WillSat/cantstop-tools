@@ -44,8 +44,8 @@ export function InputCard({
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-        <h2 className="text-[13px] font-medium text-ink">{t('Input', '输入')}</h2>
+      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-2.5 sm:py-3.5">
+        <h2 className="text-sm font-medium text-ink">{t('Input', '输入')}</h2>
         <div
           className="flex gap-0.5 rounded-lg bg-sunken p-0.5"
           role="group"
@@ -60,7 +60,7 @@ export function InputCard({
                 aria-pressed={active}
                 onClick={() => onKindChange(kind.id)}
                 className={cn(
-                  'h-9 rounded-md px-3.5 text-[12px] transition-colors',
+                  'h-9 rounded-md px-3.5 text-xs transition-colors',
                   active
                     ? 'bg-surface font-medium text-ink shadow-sm'
                     : 'text-muted hover:text-ink',
@@ -81,9 +81,9 @@ export function InputCard({
             aria-label={t('Input text', '输入文本')}
             placeholder={t('Type or paste text', '输入或粘贴文本')}
             spellCheck={false}
-            className="min-h-[200px] w-full resize-y border-0 bg-transparent px-5 py-4 font-mono text-[12.5px] leading-relaxed text-ink outline-none placeholder:font-sans placeholder:text-faint"
+            className="min-h-[106px] sm:min-h-[200px] w-full resize-y border-0 bg-transparent px-5 py-4 font-mono text-base sm:text-sm leading-relaxed text-ink outline-none placeholder:font-sans placeholder:text-faint"
           />
-          <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-2 text-[11px] text-faint">
+          <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-2 text-xs text-faint">
             <span className="tabular-nums">
               {text.length.toLocaleString()}{' '}
               {t(text.length === 1 ? 'character' : 'characters', '字符')}

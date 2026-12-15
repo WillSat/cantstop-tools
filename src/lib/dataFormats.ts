@@ -1,6 +1,13 @@
+import {
+  parse as parseJson,
+  parseNumberAndBigInt,
+  stringify as stringifyJson,
+} from 'lossless-json';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import {
   convertCsvJson,
+  rowsToCsv,
+  MAX_INPUT_CHARS,
   type CsvDelimiter,
   type CsvJsonOptions,
   type LocalizedMessage,
@@ -35,7 +42,7 @@ export type DataConversion =
 
 export const DEFAULT_CSV_OPTIONS: CsvOptions = { header: true, delimiter: 'auto' };
 
-export const MAX_INPUT_CHARS = 2_000_000;
+export { MAX_INPUT_CHARS };
 
 export const FORMAT_LABELS: Record<DataFormat, string> = {
   csv: 'CSV',
@@ -151,7 +158,7 @@ export function parseProperties(input: string): Record<string, string> {
   }
   if (buffer) logical.push(buffer);
 
-  const result: Record<string, string> = {};
+  const result: Record<string, string> = Object.create(null);
 
   for (const rawLine of logical) {
     const line = rawLine.replace(/^[ \t\f]+/, '');
@@ -187,7 +194,7 @@ export function parseProperties(input: string): Record<string, string> {
       value = line.slice(index);
     }
 
-    result[unescapeProperties(key)] = unescapeProperties(value);
+    writeProperty(result, unescapeProperties(key), unescapeProperties(value));
   }
 
   return result;
@@ -213,45 +220,51 @@ function escapePropertyValue(value: string): string {
   return escaped.replace(/^ +/, (spaces) => spaces.replace(/ /g, '\\ '));
 }
 
+class PropertyConflict extends Error {}
+
+function writeProperty(output: Record<string, string>, key: string, value: string) {
+  if (Object.hasOwn(output, key)) throw new PropertyConflict(key);
+  output[key] = value;
+}
+
 function flattenProperties(
   value: unknown,
-  path: string,
+  path: string | null,
   output: Record<string, string>,
   seen: WeakSet<object>,
 ) {
-  if (Array.isArray(value)) {
-    if (seen.has(value)) throw new Error('circular');
-    seen.add(value);
-    if (value.length === 0 && path) output[path] = '';
-    value.forEach((item, index) => {
-      flattenProperties(item, path ? `${path}.${index}` : String(index), output, seen);
-    });
-    seen.delete(value);
-    return;
-  }
-
-  if (isRecord(value)) {
+  if (Array.isArray(value) || isRecord(value)) {
     if (seen.has(value)) throw new Error('circular');
     seen.add(value);
     const entries = Object.entries(value);
-    if (entries.length === 0 && path) output[path] = '';
+    if (entries.length === 0 && path !== null) writeProperty(output, path, '');
     for (const [key, item] of entries) {
-      flattenProperties(item, path ? `${path}.${key}` : key, output, seen);
+      flattenProperties(item, path === null ? key : `${path}.${key}`, output, seen);
     }
     seen.delete(value);
     return;
   }
 
-  if (!path) throw new Error('scalar-root');
-  output[path] = value === null || value === undefined ? '' : String(value);
+  if (path === null) throw new Error('scalar-root');
+  writeProperty(output, path, String(value ?? ''));
+}
+
+function conflictMessage(error: PropertyConflict): { ok: false; error: DataMessage } {
+  return {
+    ok: false,
+    error: {
+      en: `Duplicate Properties key “${error.message}”. Rename one of the conflicting fields.`,
+      zh: `Properties 键名“${error.message}”重复，请重命名其中一个字段。`,
+    },
+  };
 }
 
 export function serializeProperties(value: unknown): string {
   if (!Array.isArray(value) && !isRecord(value)) {
     throw new Error('scalar-root');
   }
-  const flat: Record<string, string> = {};
-  flattenProperties(value, '', flat, new WeakSet());
+  const flat: Record<string, string> = Object.create(null);
+  flattenProperties(value, null, flat, new WeakSet());
   const lines = Object.entries(flat).map(
     ([key, item]) => `${escapePropertyKey(key)}=${escapePropertyValue(item)}`,
   );
@@ -265,12 +278,13 @@ function parseStructured(
   try {
     const value =
       format === 'json'
-        ? JSON.parse(input)
+        ? parseJson(input, null, parseNumberAndBigInt)
         : format === 'yaml'
-          ? parseYaml(input)
+          ? parseYaml(input, { intAsBigInt: true })
           : parseProperties(input);
     return { ok: true, value };
   } catch (error) {
+    if (error instanceof PropertyConflict) return conflictMessage(error);
     const detail = error instanceof Error ? error.message.split('\n')[0] : String(error);
     return {
       ok: false,
@@ -288,7 +302,7 @@ function serializeStructured(
 ): { ok: true; output: string } | { ok: false; error: DataMessage } {
   try {
     if (format === 'json') {
-      return { ok: true, output: `${JSON.stringify(value ?? null, null, 2)}\n` };
+      return { ok: true, output: `${stringifyJson(value ?? null, null, 2)}\n` };
     }
     if (format === 'yaml') {
       const output = stringifyYaml(value ?? null, { indent: 2, lineWidth: 0 });
@@ -296,6 +310,7 @@ function serializeStructured(
     }
     return { ok: true, output: serializeProperties(value) };
   } catch (error) {
+    if (error instanceof PropertyConflict) return conflictMessage(error);
     const circular = error instanceof Error && error.message === 'circular';
     const scalarRoot = error instanceof Error && error.message === 'scalar-root';
     return {
@@ -408,9 +423,9 @@ function serializeCsv(
   const normalized = normalizeCsvRows(value);
   if (!normalized.ok) return normalized;
 
-  let json: string;
+  let outcome;
   try {
-    json = JSON.stringify(normalized.rows);
+    outcome = rowsToCsv(normalized.rows);
   } catch {
     return {
       ok: false,
@@ -421,7 +436,6 @@ function serializeCsv(
     };
   }
 
-  const outcome = convertCsvJson(json, 'json-to-csv', DEFAULT_CSV_OPTIONS);
   if (!outcome.ok) return { ok: false, error: outcome.error };
 
   return {

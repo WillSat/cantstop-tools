@@ -74,7 +74,8 @@ export function useEncoder() {
   const [text, setTextState] = useState('');
   const [image, setImageState] = useState<EncoderImage | null>(null);
   const [operation, setOperationState] = useState<EncoderOperation>('base64');
-  const [direction, setDirectionState] = useState<EncoderDirection>('encode');
+  const [textDirection, setDirectionState] = useState<EncoderDirection>('encode');
+  const direction = inputKind === 'image' ? 'encode' : textDirection;
   const [password, setPasswordState] = useState('');
   const [result, setResult] = useState<EncoderResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -107,7 +108,6 @@ export function useEncoder() {
       setInputKindState(next);
       if (next === 'image' && !isImageOperation(operation)) {
         setOperationState('base64');
-        setDirectionState('encode');
       }
       clearResult();
     },
@@ -152,7 +152,6 @@ export function useEncoder() {
       setInputKindState('image');
       if (!isImageOperation(operation)) {
         setOperationState('base64');
-        setDirectionState('encode');
       }
       clearResult();
     },

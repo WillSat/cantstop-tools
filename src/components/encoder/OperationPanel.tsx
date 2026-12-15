@@ -65,18 +65,22 @@ export function OperationPanel({
         className,
       )}
     >
-      <div className="border-b border-line px-5 py-3.5">
-        <h2 className="text-[13px] font-medium text-ink">{t('Operation', '操作')}</h2>
+      <div className="border-b border-line px-5 py-2.5 sm:py-3.5">
+        <h2 className="text-sm font-medium text-ink">{t('Operation', '操作')}</h2>
       </div>
 
-      <div className="space-y-4 px-5 py-4">
+      <div className="space-y-2 sm:space-y-4 px-5 py-2.5 sm:py-4">
         {groups.map((group) => (
           <section key={group.id}>
-            <h3 className="mono-label mb-2">{t(group.en, group.zh)}</h3>
+            <h3 className="mono-label mb-1 sm:mb-2">{t(group.en, group.zh)}</h3>
             <div
               className={cn(
                 'grid gap-1.5',
-                group.id === '编码' && inputKind === 'text' ? 'grid-cols-3' : 'grid-cols-2',
+                group.id === '哈希'
+                  ? 'grid-cols-2 min-[360px]:grid-cols-4 lg:grid-cols-2'
+                  : group.id === '编码' && inputKind === 'text'
+                    ? 'grid-cols-3'
+                    : 'grid-cols-1',
               )}
             >
               {available
@@ -91,11 +95,10 @@ export function OperationPanel({
                       disabled={isRunning}
                       onClick={() => onOperationChange(item.id)}
                       className={cn(
-                        'h-9 rounded-lg border font-mono text-[11px] tracking-[0.02em] transition-colors',
+                        'h-9 rounded-lg border font-mono text-xs tracking-[0.02em] transition-colors',
                         active
                           ? 'border-accent/50 bg-accent-soft text-ink'
                           : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',
-                        group.id === '加密' && 'col-span-2',
                       )}
                     >
                       {item.label}
@@ -122,7 +125,7 @@ export function OperationPanel({
                   disabled={isRunning}
                   onClick={() => onDirectionChange(value)}
                   className={cn(
-                    'h-9 rounded-lg text-[12px] transition-colors',
+                    'h-9 rounded-lg text-xs transition-colors',
                     active
                       ? 'bg-surface font-medium text-ink shadow-sm'
                       : 'text-muted hover:text-ink',
@@ -159,7 +162,7 @@ export function OperationPanel({
         ) : null}
 
         {legacyHash ? (
-          <p className="text-[11px] leading-relaxed text-warn">
+          <p className="text-xs leading-relaxed text-warn">
             {t(
               'MD5 / SHA-1 are for verification only, not security.',
               'MD5 / SHA-1 仅适合校验，不适合安全用途。',
@@ -168,7 +171,7 @@ export function OperationPanel({
         ) : null}
       </div>
 
-      <div className="border-t border-line px-5 py-4">
+      <div className="border-t border-line px-5 py-2.5 sm:py-4">
         <Button
           size="lg"
           className="w-full"
@@ -182,7 +185,7 @@ export function OperationPanel({
           {runLabel}
         </Button>
         {runHint ? (
-          <p id="encoder-run-help" className="mt-2 text-[11px] leading-relaxed text-muted">
+          <p id="encoder-run-help" className="mt-2 text-xs leading-relaxed text-muted">
             {runHint}
           </p>
         ) : null}

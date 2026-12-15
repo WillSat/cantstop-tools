@@ -14,10 +14,10 @@ export function DataConverterPage() {
   );
 
   return (
-    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
+    <div className="container-page pb-16 pt-4 sm:pt-9 lg:pb-20 lg:pt-12">
       <ToolPageHeader title={t('Data Format Converter', '数据格式转换')} />
 
-      <div className="mx-auto mt-8 max-w-[1080px]">
+      <div className="mx-auto mt-4 sm:mt-8 max-w-[1080px]">
         <DataConverter />
         <DataConverterGuide />
       </div>

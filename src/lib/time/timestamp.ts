@@ -23,9 +23,10 @@ export function getLocalTimeZone(): string {
 }
 
 export function formatLocal(date: Date): string {
+  const fraction = date.getMilliseconds() ? `.${pad(date.getMilliseconds(), 3)}` : '';
   return [
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
-    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`,
+    `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}${fraction}`,
   ].join(' ');
 }
 
@@ -72,6 +73,20 @@ export function parseTimestamp(input: string): Date {
   return ensureRange(date);
 }
 
+// Validate calendar components before applying a timezone. Date parsing alone
+// normalizes dates such as February 29 in a non-leap year into the next month.
+function checkCalendarDate(year: number, month: number, day: number) {
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    throw new Error(t('That date or time does not exist.', '日期或时间不存在。'));
+  }
+}
+
 export function parseDateText(input: string): Date {
   const value = input.trim();
   if (!value) throw new Error(t('Enter a date and time.', '请输入日期时间。'));
@@ -80,6 +95,11 @@ export function parseDateText(input: string): Date {
   if (
     /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)
   ) {
+    checkCalendarDate(
+      Number(value.slice(0, 4)),
+      Number(value.slice(5, 7)),
+      Number(value.slice(8, 10)),
+    );
     const date = new Date(value.replace(' ', 'T'));
     if (Number.isNaN(date.getTime()))
       throw new Error(t('Invalid date and time.', '日期时间无效。'));
@@ -87,11 +107,13 @@ export function parseDateText(input: string): Date {
   }
 
   // RFC 2822, e.g. "Sun, 29 Nov 2026 08:00:00 GMT".
-  if (
-    /^[A-Za-z]{3},?\s+\d{1,2}\s+[A-Za-z]{3}\s+\d{4}\s+\d{2}:\d{2}(?::\d{2})?\s+(?:GMT|UTC|[+-]\d{4})$/i.test(
+  const rfc =
+    /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})\s+\d{2}:\d{2}(?::\d{2})?\s+(?:GMT|UTC|[+-](?:[01]\d|2[0-3])[0-5]\d)$/i.exec(
       value,
-    )
-  ) {
+    );
+  if (rfc) {
+    const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+    checkCalendarDate(Number(rfc[3]), months.indexOf(rfc[2].toLowerCase()) + 1, Number(rfc[1]));
     const date = new Date(value);
     if (Number.isNaN(date.getTime()))
       throw new Error(t('Invalid date and time.', '日期时间无效。'));
@@ -162,5 +184,15 @@ export function formatDateTime(date: Date): TimeFormatResult {
 }
 
 export function formatInputForMode(date: Date, mode: TimeInputMode): string {
-  return mode === 'timestamp' ? String(Math.floor(date.getTime() / 1000)) : formatLocal(date);
+  if (mode === 'date') {
+    // Prefer local time, but preserve the exact instant through a repeated DST hour.
+    const local = formatLocal(date);
+    if (date.getFullYear() < 1 || date.getFullYear() > 9999) return date.toISOString();
+    return parseDateText(local).getTime() === date.getTime() ? local : date.toISOString();
+  }
+  const ms = date.getTime();
+  const seconds = ms / 1000;
+  // The input parser treats absolute integers below 1e11 as seconds.
+  if (ms % 1000 === 0 && Math.abs(seconds) < 1e11) return String(seconds);
+  return Math.abs(ms) >= 1e11 ? String(ms) : String(seconds);
 }

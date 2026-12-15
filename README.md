@@ -141,6 +141,7 @@ The same list is shown on the [About page](https://cantstop.win/about). Keep bot
 - [pdf-lib-encrypt](https://github.com/bodnar777/pdf-lib-encrypt) — MIT
 - [fflate](https://github.com/101arrowz/fflate) — MIT
 - [YAML](https://eemeli.org/yaml/) — ISC
+- [lossless-json](https://github.com/josdejong/lossless-json) — MIT
 - [Papa Parse](https://www.papaparse.com/) — MIT
 - [MathLive](https://mathlive.io/) — MIT
 - [MathJax](https://www.mathjax.org/) — Apache-2.0

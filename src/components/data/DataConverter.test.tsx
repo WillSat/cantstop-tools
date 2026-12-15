@@ -119,3 +119,20 @@ describe('DataConverter', () => {
     expect(screen.getByText('Applied when reading CSV.')).toBeTruthy();
   });
 });
+
+it('reads generated CSV with commas even after importing a semicolon-delimited file', () => {
+  renderConverter();
+  fireEvent.change(screen.getByLabelText('Input format'), { target: { value: 'csv' } });
+  fireEvent.change(screen.getByLabelText('Delimiter'), { target: { value: ';' } });
+  fireEvent.change(screen.getByLabelText('Input text'), {
+    target: { value: 'name;city\nAda;Paris' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Convert' }));
+  const swap = screen.getByRole('button', { name: 'Swap formats' });
+  fireEvent.click(swap);
+  fireEvent.click(swap);
+  expect((screen.getByLabelText('Delimiter') as HTMLSelectElement).value).toBe(',');
+  expect(
+    JSON.parse((screen.getByLabelText('Converted output') as HTMLTextAreaElement).value),
+  ).toEqual([{ name: 'Ada', city: 'Paris' }]);
+});

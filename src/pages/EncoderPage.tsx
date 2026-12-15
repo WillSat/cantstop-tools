@@ -70,10 +70,10 @@ export function EncoderPage() {
   };
 
   return (
-    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
+    <div className="container-page pb-16 pt-4 sm:pt-9 lg:pb-20 lg:pt-12">
       <ToolPageHeader title={t('Encode & Encrypt', '编码与加密')} />
 
-      <div className="mt-8 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_356px]">
+      <div className="mt-4 sm:mt-8 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_356px]">
         <InputCard
           className="lg:col-start-1 lg:row-start-1"
           inputKind={encoder.inputKind}

@@ -31,10 +31,10 @@ export function TimestampPage() {
   };
 
   return (
-    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
+    <div className="container-page pb-16 pt-4 sm:pt-9 lg:pb-20 lg:pt-12">
       <ToolPageHeader title={t('Timestamp Converter', '时间戳转换')} />
 
-      <section className="mt-8 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
+      <section className="mt-4 sm:mt-8 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
         <div className="grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <TimestampInput
             mode={timestamp.mode}
