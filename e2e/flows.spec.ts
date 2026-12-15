@@ -28,7 +28,7 @@ test.describe('interactive flows', () => {
     await page.keyboard.type('chmod');
     const listbox = page.getByRole('listbox');
     await expect(listbox).toBeVisible();
-    await expect(page.getByRole('option').first()).toContainText('Chmod');
+    await expect(listbox.getByRole('option').first()).toContainText('Chmod');
     await expect(search).toHaveAttribute('aria-expanded', 'true');
 
     await page.keyboard.press('Enter');
@@ -263,11 +263,11 @@ test.describe('interactive flows', () => {
     await nodeInput.waitFor({ state: 'visible' });
     await nodeInput.fill('QA Persistence Node');
     await page.keyboard.press('Enter');
-    await expect
-      .poll(async () => /Saved|已保存/.test(await page.locator('body').innerText()), {
-        timeout: 15_000,
-      })
-      .toBe(true);
+    const status = page.locator('[data-save-state]');
+    await expect(status).toHaveAttribute('data-save-state', 'saved', { timeout: 15_000 });
+    await expect(status).toHaveAttribute('title', 'Saved');
+    await expect(status).toHaveText('Saved');
+    expect(await status.evaluate((element) => element.clientWidth)).toBeLessThanOrEqual(16);
 
     const databases = await page.evaluate(async () => {
       if (!('indexedDB' in window) || !indexedDB.databases) return [];

@@ -1,5 +1,4 @@
 import { usePageMeta } from '../hooks/useSiteMeta';
-import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { ReactionTest } from '../components/reaction/ReactionTest';
 import { t } from '../lib/i18n';
 
@@ -13,10 +12,10 @@ export function ReactionTestPage() {
   );
 
   return (
-    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('Reaction Time Test', '反应速度测试')} />
+    <div className="container-page tool-page max-w-[840px]">
+      <h1 className="tool-title">{t('Reaction Time Test', '反应速度测试')}</h1>
 
-      <div className="mx-auto mt-8 max-w-[760px]">
+      <div className="mx-auto max-w-[760px]">
         <ReactionTest />
       </div>
     </div>

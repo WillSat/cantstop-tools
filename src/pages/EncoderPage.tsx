@@ -2,7 +2,6 @@ import { useCallback, useEffect } from 'react';
 import { useEncoder } from '../hooks/useEncoder';
 import { usePageMeta, useWindowPaste } from '../hooks/useSiteMeta';
 import { useToast } from '../components/ui/Toast';
-import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { InputCard } from '../components/encoder/InputCard';
 import { OperationPanel } from '../components/encoder/OperationPanel';
@@ -70,10 +69,10 @@ export function EncoderPage() {
   };
 
   return (
-    <div className="container-page pb-16 pt-4 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('Encode & Encrypt', '编码与加密')} />
+    <div className="container-page tool-page">
+      <h1 className="tool-title">{t('Encode & Encrypt', '编码与加密')}</h1>
 
-      <div className="mt-4 sm:mt-8 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_356px]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_356px]">
         <InputCard
           className="lg:col-start-1 lg:row-start-1"
           inputKind={encoder.inputKind}

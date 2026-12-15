@@ -28,7 +28,7 @@ export const SOUND_PRESETS: SoundPreset[] = [
   {
     id: 'click',
     labelEn: 'Click',
-    descriptionEn: 'High-frequency click',
+    descriptionEn: 'High pitch',
     label: '清脆',
     description: '高频点击',
   },

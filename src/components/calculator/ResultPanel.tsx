@@ -142,7 +142,7 @@ function SolutionRow({ variable, solution }: { variable: string; solution: Calcu
       </div>
       {solution.approxLatex ? (
         <div className="mt-1.5 flex items-start gap-1.5 border-t border-line/70 pt-1.5">
-          <span className="mt-1 shrink-0 font-mono text-[10.5px] text-faint">≈</span>
+          <span className="mt-1 shrink-0 font-mono text-xs text-faint">≈</span>
           <div className="calc-hscroll max-w-full overflow-x-auto">
             <StaticMath latex={solution.approxLatex} className="text-[13px] text-muted" />
           </div>
@@ -236,7 +236,7 @@ export function ResultPanel({
       <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-3 sm:px-5">
         <h2 className="text-[13px] font-medium text-ink">{title}</h2>
         <span
-          className={cn('inline-flex items-center gap-1.5 font-mono text-[10.5px]', status.tone)}
+          className={cn('inline-flex items-center gap-1.5 font-mono text-xs', status.tone)}
           aria-live="polite"
         >
           <span className={cn('size-1.5 rounded-full', status.dot)} aria-hidden="true" />
@@ -245,7 +245,7 @@ export function ResultPanel({
       </div>
 
       <div className="flex flex-1 flex-col p-4 sm:p-5" aria-live="polite">
-        <div className="flex min-h-[320px] flex-1 flex-col">
+        <div className="flex min-h-[160px] lg:min-h-[320px] flex-1 flex-col">
           {isRunning ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 py-10 text-center">
               <span className="pulse-dot size-2 rounded-full bg-accent" />
@@ -254,7 +254,7 @@ export function ResultPanel({
                   ? t('Loading the math engine…', '正在加载数学引擎…')
                   : t('Computing…', '正在计算…')}
               </p>
-              <p className="text-[10.5px] leading-relaxed text-faint">
+              <p className="text-xs leading-relaxed text-faint">
                 {engineStatus === 'loading'
                   ? t(
                       'The first run loads the engine once; later runs are instant.',
@@ -276,7 +276,7 @@ export function ResultPanel({
                   <p className="mt-1 text-[12px] text-muted">
                     {t('The math engine could not be loaded.', '数学引擎加载失败。')}
                   </p>
-                  <p className="max-w-[260px] text-[10.5px] leading-relaxed text-faint">
+                  <p className="max-w-[260px] text-xs leading-relaxed text-faint">
                     {t(
                       'Check your connection, then press Evaluate to try again.',
                       '请检查网络连接，然后再次点击计算重试。',
@@ -290,7 +290,7 @@ export function ResultPanel({
                       ? t('Press Enter to evaluate', '按回车开始计算')
                       : t('Your answer appears here', '结果将显示在这里')}
                   </p>
-                  <p className="max-w-[260px] text-[10.5px] leading-relaxed text-faint">
+                  <p className="max-w-[260px] text-xs leading-relaxed text-faint">
                     {t('Results are kept exact whenever possible.', '会尽可能保留精确形式。')}
                   </p>
                 </>
@@ -300,12 +300,14 @@ export function ResultPanel({
 
           {!isRunning && result?.kind === 'value' ? (
             <div className="flex flex-1 flex-col">
-              <span className="mono-label text-[10px] uppercase tracking-[0.12em]">
-                {result.exactOmitted ? t('Approximate result', '近似结果') : t('Value', '结果')}
+              <span className="mono-label">
+                {result.exactOmitted
+                  ? t('Approximate result', '近似结果')
+                  : t('Exact value', '精确值')}
               </span>
 
               {result.exactLatex ? (
-                <div className="calc-hscroll mt-2 max-w-full overflow-x-auto pb-1">
+                <div className="calc-hscroll mt-3 max-w-full overflow-x-auto py-4 text-center">
                   <StaticMath
                     latex={result.exactLatex}
                     display
@@ -315,20 +317,22 @@ export function ResultPanel({
               ) : null}
 
               {result.approxLatex ? (
-                <div className="mt-3 flex items-start gap-2 border-t border-line pt-3">
-                  <span className="mt-0.5 shrink-0 font-mono text-[12px] text-faint">≈</span>
+                <div className="mt-3 flex flex-col gap-3 border-t border-line pt-5">
+                  {result.exactLatex && (
+                    <span className="mono-label">{t('Approximation', '近似值')}</span>
+                  )}
                   <div className="calc-hscroll max-w-full overflow-x-auto">
                     <StaticMath
                       latex={result.approxLatex}
                       display
-                      className="text-[15px] text-ink"
+                      className="text-[19px] text-ink"
                     />
                   </div>
                 </div>
               ) : null}
 
               {result.exactOmitted ? (
-                <p className="mt-3 text-[10.5px] leading-relaxed text-faint">
+                <p className="mt-3 text-xs leading-relaxed text-faint">
                   {t(
                     'The exact form is too long to display; the decimal approximation is shown instead.',
                     '精确形式过长无法显示，此处显示数值近似。',
@@ -337,7 +341,7 @@ export function ResultPanel({
               ) : null}
 
               {result.hasVariables ? (
-                <p className="mt-3 text-[10.5px] leading-relaxed text-faint">
+                <p className="mt-3 text-xs leading-relaxed text-faint">
                   {t(
                     'Symbolic result — substitute the variable with a value to get a number.',
                     '符号结果 — 代入变量的值即可得到数值。',
@@ -414,7 +418,7 @@ export function ResultPanel({
 
               {result.state === 'solved' ? (
                 <>
-                  <span className="mono-label text-[10px] uppercase tracking-[0.12em]">
+                  <span className="mono-label">
                     {t('Solved for', '求解变量')}{' '}
                     <span className="text-ink">{result.variable}</span>
                   </span>
@@ -431,7 +435,7 @@ export function ResultPanel({
                   {result.complex || result.principal || result.truncated ? (
                     <div className="mt-3 space-y-1">
                       {result.complex ? (
-                        <p className="flex items-start gap-1.5 text-[10.5px] leading-relaxed text-faint">
+                        <p className="flex items-start gap-1.5 text-xs leading-relaxed text-faint">
                           <InfoIcon size={11} className="mt-0.5 shrink-0" />
                           {t(
                             'Complex solutions are included; i is the imaginary unit.',
@@ -440,7 +444,7 @@ export function ResultPanel({
                         </p>
                       ) : null}
                       {result.principal ? (
-                        <p className="flex items-start gap-1.5 text-[10.5px] leading-relaxed text-faint">
+                        <p className="flex items-start gap-1.5 text-xs leading-relaxed text-faint">
                           <InfoIcon size={11} className="mt-0.5 shrink-0" />
                           {t(
                             'Principal roots within one period are shown; trigonometric solutions repeat periodically.',
@@ -449,7 +453,7 @@ export function ResultPanel({
                         </p>
                       ) : null}
                       {result.truncated ? (
-                        <p className="flex items-start gap-1.5 text-[10.5px] leading-relaxed text-faint">
+                        <p className="flex items-start gap-1.5 text-xs leading-relaxed text-faint">
                           <InfoIcon size={11} className="mt-0.5 shrink-0" />
                           {t('Only the first solutions are displayed.', '仅显示前若干个解。')}
                         </p>
@@ -487,14 +491,14 @@ export function ResultPanel({
                       {errorInfo?.description}
                     </p>
                     {result.detail ? (
-                      <p className="mt-2 break-all rounded-md bg-danger/10 px-2 py-1 font-mono text-[10.5px] text-danger/80">
+                      <p className="mt-2 break-all rounded-md bg-danger/10 px-2 py-1 font-mono text-xs text-danger/80">
                         {result.detail}
                       </p>
                     ) : null}
                   </div>
                 </div>
               </div>
-              <p className="mt-3 text-[10.5px] leading-relaxed text-faint">
+              <p className="mt-3 text-xs leading-relaxed text-faint">
                 {t('Edit the formula, then run it again.', '修改公式后再次计算。')}
               </p>
             </div>

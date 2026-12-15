@@ -45,7 +45,7 @@ export function BaseConverterField({
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5 transition-colors focus-within:bg-sunken/20 sm:flex-nowrap sm:px-5',
+        'flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5 transition-colors focus-within:bg-accent-soft/70 focus-within:shadow-[inset_3px_0_var(--accent)] sm:flex-nowrap sm:px-5',
         className,
       )}
     >
@@ -55,7 +55,7 @@ export function BaseConverterField({
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-faint">
               {badge}
             </span>
-            <span className="text-[11.5px] font-medium text-ink">{name}</span>
+            <span className="text-[13px] font-medium text-ink">{name}</span>
           </span>
           <span className="mt-0.5 block text-[10px] leading-relaxed text-faint">{digits}</span>
         </label>
@@ -82,10 +82,10 @@ export function BaseConverterField({
           spellCheck={false}
           placeholder={placeholder}
           className={cn(
-            'h-10.5 w-full min-w-0 rounded-xl border px-3 font-mono text-[13px] tracking-[0.01em] text-ink outline-none transition-colors placeholder:font-sans placeholder:text-[11px] placeholder:text-faint focus:border-accent/60 focus:bg-surface',
+            'h-10.5 w-full min-w-0 rounded-xl border px-3 font-mono text-base tracking-[0.01em] text-ink outline-none transition-colors placeholder:font-sans placeholder:text-[11px] placeholder:text-faint focus:border-accent/60 focus:bg-surface',
             error
               ? 'border-danger/50 bg-danger/5 focus:border-danger/60'
-              : 'border-line bg-sunken/20',
+              : 'border-line bg-surface',
           )}
         />
         {error ? (

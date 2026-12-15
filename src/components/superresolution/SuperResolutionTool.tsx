@@ -28,13 +28,14 @@ import { FileDropzone } from '../common/FileDropzone';
 import { AlertIcon, CloseIcon, DownloadIcon, ImageIcon, SpinnerIcon } from '../icons';
 import { Button } from '../ui/Button';
 import { useToast } from '../ui/Toast';
+import { Comparison } from './Comparison';
 import { ModelPicker } from './ModelPicker';
 import { ProgressPanel } from './ProgressPanel';
 import type { WorkProgress } from './progress';
 
 type Phase = 'idle' | 'probing' | 'ready' | 'working' | 'done';
 type GpuState = 'checking' | 'ready' | 'unsupported';
-type PreviewView = 'source' | 'result';
+type PreviewView = 'source' | 'result' | 'compare';
 
 interface SourceImage {
   file: File;
@@ -494,7 +495,7 @@ export function SuperResolutionTool() {
         height: outputResult.height,
         scale: spec.scale,
       });
-      setView('result');
+      setView('compare');
       setProgress(null);
       setPhase('done');
     } catch (startError) {
@@ -526,7 +527,7 @@ export function SuperResolutionTool() {
 
   if (!source) {
     return (
-      <div className="mx-auto mt-7 max-w-[960px] space-y-3">
+      <div className="mx-auto max-w-[960px] space-y-3">
         {gpu === 'unsupported' ? (
           <div className="rounded-[24px] border border-line bg-surface p-5 shadow-panel sm:p-6">
             <div className="flex items-start gap-3">
@@ -584,7 +585,7 @@ export function SuperResolutionTool() {
   }
 
   return (
-    <div className="mx-auto mt-7 max-w-[1120px]">
+    <div className="mx-auto max-w-[1120px]">
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_344px] lg:gap-6">
         <div className="min-w-0 space-y-3">
           <FileDropzone
@@ -631,6 +632,7 @@ export function SuperResolutionTool() {
                 >
                   {(
                     [
+                      ['compare', t('Compare', '对照')],
                       ['source', t('Source', '原图')],
                       ['result', t('Result', '结果')],
                     ] as const
@@ -654,7 +656,14 @@ export function SuperResolutionTool() {
 
             <div className="p-3 sm:p-4">
               <div className="checkerboard flex min-h-[260px] items-center justify-center overflow-hidden rounded-xl border border-line p-2">
-                {displayImage ? (
+                {view === 'compare' && result ? (
+                  <Comparison
+                    key={result.url}
+                    original={source.file}
+                    resultUrl={result.url}
+                    thumbnail={source.thumbnail}
+                  />
+                ) : displayImage ? (
                   <img
                     src={displayImage}
                     alt={displayAlt}

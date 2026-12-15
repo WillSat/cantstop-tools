@@ -210,7 +210,7 @@ function MindMapEditor({
     const timer = window.setTimeout(() => meta.setAttribute('content', browserTopColor), 0);
     return () => {
       window.clearTimeout(timer);
-      meta.setAttribute('content', resolvedTheme === 'dark' ? '#0e0f0d' : '#f5f2ea');
+      meta.setAttribute('content', resolvedTheme === 'dark' ? '#121310' : '#f7f5ef');
     };
   }, [browserTopColor, resolvedTheme]);
 
@@ -1857,8 +1857,8 @@ function MindMapEditor({
         className="mm-ambient pointer-events-none absolute inset-0 overflow-hidden"
         aria-hidden="true"
       >
-        <div className="absolute -left-40 -top-40 size-[560px] rounded-full bg-[radial-gradient(circle,rgba(64,143,129,0.11),transparent_68%)] blur-3xl" />
-        <div className="absolute -bottom-56 right-[-10%] size-[680px] rounded-full bg-[radial-gradient(circle,rgba(187,139,83,0.09),transparent_68%)] blur-3xl" />
+        <div className="absolute -left-40 -top-40 size-[560px] rounded-full bg-[radial-gradient(circle,rgba(73,104,88,0.045),transparent_68%)] blur-3xl" />
+        <div className="absolute -bottom-56 right-[-10%] size-[680px] rounded-full bg-[radial-gradient(circle,rgba(187,139,83,0.04),transparent_68%)] blur-3xl" />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.18),rgba(255,255,255,0))]" />
       </div>
 
@@ -2301,23 +2301,6 @@ function MindMapEditor({
             onLeave={leaveBlocked ? handleLeaveWithoutSaving : undefined}
             leaveLabel={t('Leave without saving', '不保存并离开')}
           />
-        ) : null}
-
-        {viewMode === 'canvas' && layout.focusPath.length > 1 ? (
-          <div data-mm-ui className="pointer-events-auto ml-2 mt-2">
-            <button
-              type="button"
-              onClick={goBackPage}
-              aria-label={t('Back to subpage', '返回子页面')}
-              title={t('Back to subpage', '返回子页面')}
-              className={cn(
-                GLASS,
-                'flex size-12 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.68)] transition-colors hover:text-[rgb(var(--mm-ink-strong))]',
-              )}
-            >
-              <ArrowLeftIcon size={18} />
-            </button>
-          </div>
         ) : null}
       </div>
 

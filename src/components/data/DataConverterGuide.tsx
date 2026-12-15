@@ -1,3 +1,4 @@
+import { Guide } from '../common/Guide';
 import { t } from '../../lib/i18n';
 
 function Bullet({ children }: { children: string }) {
@@ -11,11 +12,8 @@ function Bullet({ children }: { children: string }) {
 
 export function DataConverterGuide() {
   return (
-    <section className="mt-4 rounded-[24px] border border-line bg-surface/60 p-5 sm:p-6">
-      <h2 className="text-[13px] font-medium text-ink">
-        {t('About the data converter', '关于数据格式转换')}
-      </h2>
-      <p className="mt-2 max-w-[760px] text-[11.5px] leading-relaxed text-muted">
+    <Guide title={t('About the data converter', '关于数据格式转换')}>
+      <p className="mt-2 max-w-[760px] text-[13px] leading-relaxed text-muted">
         {t(
           'Convert between the formats used for configuration and tabular data. Everything runs locally in your browser; files are never uploaded.',
           '在配置数据与表格数据常用的四种格式之间转换。所有处理都在浏览器本地完成，文件不会上传。',
@@ -24,8 +22,8 @@ export function DataConverterGuide() {
 
       <div className="mt-5 grid gap-6 sm:grid-cols-2">
         <div>
-          <h3 className="text-[12px] font-medium text-ink">{t('Conversion rules', '转换规则')}</h3>
-          <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-muted">
+          <h3 className="text-sm font-medium text-ink">{t('Conversion rules', '转换规则')}</h3>
+          <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-muted">
             <Bullet>
               {t(
                 'CSV input: the delimiter can be auto-detected, and the first row can be treated as headers.',
@@ -54,10 +52,8 @@ export function DataConverterGuide() {
         </div>
 
         <div>
-          <h3 className="text-[12px] font-medium text-ink">
-            {t('Files and output', '文件与结果')}
-          </h3>
-          <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-muted">
+          <h3 className="text-sm font-medium text-ink">{t('Files and output', '文件与结果')}</h3>
+          <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-muted">
             <Bullet>
               {t(
                 'Upload a file to detect its format automatically, or paste text directly.',
@@ -83,6 +79,6 @@ export function DataConverterGuide() {
       <p className="mt-4 text-[10.5px] leading-relaxed text-faint">
         {t('The input limit is 2,000,000 characters.', '输入上限为 2,000,000 字符。')}
       </p>
-    </section>
+    </Guide>
   );
 }

@@ -387,7 +387,7 @@ function PaletteButton({
         } else if (entry.insert) onInsert(entry.insert);
       }}
       style={{ outlineOffset: '-3px' }}
-      className={`relative flex min-w-0 items-center justify-center bg-surface p-0.5 text-ink transition-colors hover:bg-sunken/50 active:translate-y-px ${
+      className={`relative flex min-w-0 items-center justify-center focus-visible:z-10 focus-visible:outline-offset-[-3px] bg-surface p-0.5 text-ink transition-colors hover:bg-sunken/50 active:translate-y-px ${
         active ? 'ring-1 ring-inset ring-accent/60' : ''
       } ${shapeClass}`}
     >

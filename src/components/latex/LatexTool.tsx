@@ -1,3 +1,4 @@
+import { Guide } from '../common/Guide';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -480,7 +481,7 @@ export function LatexTool() {
         </div>
 
         <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
-          <div className="min-w-0">
+          <div className="contents lg:block lg:min-w-0">
             {mode === 'visual' ? (
               <div className="rounded-xl border border-line bg-surface px-3 py-2 focus-within:border-line-strong">
                 <MathFieldEditor
@@ -504,7 +505,7 @@ export function LatexTool() {
               />
             )}
 
-            <div className="mt-4">
+            <div className="order-1 min-w-0 lg:mt-4">
               <span className="text-[10.5px] font-medium text-muted">
                 {t('Insert a symbol', '插入符号')}
               </span>
@@ -534,7 +535,7 @@ export function LatexTool() {
               </div>
 
               <div
-                className="mt-2 flex w-fit max-w-full flex-wrap gap-0.5 rounded-xl bg-sunken p-1"
+                className="mt-3 flex flex-wrap gap-px overflow-hidden rounded-xl border border-line bg-line"
                 role="tabpanel"
               >
                 {activeCategory.symbols.map((symbol) => (
@@ -543,7 +544,7 @@ export function LatexTool() {
                     type="button"
                     title={symbol.latex}
                     onClick={() => insertSnippet(symbol)}
-                    className="h-9 min-w-9 rounded-md border border-line bg-surface px-2 text-[11px] leading-none text-ink-soft transition-colors hover:border-line-strong hover:bg-sunken hover:text-ink"
+                    className="min-h-11 min-w-12 flex-1 bg-surface px-2 text-sm leading-tight whitespace-nowrap text-ink transition-colors hover:bg-sunken focus-visible:outline-offset-[-3px]"
                   >
                     {symbol.label}
                   </button>
@@ -553,7 +554,7 @@ export function LatexTool() {
           </div>
 
           <div className="flex min-w-0 flex-col">
-            <div className="checkerboard relative flex min-h-[210px] flex-1 items-center justify-center overflow-auto rounded-xl border border-line p-5 text-ink">
+            <div className="checkerboard relative flex min-h-[140px] sm:min-h-[210px] flex-1 items-center justify-center overflow-auto rounded-xl border border-line p-5 text-ink">
               {isRendering ? (
                 <SpinnerIcon size={20} className="text-accent" />
               ) : svg ? (
@@ -573,7 +574,7 @@ export function LatexTool() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 lg:col-span-2">
+          <div className="order-2 flex flex-wrap items-center justify-end gap-2 lg:col-span-2">
             <Button
               size="sm"
               variant="secondary"
@@ -638,9 +639,8 @@ export function LatexTool() {
         </div>
       </section>
 
-      <section className="rounded-[24px] border border-line bg-surface/60 p-5 sm:p-6">
-        <h2 className="text-[13px] font-medium text-ink">{t('How to use', '使用说明')}</h2>
-        <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-muted">
+      <Guide title={t('How to use', '使用说明')}>
+        <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-muted">
           {[
             t(
               'Use the visual field to typeset a formula, or switch to LaTeX and type the source directly.',
@@ -665,7 +665,7 @@ export function LatexTool() {
             </li>
           ))}
         </ul>
-      </section>
+      </Guide>
     </div>
   );
 }

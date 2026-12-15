@@ -1,3 +1,4 @@
+import { Guide } from '../common/Guide';
 import { useEffect, useMemo, useState } from 'react';
 import { useToast } from '../ui/Toast';
 import { CheckIcon, CopyIcon } from '../icons';
@@ -19,7 +20,7 @@ import {
 import { t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
 
-const DEFAULT_HEX = '#99FFEE';
+const DEFAULT_HEX = '#A55C40';
 const INITIAL_HSL: HslColor = hexToHsl(DEFAULT_HEX) ?? { h: 217, s: 0.91, l: 0.6 };
 
 const FORMAT_LABELS = [
@@ -59,6 +60,7 @@ export function ColorTool() {
   const [hsl, setHsl] = useState<HslColor>(INITIAL_HSL);
   const [hexDraft, setHexDraft] = useState(hslToHex(INITIAL_HSL));
   const [selectedHarmony, setSelectedHarmony] = useState<HarmonyId>('complementary');
+  const [texture, setTexture] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [copiedSwatch, setCopiedSwatch] = useState<string | null>(null);
 
@@ -123,21 +125,30 @@ export function ColorTool() {
               className="relative flex min-h-[178px] flex-col overflow-hidden rounded-xl px-5 py-4"
               style={{ backgroundColor: hex, color: ink }}
             >
-              <WaterCanvas hex={hex} />
+              {texture && <WaterCanvas hex={hex} />}
               <div
                 className="relative z-10 flex flex-1 flex-col justify-between"
                 style={{
-                  textShadow:
-                    ink === '#FFFFFF'
+                  textShadow: !texture
+                    ? undefined
+                    : ink === '#FFFFFF'
                       ? '0 1px 3px rgba(0, 0, 0, 0.65), 0 2px 12px rgba(0, 0, 0, 0.5)'
                       : '0 1px 3px rgba(255, 255, 255, 0.65), 0 2px 12px rgba(255, 255, 255, 0.5)',
                 }}
               >
-                <span className="text-[10px] font-medium uppercase tracking-[0.16em] opacity-70">
+                <div className="flex items-center justify-between gap-2 text-xs font-medium">
                   {t('Current color', '当前颜色')}
-                </span>
+                  <button
+                    type="button"
+                    className="h-9 rounded-full border border-current/40 px-3 hover:border-current"
+                    aria-pressed={texture}
+                    onClick={() => setTexture(!texture)}
+                  >
+                    {texture ? t('Solid color', '恢复纯色') : t('Water effect', '预览水纹')}
+                  </button>
+                </div>
                 <div className="flex flex-wrap items-end justify-between gap-3">
-                  <p className="font-mono text-[clamp(22px,3.2vw,34px)] font-medium leading-none tracking-[0.02em]">
+                  <p className="uppercase font-mono text-[clamp(28px,3.4vw,42px)] font-medium leading-none tracking-[0.02em]">
                     {hex}
                   </p>
                   <p className="font-mono text-[10px] font-medium leading-relaxed opacity-95">
@@ -177,7 +188,7 @@ export function ColorTool() {
 
             <div className="mt-4 space-y-3">
               <label className="block">
-                <span className="flex items-center justify-between text-[10px] text-muted">
+                <span className="flex items-center justify-between text-xs text-muted">
                   <span>{t('Hue', '色相')}</span>
                   <span className="font-mono text-faint">{Math.round(hsl.h)}°</span>
                 </span>
@@ -194,7 +205,7 @@ export function ColorTool() {
                 />
               </label>
               <label className="block">
-                <span className="flex items-center justify-between text-[10px] text-muted">
+                <span className="flex items-center justify-between text-xs text-muted">
                   <span>{t('Saturation', '饱和度')}</span>
                   <span className="font-mono text-faint">{Math.round(hsl.s * 100)}%</span>
                 </span>
@@ -211,7 +222,7 @@ export function ColorTool() {
                 />
               </label>
               <label className="block">
-                <span className="flex items-center justify-between text-[10px] text-muted">
+                <span className="flex items-center justify-between text-xs text-muted">
                   <span>{t('Lightness', '明度')}</span>
                   <span className="font-mono text-faint">{Math.round(hsl.l * 100)}%</span>
                 </span>
@@ -240,8 +251,8 @@ export function ColorTool() {
                 const value = formats[key];
                 return (
                   <div key={key} className="flex items-center gap-2 px-3 py-2">
-                    <span className="w-12 shrink-0 font-mono text-[10px] text-faint">{label}</span>
-                    <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-ink-soft">
+                    <span className="w-14 shrink-0 font-mono text-[11px] text-faint">{label}</span>
+                    <code className="min-w-0 flex-1 wrap-anywhere font-mono text-[13px] text-ink-soft">
                       {value}
                     </code>
                     <button
@@ -402,9 +413,8 @@ export function ColorTool() {
         </div>
       </section>
 
-      <section className="rounded-[24px] border border-line bg-surface/60 p-5 sm:p-6">
-        <h2 className="text-[13px] font-medium text-ink">{t('How to use', '使用说明')}</h2>
-        <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-muted">
+      <Guide title={t('How to use', '使用说明')}>
+        <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-muted">
           {[
             t(
               'Enter a HEX value, use the native color picker, drag the saturation/lightness plane, or rotate the hue wheel.',
@@ -425,7 +435,7 @@ export function ColorTool() {
             </li>
           ))}
         </ul>
-      </section>
+      </Guide>
     </div>
   );
 }

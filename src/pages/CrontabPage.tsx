@@ -1,5 +1,4 @@
 import { usePageMeta } from '../hooks/useSiteMeta';
-import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { CronCalculator } from '../components/cron/CronCalculator';
 import { t } from '../lib/i18n';
@@ -14,10 +13,10 @@ export function CrontabPage() {
   );
 
   return (
-    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('Crontab Calculator', 'Crontab 执行时间计算')} />
+    <div className="container-page tool-page max-w-[840px]">
+      <h1 className="tool-title">{t('Crontab Calculator', 'Crontab 执行时间计算')}</h1>
 
-      <div className="mx-auto mt-8 max-w-[720px]">
+      <div className="mx-auto max-w-[720px]">
         <CronCalculator />
         <ToolGuide id="crontab" />
       </div>

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { t } from '../../lib/i18n';
 import {
   ArrowLeftIcon,
+  LogoMark,
+  SpinnerIcon,
   DownloadIcon,
   FileTextIcon,
   LockIcon,
@@ -13,10 +15,14 @@ import {
 } from '../icons';
 import { useToast } from '../ui/Toast';
 import { cn } from '../../lib/utils';
-import { MINDMAP_THEMES, type MindMapFileSummary } from '../../lib/mindmap';
+import type { MindMapFileSummary } from '../../lib/mindmap';
 import type { MindMapStorageError, MindMapStorageInitResult } from '../../lib/mindmapStorage';
 import type { ThemePreference } from '../../hooks/useTheme';
-import { MM_GLASS } from './mindmapStyles';
+import { Button } from '../ui/Button';
+import { Dialog } from '../ui/Dialog';
+import { IconButton } from '../ui/IconButton';
+import { MoreIcon } from './MindMapIcons';
+import { MindMapCover } from './MindMapCover';
 import { MindMapThemeToggle } from './MindMapThemeToggle';
 import { MindMapErrorBanner, MindMapStorageNotice } from './MindMapStorageUi';
 
@@ -45,34 +51,6 @@ interface MindMapOverviewProps {
   onRetryError: () => void;
   theme: ThemePreference;
   onThemeChange: (theme: ThemePreference) => void;
-}
-
-function MapGlyph({ hue }: { hue: number }) {
-  return (
-    <svg
-      width={26}
-      height={26}
-      viewBox="0 0 28 28"
-      fill="none"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <circle cx="7" cy="14" r="4" fill={`hsl(${hue} 46% 46%)`} />
-      <circle cx="21" cy="7" r="3" fill={`hsl(${hue} 38% 64%)`} />
-      <circle cx="21" cy="21" r="3" fill={`hsl(${hue} 38% 64%)`} />
-      <path
-        d="M11 14h3c2 0 2-7 4-7M14 14c2 0 2 7 4 7"
-        stroke={`hsl(${hue} 35% 52% / 0.65)`}
-        strokeWidth="1.2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function rootColor(theme: number): string {
-  const hue = MINDMAP_THEMES[Math.max(0, Math.min(MINDMAP_THEMES.length - 1, theme))]?.hue ?? 201;
-  return `hsl(${hue} 46% 44%)`;
 }
 
 function relativeTime(iso: string): string {
@@ -113,17 +91,6 @@ export function MindMapOverview({
 }: MindMapOverviewProps) {
   const toast = useToast();
 
-  useEffect(() => {
-    const previousBody = document.body.style.overflow;
-    const previousHtml = document.documentElement.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previousBody;
-      document.documentElement.style.overflow = previousHtml;
-    };
-  }, []);
-
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
@@ -133,14 +100,28 @@ export function MindMapOverview({
   const [backupBusy, setBackupBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
+  const [actionsId, setActionsId] = useState<string | null>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  const closeActions = () => {
+    triggerRef.current?.focus({ preventScroll: true });
+    setActionsId(null);
+  };
+
   useEffect(() => {
-    if (!deleteTarget) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setDeleteTarget(null);
+    if (!actionsId) return;
+    const panel = panelRef.current;
+    if (panel && panel.getBoundingClientRect().top < 0) {
+      panel.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+    const dismiss = (event: PointerEvent) => {
+      if (!actionsRef.current?.contains(event.target as Node)) setActionsId(null);
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [deleteTarget]);
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [actionsId]);
 
   const commitRename = async () => {
     if (!renamingId) return;
@@ -202,83 +183,86 @@ export function MindMapOverview({
     }
   };
 
-  return (
-    <div className="mindmap-root fixed inset-0 flex flex-col overflow-hidden bg-[var(--mm-page-bg)] font-sans text-[rgb(var(--mm-ink))]">
-      <div
-        className="mm-ambient pointer-events-none absolute inset-0 overflow-hidden"
-        aria-hidden="true"
+  const fileActions = (
+    <div className="flex items-center gap-2 sm:gap-3">
+      <Button
+        variant="secondary"
+        icon={<UploadIcon size={16} />}
+        onClick={() => fileInputRef.current?.click()}
+        loading={importing}
+        aria-label={t('Import JSON', '导入 JSON')}
+        title={t('Import JSON', '导入 JSON')}
+        className="max-sm:px-3"
       >
-        <div className="absolute -left-40 -top-40 size-[560px] rounded-full bg-[radial-gradient(circle,rgba(64,143,129,0.11),transparent_68%)] blur-3xl" />
-        <div className="absolute -bottom-56 right-[-10%] size-[680px] rounded-full bg-[radial-gradient(circle,rgba(187,139,83,0.09),transparent_68%)] blur-3xl" />
-      </div>
-      <div
-        className="pointer-events-none absolute inset-0 opacity-45"
-        style={{
-          backgroundImage:
-            'radial-gradient(circle, rgb(var(--mm-canvas-pattern) / var(--mm-canvas-pattern-alpha)) 1px, transparent 1.2px)',
-          backgroundSize: '30px 30px',
-          backgroundPosition: '0 0',
-        }}
-        aria-hidden="true"
-      />
+        <span className={files.length ? 'max-[360px]:hidden' : undefined}>
+          {t('Import', '导入')}
+          <span className="hidden sm:inline"> JSON</span>
+        </span>
+      </Button>
+      <Button
+        onClick={onCreate}
+        loading={creating}
+        icon={<PlusIcon size={17} />}
+        className="max-sm:px-3"
+      >
+        {creating ? t('Creating…', '创建中…') : t('New file', '新建文件')}
+      </Button>
+    </div>
+  );
 
-      <div className="relative z-10 flex items-start justify-between gap-2 p-3 sm:p-5">
-        <div className={cn(MM_GLASS, 'flex items-center gap-2 rounded-2xl p-1.5 pr-3')}>
-          <Link
-            to="/"
-            aria-label={t('Back to toolbox', '返回工具箱')}
-            title={t('Back to toolbox', '返回工具箱')}
-            className="flex size-9 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.65)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
-          >
-            <ArrowLeftIcon size={16} />
-          </Link>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <h1 className="text-[13px] font-semibold tracking-[-0.01em]">
-                {t('Mind Map', '思维导图')}
-              </h1>
+  return (
+    <div className="mindmap-root text-ink">
+      <div className="min-h-dvh bg-paper pt-[env(safe-area-inset-top)]">
+        <header className="border-b border-line">
+          <div className="container-page flex h-15 items-center gap-3 sm:h-[68px] sm:gap-4">
+            <Link
+              to="/"
+              aria-label={t('Back to toolbox', '返回工具箱')}
+              title={t('Back to toolbox', '返回工具箱')}
+              className="inline-flex h-10 min-w-9 items-center justify-center gap-2.5 rounded-full max-sm:border max-sm:border-line max-sm:bg-surface"
+            >
+              <ArrowLeftIcon size={16} className="sm:hidden" />
+              <LogoMark size={28} className="hidden sm:block" />
+              <span className="hidden pt-1 font-serif text-[1.75rem] leading-none font-[540] tracking-[-.045em] sm:inline">
+                Cantstop
+              </span>
+            </Link>
+            <span
+              aria-hidden="true"
+              className="hidden text-lg font-light text-line-strong sm:inline"
+            >
+              /
+            </span>
+            <h1 className="text-[15px] font-medium">{t('Mind Map', '思维导图')}</h1>
+            <div className="ml-auto flex items-center gap-1 sm:gap-3">
+              {files.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon={<DownloadIcon size={16} />}
+                  loading={backupBusy}
+                  onClick={() => void exportBackup()}
+                  title={t('Export all maps as backup JSON', '导出全部导图为 JSON 备份')}
+                  className="max-sm:px-2"
+                >
+                  {t('Back up all', '备份全部')}
+                </Button>
+              )}
+              <MindMapThemeToggle theme={theme} onChange={onThemeChange} />
             </div>
           </div>
-          <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={(event) => {
-              void importFile(event.target.files?.[0]);
-              event.target.value = '';
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={importing}
-            title={t('Import JSON', '导入 JSON')}
-            aria-label={t('Import JSON', '导入 JSON')}
-            className="flex size-9 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.65)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:opacity-35"
-          >
-            <UploadIcon size={15} />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              void exportBackup();
-            }}
-            disabled={backupBusy || files.length === 0}
-            title={t('Export all maps as backup JSON', '导出全部导图为 JSON 备份')}
-            aria-label={t('Export all maps as backup JSON', '导出全部导图为 JSON 备份')}
-            className="flex size-9 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.65)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-35"
-          >
-            <DownloadIcon size={15} />
-          </button>
-          <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
-          <MindMapThemeToggle theme={theme} onChange={onThemeChange} />
-        </div>
-      </div>
-
-      <main className="relative z-10 flex-1 overflow-y-auto overscroll-contain px-4 pb-16 pt-14 sm:px-8 sm:pt-20">
-        <div className="mx-auto w-full max-w-[1080px]">
+        </header>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={(event) => {
+            void importFile(event.target.files?.[0]);
+            event.target.value = '';
+          }}
+        />
+        <main className="container-page pt-7 pb-16 sm:pt-12 lg:pt-16">
           {error ? (
             <MindMapErrorBanner
               error={error.error}
@@ -303,290 +287,225 @@ export function MindMapOverview({
             className="mb-3"
           />
 
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-[rgb(var(--mm-ink)/0.40)]">
-                {String(files.length).padStart(2, '0')} {t('files', '个文件')}
-              </p>
-              <h2 className="mt-1 text-[clamp(1.8rem,4vw,2.5rem)] font-semibold tracking-[-0.04em]">
-                {t('Maps', '我的文件')}
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={onCreate}
-              disabled={creating}
-              className="flex h-10 items-center gap-2 rounded-xl bg-[rgb(var(--mm-ink-strong))] px-4 text-[11px] font-semibold text-[rgb(var(--mm-glass-bg))] shadow-[0_12px_30px_rgba(24,27,22,0.18)] transition-transform hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-60"
-            >
-              <PlusIcon size={14} />
-              {creating ? t('Creating…', '创建中…') : t('New file', '新建文件')}
-            </button>
-          </div>
-
           {files.length === 0 ? (
-            <div className={cn(MM_GLASS, 'rounded-3xl px-6 py-14 text-center')}>
-              <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[rgb(var(--mm-hover)/0.05)]">
-                <MapGlyph hue={160} />
-              </div>
-              <p className="mt-4 text-[14px] font-medium">{t('No maps yet.', '还没有文件。')}</p>
-              <div className="mt-5 flex flex-wrap justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={onCreate}
-                  disabled={creating}
-                  className="flex h-9 items-center gap-1.5 rounded-xl bg-[rgb(var(--mm-ink-strong))] px-3.5 text-[10px] font-semibold text-[rgb(var(--mm-glass-bg))] disabled:pointer-events-none disabled:opacity-60"
-                >
-                  <PlusIcon size={13} />
-                  {creating ? t('Creating…', '创建中…') : t('New file', '新建文件')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={importing}
-                  className="flex h-9 items-center gap-1.5 rounded-xl border border-[rgb(var(--mm-glass-border)/0.10)] bg-[rgb(var(--mm-glass-bg)/0.50)] px-3.5 text-[10px] font-medium disabled:pointer-events-none disabled:opacity-60"
-                >
-                  <UploadIcon size={13} />
-                  {t('Import JSON', '导入 JSON')}
-                </button>
-              </div>
+            <div className="flex flex-col items-center pt-[8vh] text-center">
+              <MindMapCover />
+              <h2 className="mt-4 text-2xl font-semibold tracking-tight text-balance">
+                {t('Create your first mind map', '创建第一张思维导图')}
+              </h2>
+              <p className="mt-2 mb-7 text-sm text-muted">
+                {t(
+                  'Changes are saved automatically in this browser.',
+                  '文件会自动保存在当前浏览器中。',
+                )}
+              </p>
+              {fileActions}
             </div>
           ) : (
-            <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {files.map((file) => {
-                const renaming = renamingId === file.id;
-                const opening = openingId === file.id;
-                const roots = file.roots ?? [];
-                return (
-                  <article
-                    key={file.id}
-                    aria-busy={opening || undefined}
-                    className={cn(
-                      MM_GLASS,
-                      'group relative flex flex-col overflow-hidden rounded-2xl p-4 transition-colors hover:border-[rgb(var(--mm-glass-border)/0.20)]',
-                      file.locked && 'border-[rgb(var(--mm-glass-border)/0.15)]',
-                    )}
-                  >
-                    <button
-                      type="button"
-                      disabled={openingId !== null || renaming}
-                      onClick={() => onOpen(file.id)}
-                      aria-label={t(`Open ${file.name}`, `打开 ${file.name}`)}
-                      className="absolute inset-0 z-0 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--mm-ink)/0.40)] disabled:cursor-default"
-                    />
-
-                    {opening ? (
-                      <div
-                        role="status"
-                        className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center gap-2 rounded-2xl bg-[rgb(var(--mm-glass-bg)/0.72)] text-[10.5px] font-medium text-[rgb(var(--mm-ink)/0.75)] backdrop-blur-sm"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="size-4 animate-spin rounded-full border-2 border-[rgb(var(--mm-ink)/0.16)] border-t-[rgb(var(--mm-ink)/0.72)]"
-                        />
-                        {t('Opening…', '正在打开…')}
+            <>
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-7">
+                <div className="flex items-baseline gap-2.5">
+                  <h2 className="text-[22px] font-[590] leading-tight tracking-[-0.035em] sm:text-[32px]">
+                    {t('My files', '我的文件')}
+                  </h2>
+                  <span className="font-mono text-sm text-muted">{files.length}</span>
+                </div>
+                {fileActions}
+              </div>
+              <div
+                className={cn(
+                  'grid gap-4 sm:grid-cols-2 lg:gap-5',
+                  files.length >= 3 && 'lg:grid-cols-3',
+                )}
+              >
+                {files.map((file) => {
+                  const renaming = renamingId === file.id;
+                  const opening = openingId === file.id;
+                  const expanded = actionsId === file.id;
+                  return (
+                    <article
+                      key={file.id}
+                      aria-busy={opening || undefined}
+                      className="@container relative min-w-0 rounded-[20px] border border-line bg-surface transition-colors hover:border-line-strong"
+                    >
+                      <button
+                        type="button"
+                        disabled={openingId !== null || renaming}
+                        onClick={() => onOpen(file.id)}
+                        aria-label={t(`Open ${file.name}`, `打开 ${file.name}`)}
+                        title={file.name}
+                        className="absolute inset-0 rounded-[inherit]"
+                      />
+                      <div className="pointer-events-none overflow-hidden rounded-t-[19px]">
+                        <MindMapCover file={file} />
                       </div>
-                    ) : null}
-
-                    <div className="pointer-events-none relative z-10 flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
+                      <div className="pointer-events-none grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 py-4 pr-3 pl-4 sm:py-5 sm:pl-5">
                         {renaming ? (
                           <input
                             autoFocus
                             value={renameDraft}
                             onChange={(event) => setRenameDraft(event.target.value)}
-                            onBlur={() => {
-                              void commitRename();
-                            }}
-                            onClick={(event) => event.stopPropagation()}
+                            onFocus={(event) => event.currentTarget.select()}
+                            onBlur={() => void commitRename()}
                             onKeyDown={(event) => {
-                              event.stopPropagation();
+                              if (event.nativeEvent.isComposing) return;
                               if (event.key === 'Enter') void commitRename();
                               if (event.key === 'Escape') setRenamingId(null);
                             }}
                             maxLength={80}
                             aria-label={t('File name', '文件名')}
-                            className="pointer-events-auto w-full rounded-md border border-[rgb(var(--mm-glass-border)/0.15)] bg-[rgb(var(--mm-glass-bg)/0.80)] px-1.5 py-0.5 text-[13px] font-semibold outline-none"
+                            className="pointer-events-auto relative w-full rounded-md border border-line-strong bg-paper px-1.5 text-base"
                           />
                         ) : (
-                          <h3 className="truncate text-[14px] font-semibold tracking-[-0.015em]">
+                          <h3 className="truncate text-base font-semibold tracking-[-0.015em]">
                             {file.name}
                           </h3>
                         )}
-                        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-[9px] text-[rgb(var(--mm-ink)/0.40)]">
-                          <span className="whitespace-nowrap">{relativeTime(file.updatedAt)}</span>
-                          <span className="text-[rgb(var(--mm-ink)/0.20)]">/</span>
-                          <span className="whitespace-nowrap">
-                            {file.rootCount} {t('roots', '根')} / {file.nodeCount}{' '}
-                            {t('nodes', '节点')}
+                        <p className="col-span-2 flex flex-wrap items-center gap-x-1.5 text-xs text-muted tabular-nums @min-[345px]:col-span-1">
+                          <time dateTime={file.updatedAt}>{relativeTime(file.updatedAt)}</time>
+                          <span aria-hidden="true">·</span>
+                          <span>
+                            {t(
+                              file.rootCount === 1 ? '1 root' : `${file.rootCount} roots`,
+                              `${file.rootCount} 个根节点`,
+                            )}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>
+                            {t(
+                              file.nodeCount === 1 ? '1 node' : `${file.nodeCount} nodes`,
+                              `${file.nodeCount} 个节点`,
+                            )}
                           </span>
                         </p>
-                      </div>
-
-                      <div className="pointer-events-auto flex shrink-0 items-center gap-0.5 rounded-lg border border-[rgb(var(--mm-glass-border)/0.06)] bg-[rgb(var(--mm-glass-bg)/0.35)] p-0.5">
-                        <button
-                          type="button"
-                          disabled={openingId !== null || renaming}
-                          onClick={() => {
-                            void toggleFileLock(file);
-                          }}
-                          title={
-                            file.locked ? t('Unlock file', '解锁文件') : t('Lock file', '锁定文件')
-                          }
-                          aria-label={
-                            file.locked ? t('Unlock file', '解锁文件') : t('Lock file', '锁定文件')
-                          }
-                          aria-pressed={file.locked}
-                          className={cn(
-                            'flex size-9 items-center justify-center rounded-md transition-colors disabled:pointer-events-none disabled:opacity-40',
-                            file.locked
-                              ? 'bg-[rgb(var(--mm-hover)/0.08)] text-[rgb(var(--mm-ink-strong))]'
-                              : 'text-[rgb(var(--mm-ink)/0.45)] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]',
-                          )}
-                        >
-                          {file.locked ? <LockIcon size={13} /> : <UnlockIcon size={13} />}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={file.locked || openingId !== null}
-                          onClick={() => {
-                            setRenamingId(file.id);
-                            setRenameDraft(file.name);
-                          }}
-                          title={t('Rename', '重命名')}
-                          aria-label={t('Rename', '重命名')}
-                          className="flex size-9 items-center justify-center rounded-md text-[rgb(var(--mm-ink)/0.45)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-25"
-                        >
-                          <FileTextIcon size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={exportingId !== null || openingId !== null || renaming}
-                          onClick={() => {
-                            void exportFile(file.id);
-                          }}
-                          title={t('Export JSON', '导出 JSON')}
-                          aria-label={t('Export JSON', '导出 JSON')}
-                          className="flex size-9 items-center justify-center rounded-md text-[rgb(var(--mm-ink)/0.45)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-25"
-                        >
-                          <DownloadIcon size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={file.locked || openingId !== null || renaming}
-                          onClick={() => setDeleteTarget(file)}
-                          title={t('Delete', '删除')}
-                          aria-label={t('Delete', '删除')}
-                          className="flex size-9 items-center justify-center rounded-md text-[rgb(var(--mm-ink)/0.45)] transition-colors hover:bg-danger/10 hover:text-danger disabled:pointer-events-none disabled:opacity-25"
-                        >
-                          <TrashIcon size={13} />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="pointer-events-none relative z-10 mt-3 flex flex-col gap-1.5 overflow-hidden">
-                      {roots.length > 0 ? (
-                        <>
-                          {roots.slice(0, 3).map((root) => (
-                            <div
-                              key={root.id}
-                              className="flex min-w-0 items-center gap-2 rounded-lg border border-[rgb(var(--mm-glass-border)/0.055)] bg-[rgb(var(--mm-glass-bg)/0.40)] px-2.5 py-1.5"
+                        <div className="pointer-events-auto relative col-start-2 row-start-1 -my-1 flex items-center @min-[345px]:row-end-3">
+                          <IconButton
+                            size="sm"
+                            disabled={openingId !== null || renaming}
+                            onClick={() => void toggleFileLock(file)}
+                            label={
+                              file.locked
+                                ? t('Unlock file', '解锁文件')
+                                : t('Lock file', '锁定文件')
+                            }
+                            aria-pressed={file.locked}
+                            className={file.locked ? 'text-ink' : undefined}
+                          >
+                            {file.locked ? <LockIcon size={16} /> : <UnlockIcon size={16} />}
+                          </IconButton>
+                          <div
+                            ref={expanded ? actionsRef : undefined}
+                            onBlur={(event) => {
+                              if (
+                                event.relatedTarget &&
+                                !event.currentTarget.contains(event.relatedTarget)
+                              )
+                                setActionsId(null);
+                            }}
+                            onKeyDown={(event) => {
+                              if (expanded && event.key === 'Escape') {
+                                closeActions();
+                              }
+                            }}
+                          >
+                            <IconButton
+                              size="sm"
+                              label={t(`More actions for ${file.name}`, `${file.name} 的更多操作`)}
+                              ref={expanded ? triggerRef : undefined}
+                              aria-expanded={expanded}
+                              disabled={openingId !== null || renaming}
+                              onClick={() => setActionsId(expanded ? null : file.id)}
+                              className="aria-expanded:bg-sunken"
                             >
-                              <span
-                                className="h-5 w-1.5 shrink-0 rounded-full"
-                                style={{ backgroundColor: rootColor(root.theme) }}
-                              />
-                              <span className="truncate text-[11.5px] font-medium text-[rgb(var(--mm-ink)/0.68)]">
-                                {root.text || t('Untitled', '未命名')}
-                              </span>
-                            </div>
-                          ))}
-                          {roots.length > 3 ? (
-                            <span className="pl-1 text-[9px] text-[rgb(var(--mm-ink)/0.32)]">
-                              +{roots.length - 3} {t('more roots', '个根节点')}
-                            </span>
-                          ) : null}
-                        </>
-                      ) : (
-                        <span className="text-[11px] text-[rgb(var(--mm-ink)/0.35)]">
-                          {t('Empty canvas', '空白画布')}
-                        </span>
+                              <MoreIcon />
+                            </IconButton>
+                            {expanded && (
+                              <div
+                                className="absolute right-0 bottom-full z-10 mb-1 w-44 rounded-2xl border border-line bg-surface p-1.5 text-[13px] shadow-float"
+                                ref={panelRef}
+                                onClick={closeActions}
+                              >
+                                <button
+                                  type="button"
+                                  disabled={file.locked}
+                                  onClick={() => {
+                                    setRenamingId(file.id);
+                                    setRenameDraft(file.name);
+                                  }}
+                                  className="flex h-10 w-full items-center gap-3 rounded-xl px-3 hover:bg-sunken disabled:opacity-40"
+                                >
+                                  <FileTextIcon size={15} />
+                                  {t('Rename', '重命名')}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={exportingId !== null}
+                                  onClick={() => void exportFile(file.id)}
+                                  className="flex h-10 w-full items-center gap-3 rounded-xl px-3 hover:bg-sunken disabled:opacity-40"
+                                >
+                                  <DownloadIcon size={15} />
+                                  {t('Export JSON', '导出 JSON')}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={file.locked}
+                                  onClick={() => setDeleteTarget(file)}
+                                  className="flex h-10 w-full items-center gap-3 rounded-xl px-3 text-danger hover:bg-danger/10 disabled:opacity-40"
+                                >
+                                  <TrashIcon size={15} />
+                                  {t('Delete', '删除')}
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      {opening && (
+                        <div
+                          role="status"
+                          className="absolute inset-0 flex items-center justify-center gap-2 rounded-[inherit] bg-surface/85 text-sm"
+                        >
+                          <SpinnerIcon size={16} />
+                          {t('Opening…', '正在打开…')}
+                        </div>
                       )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </>
           )}
-        </div>
-      </main>
-
-      {deleteTarget ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4 backdrop-blur-md"
-          onPointerDown={(event) => {
-            if (event.target === event.currentTarget) setDeleteTarget(null);
-          }}
-        >
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="mindmap-delete-title"
-            aria-describedby="mindmap-delete-description"
-            className="animate-rise w-[min(92vw,384px)] overflow-hidden rounded-[24px] border border-[rgb(var(--mm-glass-border)/0.35)] bg-[rgb(var(--mm-glass-bg)/0.92)] shadow-[0_32px_90px_rgba(24,27,22,0.22)] backdrop-blur-2xl"
-            onPointerDown={(event) => event.stopPropagation()}
+        </main>
+      </div>
+      <Dialog
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        labelledBy="mindmap-delete-title"
+        closeOnEscape={!deleting}
+        dismissOnBackdrop={!deleting}
+        className="max-w-sm"
+      >
+        <h2 id="mindmap-delete-title" className="text-lg font-semibold">
+          {t('Delete this file?', '删除这个文件？')}
+        </h2>
+        <p className="mt-3 line-clamp-3 break-all rounded-lg bg-sunken px-3 py-2 text-sm">
+          {deleteTarget?.name}
+        </p>
+        <p className="mt-3 text-sm text-muted">{t('This cannot be undone.', '此操作无法撤销。')}</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button disabled={deleting} variant="ghost" onClick={() => setDeleteTarget(null)}>
+            {t('Cancel', '取消')}
+          </Button>
+          <Button
+            loading={deleting}
+            variant="danger"
+            className="bg-danger/10"
+            onClick={() => void confirmDelete()}
           >
-            <div className="p-5">
-              <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-danger/10 text-danger">
-                  <TrashIcon size={16} />
-                </span>
-                <div className="min-w-0">
-                  <h2
-                    id="mindmap-delete-title"
-                    className="text-[15px] font-semibold tracking-[-0.015em]"
-                  >
-                    {t('Delete this file?', '删除这个文件？')}
-                  </h2>
-                  <p
-                    id="mindmap-delete-description"
-                    className="mt-1 text-[10.5px] leading-relaxed text-[rgb(var(--mm-ink)/0.48)]"
-                  >
-                    {t('This cannot be undone.', '此操作无法撤销。')}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-4 flex items-center gap-2 rounded-xl border border-[rgb(var(--mm-glass-border)/0.07)] bg-[rgb(var(--mm-hover)/0.025)] px-3 py-2.5">
-                <FileTextIcon size={13} className="shrink-0 text-[rgb(var(--mm-ink)/0.35)]" />
-                <span className="min-w-0 truncate text-[11px] text-[rgb(var(--mm-ink)/0.65)]">
-                  {deleteTarget.name}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 border-t border-[rgb(var(--mm-glass-border)/0.07)] bg-[rgb(var(--mm-hover)/0.02)] px-5 py-3">
-              <button
-                type="button"
-                autoFocus
-                onClick={() => setDeleteTarget(null)}
-                className="h-9 rounded-lg px-3 text-[10.5px] font-medium text-[rgb(var(--mm-ink)/0.55)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.05)] hover:text-[rgb(var(--mm-ink-strong))]"
-              >
-                {t('Cancel', '取消')}
-              </button>
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={() => {
-                  void confirmDelete();
-                }}
-                className="h-9 rounded-lg bg-danger px-3.5 text-[10.5px] font-semibold text-[rgb(var(--mm-glass-bg))] shadow-[0_4px_14px_rgba(214,52,52,0.25)] transition-opacity hover:opacity-90 disabled:opacity-60"
-              >
-                {deleting ? t('Deleting…', '删除中…') : t('Delete file', '删除文件')}
-              </button>
-            </div>
-          </div>
+            {t('Delete file', '删除文件')}
+          </Button>
         </div>
-      ) : null}
+      </Dialog>
     </div>
   );
 }

@@ -45,7 +45,13 @@ function ensureRange(date: Date): Date {
   return date;
 }
 
-export function parseTimestamp(input: string): Date {
+export type TimestampUnit = 'auto' | 'seconds' | 'milliseconds';
+
+export function detectTimestampUnit(value: string) {
+  return !value.includes('.') && Math.abs(Number(value)) >= 1e11 ? 'milliseconds' : 'seconds';
+}
+
+export function parseTimestamp(input: string, unit: TimestampUnit = 'auto'): Date {
   const value = input.trim();
   if (!/^[+-]?\d+(?:\.\d+)?$/.test(value)) {
     throw new Error(
@@ -55,13 +61,11 @@ export function parseTimestamp(input: string): Date {
   const numeric = Number(value);
   if (!Number.isFinite(numeric)) throw new Error(t('Invalid timestamp value.', '时间戳数值无效。'));
 
-  // 10-digit values are seconds; 13-digit values are milliseconds.
-  // Decimals are treated as seconds.
-  const milliseconds = value.includes('.')
-    ? Math.round(numeric * 1000)
-    : Math.abs(numeric) >= 1e11
-      ? numeric
-      : numeric * 1000;
+  const resolved = unit === 'auto' ? detectTimestampUnit(value) : unit;
+  if (resolved === 'milliseconds' && !Number.isInteger(numeric)) {
+    throw new Error(t('Use whole milliseconds.', '毫秒请输入整数。'));
+  }
+  const milliseconds = resolved === 'milliseconds' ? numeric : Math.round(numeric * 1000);
 
   if (!Number.isSafeInteger(milliseconds)) {
     throw new Error(t('Timestamp is outside the supported range.', '时间戳超出支持范围。'));
@@ -167,8 +171,12 @@ export function parseDateText(input: string): Date {
   return ensureRange(date);
 }
 
-export function parseTimeInput(input: string, mode: TimeInputMode): Date {
-  return mode === 'timestamp' ? parseTimestamp(input) : parseDateText(input);
+export function parseTimeInput(
+  input: string,
+  mode: TimeInputMode,
+  unit: TimestampUnit = 'auto',
+): Date {
+  return mode === 'timestamp' ? parseTimestamp(input, unit) : parseDateText(input);
 }
 
 export function formatDateTime(date: Date): TimeFormatResult {

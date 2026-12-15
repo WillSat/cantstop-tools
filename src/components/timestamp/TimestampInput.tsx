@@ -1,10 +1,16 @@
 import { cn } from '../../lib/utils';
 import { t } from '../../lib/i18n';
-import type { TimeInputMode } from '../../lib/time/timestamp';
+import {
+  detectTimestampUnit,
+  type TimestampUnit,
+  type TimeInputMode,
+} from '../../lib/time/timestamp';
 import { ClockIcon, AlertIcon } from '../icons';
 
 interface TimestampInputProps {
   mode: TimeInputMode;
+  unit: TimestampUnit;
+  onUnitChange: (unit: TimestampUnit) => void;
   value: string;
   error: string | null;
   zone: string;
@@ -30,6 +36,8 @@ const EXAMPLES: Record<TimeInputMode, string[]> = {
 
 export function TimestampInput({
   mode,
+  unit,
+  onUnitChange,
   value,
   error,
   zone,
@@ -79,7 +87,7 @@ export function TimestampInput({
         aria-label={isTimestamp ? t('Unix timestamp', 'Unix 时间戳') : t('Date string', '日期文本')}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? 'timestamp-error' : undefined}
-        inputMode={isTimestamp ? 'numeric' : 'text'}
+        inputMode={isTimestamp ? 'decimal' : 'text'}
         autoComplete="off"
         spellCheck={false}
         placeholder={
@@ -87,15 +95,30 @@ export function TimestampInput({
             ? t('e.g. 1764400000', '例如 1764400000')
             : t('e.g. 2026-11-29 16:00:00', '例如 2026-11-29 16:00:00')
         }
-        className="mt-5 h-12 w-full rounded-xl border border-line bg-surface px-3.5 font-mono text-[14px] tracking-[-0.01em] text-ink outline-none transition-colors placeholder:font-sans placeholder:text-faint focus:border-accent/60"
+        className="mt-5 h-12 w-full rounded-xl border border-line bg-surface px-3.5 font-mono text-base tracking-[-0.01em] text-ink outline-none transition-colors placeholder:font-sans placeholder:text-faint focus:border-accent/60"
       />
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <span className="text-[11px] leading-relaxed text-faint">
-          {isTimestamp
-            ? t('Unix seconds or milliseconds', 'Unix 秒或毫秒')
-            : 'ISO 8601 / YYYY-MM-DD HH:mm:ss'}
-        </span>
+        {isTimestamp ? (
+          <select
+            aria-label={t('Timestamp unit', '时间戳单位')}
+            value={unit}
+            onChange={(e) => onUnitChange(e.target.value as TimestampUnit)}
+            className="h-10 rounded-lg border border-line bg-surface px-2 text-[13px]"
+          >
+            <option value="auto">
+              {!value.trim() || error
+                ? t('Auto', '自动识别')
+                : detectTimestampUnit(value) === 'seconds'
+                  ? t('Auto · seconds', '自动 · 秒')
+                  : t('Auto · milliseconds', '自动 · 毫秒')}
+            </option>
+            <option value="seconds">{t('Seconds', '秒')}</option>
+            <option value="milliseconds">{t('Milliseconds', '毫秒')}</option>
+          </select>
+        ) : (
+          <span className="text-xs text-faint">ISO 8601 / YYYY-MM-DD HH:mm:ss</span>
+        )}
         <div className="flex shrink-0 items-center gap-1 text-[11.5px]">
           <button
             type="button"
@@ -134,7 +157,10 @@ export function TimestampInput({
             <button
               key={example}
               type="button"
-              onClick={() => onValueChange(example)}
+              onClick={() => {
+                onUnitChange('auto');
+                onValueChange(example);
+              }}
               className="inline-flex h-9 items-center rounded-full border border-line bg-surface px-3 font-mono text-[11px] tracking-[0.01em] text-muted transition-colors hover:border-line-strong hover:text-ink"
             >
               {example}

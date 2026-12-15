@@ -13,6 +13,7 @@ interface RegexResultsProps {
   state: RegexState;
   text: string;
   onCopyMatches: () => void;
+  onLocate: (start: number, end: number) => void;
 }
 
 function matchCountLabel(count: number): string {
@@ -45,7 +46,7 @@ function HighlightedText({ text, matches }: { text: string; matches: RegexMatch[
     nodes.push(
       <mark
         key={`${match.index}-${index}`}
-        className="rounded-[2px] bg-accent/20 text-ink [box-decoration-break:clone]"
+        className="rounded-[2px] bg-match text-match-ink [box-decoration-break:clone]"
       >
         {text.slice(match.index, match.index + match.value.length)}
       </mark>,
@@ -113,7 +114,13 @@ function statusPresentation(state: RegexState): { label: string; tone: string; d
   return { label: t('Pattern error', '表达式错误'), tone: 'text-danger', dot: 'bg-danger' };
 }
 
-export function RegexResults({ className, state, text, onCopyMatches }: RegexResultsProps) {
+export function RegexResults({
+  className,
+  state,
+  text,
+  onCopyMatches,
+  onLocate,
+}: RegexResultsProps) {
   const hasMatches = state.status === 'done' && state.matches.length > 0;
   const status = statusPresentation(state);
   const errorDetail = state.error?.detail ?? errorFallback(state.error?.code ?? null);
@@ -232,7 +239,7 @@ export function RegexResults({ className, state, text, onCopyMatches }: RegexRes
                   {state.truncated ? t(` / limit ${MATCH_LIMIT}`, ` / 上限 ${MATCH_LIMIT}`) : ''}
                 </span>
               </div>
-              <pre className="max-h-[260px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-line bg-sunken/30 p-3 font-mono text-[12px] leading-[1.8] text-ink">
+              <pre className="max-h-[260px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-line bg-sunken/30 p-3 font-mono text-sm leading-[1.75] text-ink">
                 <HighlightedText text={text} matches={state.matches} />
               </pre>
             </div>
@@ -261,9 +268,19 @@ export function RegexResults({ className, state, text, onCopyMatches }: RegexRes
                       className="grid grid-cols-[28px_52px_minmax(0,1fr)] gap-2 py-2.5"
                     >
                       <span className="font-mono text-[10.5px] text-faint">{index + 1}</span>
-                      <span className="font-mono text-[10.5px] text-faint">{match.index}</span>
+                      <button
+                        type="button"
+                        className="min-h-9 self-start text-left font-mono text-xs text-syntax underline decoration-dotted underline-offset-4"
+                        aria-label={t(
+                          `Locate match ${index + 1} in test text`,
+                          `在测试文本中定位第 ${index + 1} 个匹配`,
+                        )}
+                        onClick={() => onLocate(match.index, match.index + match.value.length)}
+                      >
+                        {match.index}
+                      </button>
                       <div className="min-w-0">
-                        <code className="whitespace-pre-wrap break-all font-mono text-[11.5px] leading-relaxed text-ink">
+                        <code className="whitespace-pre-wrap break-all font-mono text-[13px] leading-relaxed text-ink">
                           <DisplayValue value={match.value} />
                         </code>
                         <MatchGroups match={match} />

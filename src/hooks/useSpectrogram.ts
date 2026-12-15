@@ -10,6 +10,7 @@ import { useLanguage } from '../i18n/I18nProvider';
 import { t } from '../lib/i18n';
 
 const INITIAL_STATUS: SpectrogramStatus = {
+  peak: null,
   source: 'idle',
   playing: false,
   fileName: null,

@@ -442,11 +442,7 @@ export function MindMapSaveStatus({ state, className }: MindMapSaveStatusProps) 
       aria-live="polite"
       data-save-state={state}
       title={label}
-      className={cn(
-        'inline-flex items-center gap-1 whitespace-nowrap px-1 text-[9px] font-medium',
-        state === 'error' ? 'text-danger' : 'text-[rgb(var(--mm-ink)/0.48)]',
-        className,
-      )}
+      className={cn('inline-flex items-center p-1', className)}
     >
       <span
         aria-hidden="true"
@@ -459,8 +455,7 @@ export function MindMapSaveStatus({ state, className }: MindMapSaveStatusProps) 
               : 'bg-[rgb(var(--mm-ink)/0.35)]',
         )}
       />
-      <span className="hidden sm:inline">{label}</span>
-      <span className="sr-only sm:hidden">{label}</span>
+      <span className="sr-only">{label}</span>
     </span>
   );
 }

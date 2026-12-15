@@ -40,7 +40,7 @@ export function useTheme() {
     document.documentElement.style.colorScheme = resolvedTheme;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', resolvedTheme === 'dark' ? '#0e0f0d' : '#f5f2ea');
+      ?.setAttribute('content', resolvedTheme === 'dark' ? '#121310' : '#f7f5ef');
     try {
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {

@@ -64,7 +64,7 @@
     document.documentElement.classList.toggle('dark', dark);
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
     var themeColor = document.querySelector('meta[name="theme-color"]');
-    if (themeColor) themeColor.setAttribute('content', dark ? '#0e0f0d' : '#f5f2ea');
+    if (themeColor) themeColor.setAttribute('content', dark ? '#121310' : '#f7f5ef');
   } catch (e) {
     /* Storage or matchMedia can be unavailable; the React theme hook retries. */
   }

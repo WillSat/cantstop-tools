@@ -2,7 +2,6 @@ import { useRef, type CSSProperties } from 'react';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useSpectrogram } from '../hooks/useSpectrogram';
 import { useToast } from '../components/ui/Toast';
-import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { SpectrogramToolbar } from '../components/spectrogram/SpectrogramToolbar';
 import { SpectrogramSettings } from '../components/spectrogram/SpectrogramSettings';
@@ -34,11 +33,11 @@ export function SpectrogramPage() {
   };
 
   return (
-    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('Live Spectrogram', '实时声谱图')} />
+    <div className="container-page tool-page">
+      <h1 className="tool-title">{t('Live Spectrogram', '实时声谱图')}</h1>
 
       <div
-        className="mt-8 rounded-[26px] border border-white/10 bg-[#08090b] p-2.5 text-white shadow-[0_30px_80px_-50px_rgba(0,0,0,0.65)] sm:p-4"
+        className="rounded-[22px] border border-white/10 bg-[#08090b] p-2.5 text-white sm:p-4"
         style={{ '--focus-color': '#ffd166' } as CSSProperties}
       >
         <SpectrogramToolbar
@@ -67,7 +66,7 @@ export function SpectrogramPage() {
           onSeek={spectrogram.seekTo}
         />
 
-        <div className="relative mt-3 h-[clamp(420px,54vw,580px)] overflow-hidden rounded-[18px] border border-white/[0.07] bg-[#08090b]">
+        <div className="relative mt-3 h-[clamp(340px,52svh,560px)] overflow-hidden rounded-[18px] border border-white/[0.07] bg-[#08090b]">
           <canvas
             ref={spectrogram.canvasRef}
             role="img"
@@ -79,7 +78,7 @@ export function SpectrogramPage() {
           />
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-1.5 text-[10px] text-white/65">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-1.5 text-xs text-white/75">
           <div className="flex flex-wrap items-center gap-4 font-mono">
             <span className="flex items-center gap-1.5">
               <span className="h-px w-4 bg-[#ffd166]" />

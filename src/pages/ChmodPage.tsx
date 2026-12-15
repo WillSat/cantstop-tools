@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useToast } from '../components/ui/Toast';
-import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ChmodEditor } from '../components/chmod/ChmodEditor';
 import { ChmodResult } from '../components/chmod/ChmodResult';
@@ -73,10 +72,10 @@ export function ChmodPage() {
   };
 
   return (
-    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('Chmod Calculator', 'Chmod 权限计算')} />
+    <div className="container-page tool-page max-w-[1020px]">
+      <h1 className="tool-title">{t('Chmod Calculator', 'Chmod 权限计算')}</h1>
 
-      <div className="mt-8 grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-6">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-6">
         <ChmodEditor
           mode={mode}
           draft={draft}

@@ -1,5 +1,4 @@
 import { usePageMeta } from '../hooks/useSiteMeta';
-import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { DataConverter } from '../components/data/DataConverter';
 import { DataConverterGuide } from '../components/data/DataConverterGuide';
 import { t } from '../lib/i18n';
@@ -14,10 +13,10 @@ export function DataConverterPage() {
   );
 
   return (
-    <div className="container-page pb-16 pt-4 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('Data Format Converter', '数据格式转换')} />
+    <div className="container-page tool-page">
+      <h1 className="tool-title">{t('Data Format Converter', '数据格式转换')}</h1>
 
-      <div className="mx-auto mt-4 sm:mt-8 max-w-[1080px]">
+      <div className="mx-auto max-w-[1080px]">
         <DataConverter />
         <DataConverterGuide />
       </div>

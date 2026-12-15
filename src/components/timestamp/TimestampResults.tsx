@@ -23,7 +23,7 @@ export function TimestampResults({ result, hasError, className, onCopy }: Timest
         makeRow('Unix seconds', 'Unix 秒', result.seconds),
         makeRow('Unix milliseconds', 'Unix 毫秒', result.milliseconds),
         makeRow('ISO 8601', 'ISO 8601', result.iso),
-        makeRow('Local time', '本地时间', result.local, `${result.localZone} · ${result.offset}`),
+
         makeRow('RFC 2822', 'RFC 2822', result.rfc2822),
       ]
     : [];
@@ -36,14 +36,33 @@ export function TimestampResults({ result, hasError, className, onCopy }: Timest
 
       {result ? (
         <div className="divide-y divide-line">
+          <div className="flex items-center justify-between gap-2 px-5 py-5">
+            <div className="min-w-0">
+              <p className="text-xs text-muted">
+                {t('Local time', '本地时间')} · {result.offset}
+              </p>
+              <p className="my-1 text-[clamp(1.75rem,4vw,2.75rem)] font-medium tracking-tight tabular-nums">
+                {result.local.split(' ')[1]}
+              </p>
+              <p className="text-xs text-muted">
+                {result.local.split(' ')[0]} · {result.localZone}
+              </p>
+            </div>
+            <IconButton
+              label={t('Copy Local time', '复制本地时间')}
+              onClick={() => onCopy(t('Local time', '本地时间'), result.local)}
+            >
+              <CopyIcon size={16} />
+            </IconButton>
+          </div>
           {rows.map((row) => (
             <div key={row.label} className="flex items-start gap-3 px-5 py-3.5">
               <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:gap-3">
-                <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.08em] text-faint sm:w-[84px] sm:pt-0.5">
+                <span className="shrink-0 font-mono text-[11px] text-faint sm:w-[84px] sm:pt-0.5">
                   {row.label}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="break-words font-mono text-[12px] leading-relaxed text-ink">
+                  <p className="break-words font-mono text-sm leading-relaxed text-ink">
                     {row.value}
                   </p>
                   {row.hint ? <p className="mt-0.5 text-[10.5px] text-faint">{row.hint}</p> : null}

@@ -17,7 +17,13 @@ function containsWholeWord(text: string, token: string): boolean {
 type ToolGroup = (typeof TOOL_CATEGORIES)[number];
 type SearchResult = { tool: ToolGroup['tools'][number]; group: ToolGroup };
 
-export function ToolSearch() {
+export function ToolSearch({
+  groups = TOOL_CATEGORIES,
+  compact = false,
+}: {
+  groups?: readonly ToolGroup[];
+  compact?: boolean;
+}) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -32,7 +38,7 @@ export function ToolSearch() {
     const tokens = normalizedQuery ? normalizedQuery.split(/\s+/) : [];
     if (tokens.length === 0) return [];
 
-    return TOOL_CATEGORIES.flatMap((group) =>
+    return groups.flatMap((group) =>
       group.tools
         .filter((tool) => {
           const primary = [
@@ -53,7 +59,7 @@ export function ToolSearch() {
         })
         .map((tool) => ({ tool, group })),
     );
-  }, [normalizedQuery]);
+  }, [normalizedQuery, groups]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -69,8 +75,14 @@ export function ToolSearch() {
       ) {
         return;
       }
+      if (
+        !searchRef.current?.getClientRects().length ||
+        event.defaultPrevented ||
+        target?.closest('math-field,[role="dialog"]')
+      )
+        return;
       event.preventDefault();
-      searchRef.current?.focus();
+      searchRef.current.focus();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -141,7 +153,11 @@ export function ToolSearch() {
     <>
       <div
         ref={searchWrapRef}
-        className="relative w-full sm:w-[340px]"
+        className={
+          compact
+            ? 'relative w-[238px]'
+            : 'relative col-span-2 w-full min-w-0 sm:w-[clamp(240px,36vw,380px)]'
+        }
         onBlur={(event) => {
           const nextTarget = event.relatedTarget as Node | null;
           // When the pointer goes down on a result, the browser can blur
@@ -177,7 +193,7 @@ export function ToolSearch() {
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
-          className="h-11 w-full rounded-full border border-line bg-surface pl-10 pr-11 text-base sm:text-sm text-ink shadow-sm transition-colors placeholder:text-faint focus:border-line-strong focus:outline-none focus:ring-1 focus:ring-line-strong/30"
+          className={`w-full rounded-full border border-line bg-surface pl-10 pr-9 text-base sm:text-sm text-ink transition-colors placeholder:text-faint focus:border-accent ${compact ? 'h-10' : 'h-11'}`}
         />
         {query ? (
           <button
@@ -194,14 +210,14 @@ export function ToolSearch() {
         ) : (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[9px] text-faint sm:block"
+            className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[11px] text-faint sm:block"
           >
             /
           </span>
         )}
 
         {showPanel ? (
-          <div className="absolute right-0 top-[calc(100%+0.5rem)] z-40 w-[min(26rem,calc(100vw-2.5rem))] overflow-hidden rounded-2xl border border-line bg-surface shadow-float">
+          <div className="absolute left-0 sm:left-auto sm:right-0 top-[calc(100%+0.5rem)] z-40 w-full sm:w-[26rem] overflow-hidden rounded-2xl border border-line bg-surface shadow-float">
             <div className="flex items-center justify-between border-b border-line px-3.5 py-2">
               <span className="mono-label">{t('Search results', '搜索结果')}</span>
               <span className="font-mono text-[9px] text-faint">

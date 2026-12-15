@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useMetronome } from '../hooks/useMetronome';
-import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { TempoControl } from '../components/metronome/TempoControl';
 import { SoundPicker } from '../components/metronome/SoundPicker';
@@ -30,7 +29,7 @@ export function MetronomePage() {
         (target.tagName === 'INPUT' ||
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT' ||
-          target.tagName === 'BUTTON' ||
+          target.closest('button,summary,a') ||
           target.isContentEditable)
       ) {
         return;
@@ -43,11 +42,11 @@ export function MetronomePage() {
   }, [toggle]);
 
   return (
-    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('Metronome', '节拍器')} />
+    <div className="container-page tool-page max-w-[840px]">
+      <h1 className="tool-title">{t('Metronome', '节拍器')}</h1>
 
-      <div className="mx-auto mt-8 max-w-[700px]">
-        <section className="rounded-[28px] border border-line bg-surface p-6 shadow-panel sm:p-8">
+      <div className="mx-auto max-w-[700px]">
+        <section className="rounded-[24px] border border-line bg-surface p-4 shadow-panel sm:p-8">
           <TempoControl
             unit={metronome.unit}
             seconds={metronome.seconds}
@@ -63,7 +62,7 @@ export function MetronomePage() {
             onSecondsChange={metronome.setSeconds}
           />
 
-          <div className="mt-8 border-t border-line pt-6">
+          <div className="mt-6 border-t border-line pt-5">
             <SoundPicker sound={metronome.sound} onSelect={metronome.selectSound} />
           </div>
 
@@ -81,7 +80,7 @@ export function MetronomePage() {
             {metronome.isRunning ? t('Stop', '停止') : t('Start', '开始')}
           </button>
 
-          <p className="mt-3 text-center text-[10px] text-faint">
+          <p className="mt-3 text-center text-xs text-faint">
             {t(
               'Space to start / stop · sound synthesized locally',
               '空格键 开始 / 停止 · 声音在本地合成',

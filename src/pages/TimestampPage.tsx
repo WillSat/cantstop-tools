@@ -1,7 +1,6 @@
 import { useTimestamp } from '../hooks/useTimestamp';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useToast } from '../components/ui/Toast';
-import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { TimestampInput } from '../components/timestamp/TimestampInput';
 import { TimestampResults } from '../components/timestamp/TimestampResults';
@@ -31,13 +30,15 @@ export function TimestampPage() {
   };
 
   return (
-    <div className="container-page pb-16 pt-4 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('Timestamp Converter', '时间戳转换')} />
+    <div className="container-page tool-page max-w-[1020px]">
+      <h1 className="tool-title">{t('Timestamp Converter', '时间戳转换')}</h1>
 
-      <section className="mt-4 sm:mt-8 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
+      <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
         <div className="grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <TimestampInput
             mode={timestamp.mode}
+            unit={timestamp.unit}
+            onUnitChange={timestamp.setUnit}
             value={timestamp.value}
             error={timestamp.error}
             zone={timestamp.zone}

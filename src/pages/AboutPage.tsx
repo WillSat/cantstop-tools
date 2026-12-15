@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { usePageMeta } from '../hooks/useSiteMeta';
-import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { ArrowUpRightIcon, HeartIcon, LogoMark } from '../components/icons';
 import { ACKNOWLEDGEMENTS } from '../lib/acknowledgements';
 import { t } from '../lib/i18n';
@@ -15,10 +14,10 @@ export function AboutPage() {
   );
 
   return (
-    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('About', '关于')} />
+    <div className="container-page tool-page">
+      <h1 className="tool-title">{t('About', '关于')}</h1>
 
-      <div className="mx-auto mt-7 max-w-[920px] space-y-4">
+      <div className="mx-auto max-w-[920px] space-y-4">
         <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
           <div className="p-5 sm:p-7">
             <div className="flex items-center gap-2">

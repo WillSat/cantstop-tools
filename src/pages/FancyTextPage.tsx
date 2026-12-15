@@ -1,7 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useToast } from '../components/ui/Toast';
-import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { FancyTextInput } from '../components/fancy-text/FancyTextInput';
 import { FancyTextResults } from '../components/fancy-text/FancyTextResults';
@@ -56,11 +55,10 @@ export function FancyTextPage() {
   };
 
   return (
-    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('Fancy Text Generator', '特殊字体生成器')} />
+    <div className="container-page tool-page max-w-[1020px]">
+      <h1 className="tool-title">{t('Fancy Text Generator', '特殊字体生成器')}</h1>
 
       <FancyTextInput
-        className="mt-8"
         text={text}
         onChange={setText}
         onClear={() => setText('')}

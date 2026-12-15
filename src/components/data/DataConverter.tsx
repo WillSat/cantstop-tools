@@ -211,7 +211,7 @@ export function DataConverter() {
               id="data-from"
               value={from}
               onChange={(event) => handleFromChange(event.target.value as DataFormat)}
-              className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface px-1.5 font-mono text-[11.5px] text-ink outline-none transition-colors focus:border-accent/60 sm:flex-none sm:px-2.5 sm:text-[12px]"
+              className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-1.5 font-mono text-[11.5px] text-ink outline-none transition-colors focus:border-accent/60 sm:flex-none sm:px-2.5 sm:text-[12px]"
             >
               {FORMATS.map((format) => (
                 <option key={format} value={format}>
@@ -237,7 +237,7 @@ export function DataConverter() {
               id="data-to"
               value={to}
               onChange={(event) => handleToChange(event.target.value as DataFormat)}
-              className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface px-1.5 font-mono text-[11.5px] text-ink outline-none transition-colors focus:border-accent/60 sm:flex-none sm:px-2.5 sm:text-[12px]"
+              className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-1.5 font-mono text-[11.5px] text-ink outline-none transition-colors focus:border-accent/60 sm:flex-none sm:px-2.5 sm:text-[12px]"
             >
               {FORMATS.map((format) => (
                 <option key={format} value={format}>
@@ -413,7 +413,7 @@ export function DataConverter() {
           <div className="flex h-12 items-center justify-between gap-3 border-b border-line px-4 sm:px-5">
             <div className="flex min-w-0 items-baseline gap-2">
               <span className="mono-label">{t('Output', '输出')}</span>
-              <span className="truncate font-mono text-xs text-faint">{formatLabel(to)}</span>
+              <span className="truncate font-mono text-xs text-syntax">{formatLabel(to)}</span>
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <IconButton

@@ -82,7 +82,7 @@ function runShell(options: ShellRunOptions) {
     }),
   };
   const robots = makeElement({ id: 'robots-meta', name: 'robots', content: 'index, follow' });
-  const themes = makeElement({ name: 'theme-color', content: '#f5f2ea' });
+  const themes = makeElement({ name: 'theme-color', content: '#f7f5ef' });
   const metas: Record<string, FakeElement> = {
     'og:url': makeElement({ property: 'og:url', content: 'https://cantstop.win/' }),
     'og:locale': makeElement({ property: 'og:locale', content: 'en_US' }),
@@ -285,7 +285,7 @@ describe('public/scripts/head.js', () => {
     });
     expect(result.classSet.has('dark')).toBe(true);
     expect(result.documentElement.style.colorScheme).toBe('dark');
-    expect(result.metas['theme-color'].attrs.content).toBe('#0e0f0d');
+    expect(result.metas['theme-color'].attrs.content).toBe('#121310');
   });
 
   it('initializes light theme from an explicit light preference even when the OS prefers dark', () => {
@@ -297,7 +297,7 @@ describe('public/scripts/head.js', () => {
     });
     expect(result.classSet.has('dark')).toBe(false);
     expect(result.documentElement.style.colorScheme).toBe('light');
-    expect(result.metas['theme-color'].attrs.content).toBe('#f5f2ea');
+    expect(result.metas['theme-color'].attrs.content).toBe('#f7f5ef');
   });
 
   it('follows the OS preference when no theme is stored', () => {
@@ -306,7 +306,7 @@ describe('public/scripts/head.js', () => {
     expect(dark.documentElement.style.colorScheme).toBe('dark');
     const light = runShell({ script: HEAD_JS, pathname: '/', prefersDark: false });
     expect(light.classSet.has('dark')).toBe(false);
-    expect(light.metas['theme-color'].attrs.content).toBe('#f5f2ea');
+    expect(light.metas['theme-color'].attrs.content).toBe('#f7f5ef');
   });
 
   it('still syncs meta when storage is blocked', () => {

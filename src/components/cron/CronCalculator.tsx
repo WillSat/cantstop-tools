@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage } from '../../i18n/I18nProvider';
 import { nextCronRuns, parseCron, type CronError, type CronFieldKey } from '../../lib/cron';
 import { t } from '../../lib/i18n';
@@ -78,6 +78,7 @@ function relativeDay(date: Date, now: Date): string {
 export function CronCalculator() {
   const { language } = useLanguage();
   const locale = language === 'zh' ? 'zh-CN' : 'en-US';
+  const input = useRef<HTMLInputElement>(null);
   const [expression, setExpression] = useState(DEFAULT_EXPRESSION);
   const [now, setNow] = useState(() => new Date());
 
@@ -92,6 +93,7 @@ export function CronCalculator() {
     [parsed, now],
   );
 
+  const fields = Array.from(expression.matchAll(/\S+/g));
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   const formatRun = (date: Date) => {
@@ -133,6 +135,7 @@ export function CronCalculator() {
           {t('Cron expression', 'Cron 表达式')}
         </label>
         <input
+          ref={input}
           id="cron-expression"
           value={expression}
           onChange={(event) => setExpression(event.target.value)}
@@ -143,32 +146,52 @@ export function CronCalculator() {
           aria-describedby={error ? 'cron-error' : undefined}
           placeholder="*/15 * * * *"
           className={cn(
-            'mt-1.5 h-12 w-full rounded-xl border bg-surface px-3.5 font-mono text-[13.5px] tracking-[0.02em] text-ink outline-none transition-colors placeholder:text-faint',
+            'mt-1.5 h-12 w-full rounded-xl border bg-surface px-3.5 font-mono text-lg tracking-[0.04em] text-ink outline-none transition-colors placeholder:text-faint',
             parsed.ok
               ? 'border-line focus:border-line-strong'
               : 'border-danger/60 focus:border-danger',
           )}
         />
 
-        {error ? (
-          <p
-            id="cron-error"
-            role="alert"
-            className="mt-2 text-[11.5px] leading-relaxed text-danger"
-          >
-            {error}
-          </p>
-        ) : (
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-faint">
-              {t('minute hour day month weekday', '分 时 日 月 周')}
-            </span>
-            <span className="text-[10.5px] text-faint">
-              {t(`Local time · ${timeZone}`, `本地时区 · ${timeZone}`)}
-            </span>
+        {fields.length === 5 && (
+          <div className="mt-3 grid grid-cols-5 gap-px overflow-hidden rounded-xl border border-line bg-line">
+            {(Object.keys(FIELD_LABELS) as CronFieldKey[]).map((field, i) => {
+              const token = fields[i];
+              return (
+                <button
+                  key={field}
+                  type="button"
+                  aria-label={`${capitalField(field)} ${token[0]}`}
+                  title={`${capitalField(field)} · ${token[0]}`}
+                  className={cn(
+                    'flex min-w-0 flex-col items-center justify-between gap-1 bg-surface px-1 py-2 text-xs text-muted hover:bg-sunken focus-visible:outline-offset-[-3px]',
+                    !parsed.ok && parsed.error.field === field && 'bg-danger/5 text-danger',
+                  )}
+                  onClick={() => {
+                    input.current?.focus();
+                    input.current?.setSelectionRange(token.index, token.index + token[0].length);
+                  }}
+                >
+                  <span className="hidden sm:block">{capitalField(field)}</span>
+                  <span className="sm:hidden" aria-label={capitalField(field)}>
+                    {language === 'zh'
+                      ? fieldLabel(field)
+                      : ['Min', 'Hour', 'Day', 'Month', 'DOW'][i]}
+                  </span>
+                  <span className="max-w-full truncate font-mono text-sm text-ink">{token[0]}</span>
+                </button>
+              );
+            })}
           </div>
         )}
-
+        {error && (
+          <p id="cron-error" role="alert" className="mt-2 text-[13px] leading-relaxed text-danger">
+            {error}
+          </p>
+        )}
+        <p className="mt-3 text-xs text-muted">
+          {t(`Local time · ${timeZone}`, `本地时区 · ${timeZone}`)}
+        </p>
         <div className="mt-4">
           <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint">
             {t('Examples', '示例')}
@@ -214,7 +237,10 @@ export function CronCalculator() {
                   </span>
                   <time
                     dateTime={run.toISOString()}
-                    className="flex-1 font-mono text-[12px] tabular-nums text-ink"
+                    className={cn(
+                      'min-w-0 flex-1 tabular-nums text-ink',
+                      index === 0 ? 'py-2 text-lg font-semibold sm:text-2xl' : 'text-[13px]',
+                    )}
                   >
                     {formatRun(run)}
                   </time>

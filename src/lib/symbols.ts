@@ -36,3 +36,31 @@ export function symbolAriaLabel(categoryId: string, symbol: string): string {
 export function copyAllText(category: SymbolCategory): string {
   return category.symbols.join(' ');
 }
+
+export function symbolCodePoints(symbol: string): string {
+  return Array.from(
+    symbol,
+    (char) => 'U+' + char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0'),
+  ).join(' ');
+}
+
+export function findSymbols(query: string): string[] {
+  const value = query.trim();
+  if (!value) return [];
+  const normalized = value.toLowerCase();
+  const code = /^(?:u\+|0x)?([0-9a-f]{4,6})$/i.exec(value);
+  const matches = new Set<string>();
+  for (const group of SYMBOL_CATEGORIES) {
+    const categoryMatch =
+      group.name.includes(value) || group.nameEn.toLowerCase().includes(normalized);
+    for (const symbol of group.symbols) {
+      if (
+        categoryMatch ||
+        symbol.includes(value) ||
+        (code && Array.from(symbol).some((char) => char.codePointAt(0) === parseInt(code[1], 16)))
+      )
+        matches.add(symbol);
+    }
+  }
+  return [...matches];
+}

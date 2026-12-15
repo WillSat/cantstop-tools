@@ -52,11 +52,11 @@ test.describe('mobile tools', () => {
   }) => {
     await gotoAndWaitForHeading(page, '/zh');
     await expect(page.locator('#tools section a').nth(3)).toBeInViewport({ ratio: 1 });
-    const search = page.getByRole('combobox');
+    const search = page.getByRole('combobox', { name: '搜索工具' });
     await search.fill('a');
     await search.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
     await expect(page).toHaveURL(/\/zh\/?$/);
-    const active = page.getByRole('option', { selected: true });
+    const active = page.getByRole('listbox').getByRole('option', { selected: true });
     for (let i = 0; i < 10; i++) await search.press('ArrowDown');
     await expect(active).toHaveAttribute('id', 'tool-search-option-10');
     await expect(active).toBeInViewport({ ratio: 0.99 });

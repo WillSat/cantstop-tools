@@ -55,27 +55,30 @@
 /* ------------------------------------------------------------------ */
 
 :root {
-  --paper: #f5f2ea;
+  --paper: #f7f5ef;
   --surface: #fffdf8;
   --raised: #ffffff;
-  --sunken: #ede8dd;
-  --ink: #1b1a16;
+  --sunken: #eeeae1;
+  --ink: #201f1b;
   --ink-soft: #34312a;
-  --muted: #6e685d;
+  --muted: #6a655b;
   --faint: #756e62;
-  --line: #e1dacd;
+  --line: #e2dccf;
   --line-strong: #cbc2b2;
-  --accent: #2e6249;
-  --accent-soft: #e4ede7;
+  --accent: #496858;
+  --accent-soft: #e6eee7;
   --accent-contrast: #ffffff;
-  --success: #2f6b4f;
-  --danger: #a33f30;
-  --warn: #96651f;
+  --success: #386249;
+  --danger: #a13d30;
+  --warn: #8d551e;
   --selection: #d8e7dd;
+  --match: #f8e4b6;
+  --match-ink: #533b0d;
+  --syntax: #4c5e8c;
   --scrim: rgb(20 19 15 / 0.38);
-  --panel-shadow: 0 1px 2px rgb(28 26 20 / 0.04), 0 18px 44px -38px rgb(28 26 20 / 0.45);
+  --panel-shadow: 0 1px 2px rgb(28 26 20 / 0.04), 0 8px 24px -18px rgb(28 26 20 / 0.15);
   --float-shadow: 0 1px 2px rgb(28 26 20 / 0.06), 0 22px 48px -28px rgb(28 26 20 / 0.28);
-  --noise-opacity: 0.032;
+  --noise-opacity: 0.016;
   --ambient:
     radial-gradient(120% 80% at 78% -10%, rgb(255 253 246 / 0.9) 0%, transparent 60%),
     radial-gradient(90% 60% at 0% 0%, rgb(255 255 255 / 0.55) 0%, transparent 55%);
@@ -83,25 +86,28 @@
 }
 
 .dark {
-  --paper: #0e0f0d;
-  --surface: #161714;
-  --raised: #1c1d19;
-  --sunken: #23241f;
-  --ink: #edebe3;
+  --paper: #121310;
+  --surface: #1c1d1a;
+  --raised: #242521;
+  --sunken: #292a26;
+  --ink: #efede5;
   --ink-soft: #d5d1c6;
-  --muted: #a29c8f;
+  --muted: #b9b5ab;
   --faint: #8f887c;
-  --line: #2b2c26;
+  --line: #393a35;
   --line-strong: #3e3f37;
-  --accent: #93c7ac;
-  --accent-soft: #1b2a22;
-  --accent-contrast: #0e0f0d;
-  --success: #8ac7a5;
-  --danger: #e39482;
-  --warn: #d3ae6a;
-  --selection: #24382c;
+  --accent: #afccb9;
+  --accent-soft: #2a3a31;
+  --accent-contrast: #121310;
+  --success: #a3cfac;
+  --danger: #f2a799;
+  --warn: #efc17b;
+  --selection: #344c40;
+  --match: #624623;
+  --match-ink: #ffe9b8;
+  --syntax: #abbfec;
   --scrim: rgb(0 0 0 / 0.62);
-  --panel-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 24px 48px -38px rgb(0 0 0 / 0.9);
+  --panel-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 30px -22px rgb(0 0 0 / 0.45);
   --float-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 26px 56px -28px rgb(0 0 0 / 0.9);
   --noise-opacity: 0.025;
   --ambient:
@@ -113,7 +119,7 @@
 @theme {
   --blur-xl: 6px;
   --text-description: 0.8125rem;
-  --text-tool-title: clamp(1.75rem, 4.6vw, 2.9rem);
+  --text-tool-title: clamp(1.5rem, 3vw, 2rem);
 }
 
 @theme inline {
@@ -139,6 +145,9 @@
   --color-success: var(--success);
   --color-danger: var(--danger);
   --color-warn: var(--warn);
+  --color-match: var(--match);
+  --color-match-ink: var(--match-ink);
+  --color-syntax: var(--syntax);
   --color-selection: var(--selection);
   --color-scrim: var(--scrim);
 
@@ -262,9 +271,9 @@ select:focus-visible {
 @layer components {
   .container-page {
     width: 100%;
-    max-width: 1180px;
+    max-width: 1200px;
     margin-inline: auto;
-    padding-inline: 1.25rem;
+    padding-inline: clamp(1rem, 5vw, 1.25rem);
   }
 
   @media (min-width: 640px) {
@@ -279,15 +288,27 @@ select:focus-visible {
     }
   }
 
+  .tool-page {
+    padding-top: clamp(1.25rem, 2.4vw, 2rem);
+    padding-bottom: clamp(3rem, 6vw, 5rem);
+  }
+  .tool-title {
+    font-size: var(--text-tool-title);
+    font-weight: 590;
+    line-height: 1.25;
+    letter-spacing: -0.035em;
+    margin-bottom: clamp(1rem, 2vw, 1.5rem);
+    text-wrap: balance;
+  }
   .hero-art {
     mask-image: linear-gradient(to right, transparent 48%, rgb(0 0 0 / 0.12) 68%, black);
-    opacity: 0.75;
+    opacity: 0.62;
   }
 
   @media (min-width: 1024px) {
     .hero-art {
-      mask-image: linear-gradient(to right, transparent 42%, black 73%);
-      opacity: 1;
+      mask-image: linear-gradient(to right, transparent 40%, black 76%);
+      opacity: 0.75;
     }
   }
 
@@ -311,11 +332,11 @@ select:focus-visible {
     isolation: isolate;
   }
 
-  .grain::after {
+  .grain::before {
     content: '';
     position: fixed;
     inset: 0;
-    z-index: 80;
+    z-index: -1;
     pointer-events: none;
     opacity: var(--noise-opacity);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -337,8 +358,8 @@ select:focus-visible {
 
   .mono-label {
     font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.08em;
+    font-size: 12px;
+    letter-spacing: 0.04em;
     color: var(--faint);
   }
 
@@ -727,10 +748,10 @@ select:focus-visible {
   --mm-ink: 32 35 30;
   --mm-ink-strong: 17 19 15;
   --mm-glass-bg: 255 255 255;
-  --mm-glass-alpha: 0.48;
+  --mm-glass-alpha: 0.73;
   --mm-glass-border: 0 0 0;
   --mm-glass-border-alpha: 0.1;
-  --mm-glass-shadow: 0 18px 60px rgb(24 27 22 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.55);
+  --mm-glass-shadow: 0 6px 24px rgb(24 27 22 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.55);
   --mm-hover: 0 0 0;
   --mm-canvas-pattern: 30 34 28;
   --mm-canvas-pattern-alpha: 0.2;
@@ -744,10 +765,10 @@ select:focus-visible {
   --mm-ink: 236 233 224;
   --mm-ink-strong: 255 253 246;
   --mm-glass-bg: 24 26 23;
-  --mm-glass-alpha: 0.58;
+  --mm-glass-alpha: 0.8;
   --mm-glass-border: 255 255 255;
   --mm-glass-border-alpha: 0.11;
-  --mm-glass-shadow: 0 18px 60px rgb(0 0 0 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --mm-glass-shadow: 0 6px 24px rgb(0 0 0 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.07);
   --mm-hover: 255 255 255;
   --mm-canvas-pattern: 236 233 224;
   --mm-canvas-pattern-alpha: 0.16;
@@ -760,8 +781,8 @@ select:focus-visible {
 /* Frosted surface. Keep the prefixed property for Safari, and use a smaller
    blur so the canvas texture remains legible through the panel. */
 .mm-glass {
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(105%);
+  backdrop-filter: blur(20px) saturate(105%);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -876,4 +897,22 @@ body,
   .mm-page-layer {
     animation: none;
   }
+}
+
+.comparison-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 1px;
+  background: transparent;
+}
+.comparison-range::-moz-range-thumb {
+  width: 1px;
+  height: 1px;
+  border: none;
+  background: transparent;
+}
+.comparison-range:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -5px;
+  box-shadow: inset 0 0 0 6px #171717;
 }

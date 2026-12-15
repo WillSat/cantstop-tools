@@ -95,7 +95,7 @@ export function OperationPanel({
                       disabled={isRunning}
                       onClick={() => onOperationChange(item.id)}
                       className={cn(
-                        'h-9 rounded-lg border font-mono text-xs tracking-[0.02em] transition-colors',
+                        'h-9 sm:h-10 rounded-lg border font-mono text-xs tracking-[0.02em] transition-colors',
                         active
                           ? 'border-accent/50 bg-accent-soft text-ink'
                           : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',
@@ -152,7 +152,7 @@ export function OperationPanel({
                 onChange={(event) => onPasswordChange(event.target.value)}
                 placeholder={t('Enter password', '输入密码')}
                 autoComplete="off"
-                className="h-10 w-full rounded-lg border border-line bg-surface px-2.5 text-[12.5px] text-ink outline-none transition-colors focus:border-accent/60"
+                className="h-11 w-full rounded-lg border border-line bg-surface px-2.5 text-base sm:text-sm text-ink outline-none transition-colors focus:border-accent/60"
               />
             </label>
             <p className="mt-2 font-mono text-[10px] leading-relaxed text-faint">

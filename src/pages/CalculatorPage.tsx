@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useToast } from '../components/ui/Toast';
-import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { Button } from '../components/ui/Button';
 import { MathFieldEditor, type MathFieldHandle } from '../components/calculator/MathFieldEditor';
 import { SymbolPalette } from '../components/calculator/SymbolPalette';
@@ -219,11 +218,11 @@ export function CalculatorPage() {
       : null;
 
   return (
-    <div className="container-page pb-16 pt-4 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('Advanced Calculator', '高级计算')} />
+    <div className="container-page tool-page">
+      <h1 className="tool-title">{t('Advanced Calculator', '高级计算')}</h1>
 
       <section
-        className="mt-4 sm:mt-8 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel"
+        className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel"
         onPointerDownCapture={warmEngine}
         onKeyDownCapture={warmEngine}
         onFocusCapture={warmEngine}

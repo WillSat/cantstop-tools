@@ -92,6 +92,9 @@ export function PdfPagesPanel() {
   const [info, setInfo] = useState<PdfInfo | null>(null);
   const [sources, setSources] = useState<PdfSource[]>([]);
   const [pages, setPages] = useState<EditablePage[]>([]);
+  const [removed, setRemoved] = useState<{ pages: EditablePage[]; selected: Set<string> } | null>(
+    null,
+  );
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState<LoadKind | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -135,6 +138,7 @@ export function PdfPagesPanel() {
         pageCount: nextInfo.pageCount,
       },
     ]);
+    setRemoved(null);
     setPages(toEditablePages(nextInfo, rendered.value, sourceId));
     setSelected(new Set());
     setLoading(null);
@@ -176,6 +180,7 @@ export function PdfPagesPanel() {
         pageCount: nextInfo.pageCount,
       },
     ]);
+    setRemoved(null);
     setPages((current) => [...current, ...toEditablePages(nextInfo, rendered.value, sourceId)]);
     setLoading(null);
     setProgress(null);
@@ -265,7 +270,10 @@ export function PdfPagesPanel() {
       }
       setProgress({ done: index + 1, total: valid.length });
     }
-    if (added.length > 0) setPages((current) => [...current, ...added]);
+    if (added.length > 0) {
+      setRemoved(null);
+      setPages((current) => [...current, ...added]);
+    }
     if (failures.length > 0) setError(failures[0]);
     setLoading(null);
     setProgress(null);
@@ -319,6 +327,7 @@ export function PdfPagesPanel() {
   };
 
   const updateSelected = (updater: (page: EditablePage) => EditablePage) => {
+    setRemoved(null);
     setPages((current) => current.map((page) => (selected.has(page.id) ? updater(page) : page)));
   };
 
@@ -345,6 +354,7 @@ export function PdfPagesPanel() {
       toast.push(t('Keep at least one page in the PDF.', 'PDF 至少需要保留一页。'), 'error');
       return;
     }
+    setRemoved({ pages, selected });
     setPages((current) => current.filter((page) => !selected.has(page.id)));
     setSelected(new Set());
   };
@@ -383,6 +393,7 @@ export function PdfPagesPanel() {
   const reset = () => {
     setInfo(null);
     setSources([]);
+    setRemoved(null);
     setPages([]);
     setSelected(new Set());
     setLoading(null);
@@ -677,7 +688,29 @@ export function PdfPagesPanel() {
             </p>
           ) : null}
 
-          <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 sm:p-4 lg:grid-cols-4">
+          {removed && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sunken/40 px-4 py-2 text-[13px]">
+              <span role="status">
+                {t(
+                  `Pages removed: ${removed.selected.size} · Remaining: ${pages.length}`,
+                  `已移除 ${removed.selected.size} 页，剩余 ${pages.length} 页`,
+                )}
+              </span>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={busy}
+                onClick={() => {
+                  setPages(removed.pages);
+                  setSelected(removed.selected);
+                  setRemoved(null);
+                }}
+              >
+                {t('Undo deletion', '撤销删除')}
+              </Button>
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-3 bg-sunken/30 p-3 sm:grid-cols-3 sm:gap-5 sm:p-5 lg:grid-cols-4">
             {pages.map((page, index) => {
               const isSelected = selected.has(page.id);
               return (

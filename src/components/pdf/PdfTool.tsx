@@ -41,7 +41,7 @@ export function PdfTool() {
       <div
         role="tablist"
         aria-label={t('PDF tools', 'PDF 工具')}
-        className="flex w-full flex-wrap gap-1 rounded-2xl border border-line bg-surface/70 p-1 sm:w-fit"
+        className="flex w-full flex-wrap gap-1 rounded-xl bg-sunken p-1 sm:w-fit"
       >
         {TABS.map((tab, index) => (
           <button
@@ -55,8 +55,8 @@ export function PdfTool() {
             onClick={() => setActive(tab.id)}
             onKeyDown={(event) => handleTabKeyDown(event, index)}
             className={cn(
-              'min-h-9 flex-1 basis-auto whitespace-nowrap rounded-xl px-3 py-1.5 text-[12px] font-medium leading-tight transition-colors duration-200 sm:flex-none sm:px-4',
-              active === tab.id ? 'bg-ink text-paper' : 'text-muted hover:bg-sunken hover:text-ink',
+              'min-h-10 flex-1 basis-auto whitespace-nowrap rounded-lg px-3 py-1.5 text-[12px] font-medium leading-tight transition-colors duration-200 sm:flex-none sm:px-4',
+              active === tab.id ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
             )}
           >
             {t(...tab.label)}

@@ -1,3 +1,4 @@
+import { Guide } from '../common/Guide';
 import { t } from '../../lib/i18n';
 
 function Bullet({ children }: { children: string }) {
@@ -11,11 +12,8 @@ function Bullet({ children }: { children: string }) {
 
 export function CalculatorGuide() {
   return (
-    <section className="mt-4 rounded-[24px] border border-line bg-surface/60 p-5 sm:p-6">
-      <h2 className="text-[13px] font-medium text-ink">
-        {t('About the calculator', '关于高级计算')}
-      </h2>
-      <p className="mt-2 max-w-[760px] text-[11.5px] leading-relaxed text-muted">
+    <Guide title={t('About the calculator', '关于高级计算')}>
+      <p className="mt-2 max-w-[760px] text-[13px] leading-relaxed text-muted">
         {t(
           'Edit a formula directly, insert symbols when needed, and calculate exact or high-precision results. Equations are solved automatically.',
           '直接编辑公式、按需插入符号，并得到精确或高精度结果。包含等式的公式会自动求解。',
@@ -24,8 +22,8 @@ export function CalculatorGuide() {
 
       <div className="mt-5 grid gap-5 sm:grid-cols-3">
         <div>
-          <h3 className="text-[12px] font-medium text-ink">{t('Input', '输入')}</h3>
-          <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-muted">
+          <h3 className="text-sm font-medium text-ink">{t('Input', '输入')}</h3>
+          <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-muted">
             <Bullet>
               {t(
                 'Type or paste a formula, or insert one from the symbol palette.',
@@ -45,8 +43,8 @@ export function CalculatorGuide() {
         </div>
 
         <div>
-          <h3 className="text-[12px] font-medium text-ink">{t('Results', '结果')}</h3>
-          <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-muted">
+          <h3 className="text-sm font-medium text-ink">{t('Results', '结果')}</h3>
+          <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-muted">
             <Bullet>
               {t(
                 'Exact forms are preferred, followed by a high-precision decimal.',
@@ -66,8 +64,8 @@ export function CalculatorGuide() {
         </div>
 
         <div>
-          <h3 className="text-[12px] font-medium text-ink">{t('Angle units', '角度单位')}</h3>
-          <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-muted">
+          <h3 className="text-sm font-medium text-ink">{t('Angle units', '角度单位')}</h3>
+          <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-muted">
             <Bullet>
               {t(
                 'Use RAD / DEG in the palette to switch trigonometric angle units.',
@@ -90,6 +88,6 @@ export function CalculatorGuide() {
           '计算在浏览器本地完成，不会发送到服务器。',
         )}
       </p>
-    </section>
+    </Guide>
   );
 }

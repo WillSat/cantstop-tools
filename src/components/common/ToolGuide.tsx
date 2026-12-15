@@ -1,3 +1,4 @@
+import { Guide } from './Guide';
 import { cn } from '../../lib/utils';
 import { t } from '../../lib/i18n';
 
@@ -127,8 +128,8 @@ const GUIDES = {
         items: [
           ['Choose Timestamp or Date string mode.', '选择时间戳或日期文本模式。'],
           [
-            'Timestamps accept seconds or milliseconds; date strings accept common formats.',
-            '时间戳支持秒或毫秒；日期文本支持常见格式。',
+            'Automatic detection treats decimal timestamps and absolute values below 100 billion as seconds. Choose the unit manually for ambiguous values.',
+            '自动模式将含小数点或绝对值小于 1000 亿的时间戳视为秒。也可以手动指定秒或毫秒。',
           ],
           [
             'Use Now to fill the current time, or pick an example.',
@@ -443,17 +444,16 @@ export type ToolGuideId = keyof typeof GUIDES;
 export function ToolGuide({ id }: { id: ToolGuideId }) {
   const guide = GUIDES[id] as GuideDef;
   return (
-    <section className="mt-4 rounded-[24px] border border-line bg-surface/60 p-5 sm:p-6">
-      <h2 className="text-[13px] font-medium text-ink">{t(...guide.title)}</h2>
-      <p className="mt-2 max-w-[760px] text-[11.5px] leading-relaxed text-muted">
+    <Guide title={t(...guide.title)}>
+      <p className="mt-2 max-w-[760px] text-[13px] leading-relaxed text-muted">
         {t(...guide.intro)}
       </p>
 
       <div className={cn('mt-5 grid gap-6', (guide.columns ?? 2) === 2 && 'sm:grid-cols-2')}>
         {guide.sections.map((section) => (
           <div key={section.title[0]}>
-            <h3 className="text-[12px] font-medium text-ink">{t(...section.title)}</h3>
-            <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-muted">
+            <h3 className="text-sm font-medium text-ink">{t(...section.title)}</h3>
+            <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-muted">
               {section.items.map((item) => (
                 <li key={item[0]} className="flex gap-2">
                   <span
@@ -469,8 +469,8 @@ export function ToolGuide({ id }: { id: ToolGuideId }) {
       </div>
 
       {guide.note ? (
-        <p className="mt-4 text-[10px] leading-relaxed text-faint">{t(...guide.note)}</p>
+        <p className="mt-4 text-xs leading-relaxed text-faint">{t(...guide.note)}</p>
       ) : null}
-    </section>
+    </Guide>
   );
 }

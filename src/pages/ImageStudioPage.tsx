@@ -1,5 +1,4 @@
 import { usePageMeta } from '../hooks/useSiteMeta';
-import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { ImageStudio } from '../components/image-studio/ImageStudio';
 import { t } from '../lib/i18n';
 
@@ -13,10 +12,10 @@ export function ImageStudioPage() {
   );
 
   return (
-    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('Image Studio', '图片工作台')} />
+    <div className="container-page tool-page">
+      <h1 className="tool-title">{t('Image Studio', '图片工作台')}</h1>
 
-      <div className="mx-auto mt-7 max-w-[1120px]">
+      <div className="mx-auto max-w-[1120px]">
         <ImageStudio />
       </div>
     </div>

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useToast } from '../components/ui/Toast';
-import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { SymbolGrid, type SymbolGridSize } from '../components/symbols/SymbolGrid';
 import { CopyIcon } from '../components/icons';
@@ -12,6 +11,9 @@ import {
   categoryLabel,
   categoryNote,
   copyAllText,
+  displaySymbol,
+  findSymbols,
+  symbolCodePoints,
   symbolAriaLabel,
 } from '../lib/symbols';
 
@@ -21,6 +23,13 @@ const copyFailedMessage = () =>
 export function SymbolsPage() {
   const toast = useToast();
   const [selectedId, setSelectedId] = useState(SYMBOL_CATEGORIES[0].id);
+  const [query, setQuery] = useState('');
+  const [inspected, setInspected] = useState('');
+  const chooseCategory = (id: string) => {
+    setSelectedId(id);
+    setQuery('');
+    setInspected('');
+  };
   const [symbolSize, setSymbolSize] = useState<SymbolGridSize>('small');
   const [showGuides, setShowGuides] = useState(false);
 
@@ -32,11 +41,20 @@ export function SymbolsPage() {
     ),
   );
 
-  const selected = useMemo(
+  const category = useMemo(
     () => SYMBOL_CATEGORIES.find((category) => category.id === selectedId) ?? SYMBOL_CATEGORIES[0],
     [selectedId],
   );
 
+  const searching = Boolean(query.trim());
+  const selected = useMemo(
+    () =>
+      searching
+        ? { id: 'search', name: '搜索结果', nameEn: 'Search results', symbols: findSymbols(query) }
+        : category,
+    [searching, query, category],
+  );
+  const current = selected.symbols.includes(inspected) ? inspected : selected.symbols[0];
   const note = categoryNote(selected);
 
   const copySymbol = async (symbol: string, categoryId: string) => {
@@ -63,13 +81,43 @@ export function SymbolsPage() {
   };
 
   return (
-    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('Special Symbols', '特殊符号')} />
+    <div className="container-page tool-page">
+      <h1 className="tool-title">{t('Special Symbols', '特殊符号')}</h1>
 
-      <section className="mt-8 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
+      <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
         <div className="border-b border-line p-4 sm:p-5">
+          <div className="mb-3 flex flex-wrap gap-2">
+            <select
+              className="h-11 w-full min-w-0 max-w-full rounded-xl border border-line bg-surface px-2 text-sm sm:hidden"
+              aria-label={t('Symbol categories', '符号分类')}
+              value={selected.id}
+              onChange={(event) => chooseCategory(event.target.value)}
+            >
+              {searching && (
+                <option disabled value="search">
+                  {t('Search results', '搜索结果')}
+                </option>
+              )}
+              {SYMBOL_CATEGORIES.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {categoryLabel(group)}
+                </option>
+              ))}
+            </select>
+            <input
+              type="search"
+              className="h-11 min-w-0 flex-1 basis-40 rounded-xl border border-line bg-surface px-3 text-base sm:max-w-md sm:text-sm"
+              aria-label={t('Search symbols', '搜索符号')}
+              placeholder={t('Symbol or U+2197', '符号、分类或 U+2197')}
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setInspected('');
+              }}
+            />
+          </div>
           <div
-            className="flex flex-wrap gap-1.5"
+            className="hidden flex-wrap gap-1.5 sm:flex"
             role="group"
             aria-label={t('Symbol categories', '符号分类')}
           >
@@ -80,7 +128,7 @@ export function SymbolsPage() {
                   key={category.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setSelectedId(category.id)}
+                  onClick={() => chooseCategory(category.id)}
                   className={`h-9 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[11.5px] transition-colors ${
                     active
                       ? 'border-accent/50 bg-accent-soft font-medium text-ink'
@@ -196,22 +244,48 @@ export function SymbolsPage() {
             </div>
             <button
               type="button"
+              disabled={!selected.symbols.length}
               onClick={() => void copyCategory()}
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line px-3.5 text-[11.5px] text-muted transition-colors hover:border-line-strong hover:text-ink"
             >
               <CopyIcon size={13} />
-              {t('Copy all', '复制本类')}
+              {searching ? t('Copy results', '复制结果') : t('Copy all', '复制本类')}
             </button>
           </div>
-          <div className="mt-4">
-            <SymbolGrid
-              categoryId={selected.id}
-              symbols={selected.symbols}
-              size={symbolSize}
-              showGuides={showGuides}
-              onCopy={(symbol) => void copySymbol(symbol, selected.id)}
-            />
-          </div>
+          {current ? (
+            <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
+              <aside className="flex flex-wrap items-center gap-3 rounded-xl bg-sunken/50 p-3 lg:col-start-2 lg:row-start-1 lg:flex-col lg:gap-5 lg:py-7">
+                <span className="text-4xl lg:text-6xl">{displaySymbol(selected.id, current)}</span>
+                <span className="min-w-0 flex-1 wrap-anywhere font-mono text-[13px] text-muted">
+                  {symbolCodePoints(current)}
+                </span>
+                <button
+                  type="button"
+                  className="flex h-10 items-center gap-2 rounded-full border border-line bg-surface px-3 text-[13px]"
+                  onClick={() => void copySymbol(current, selected.id)}
+                >
+                  <CopyIcon size={14} />
+                  {t('Copy', '复制')}
+                </button>
+              </aside>
+              <SymbolGrid
+                selected={current}
+                onInspect={setInspected}
+                categoryId={selected.id}
+                symbols={selected.symbols}
+                size={symbolSize}
+                showGuides={showGuides}
+                onCopy={(symbol) => void copySymbol(symbol, selected.id)}
+              />
+            </div>
+          ) : (
+            <p role="status" className="py-12 text-center text-sm text-muted">
+              {t(
+                'No matches. Try a symbol or Unicode code point.',
+                '未找到匹配项，请尝试输入符号或 Unicode 码点。',
+              )}
+            </p>
+          )}
         </div>
       </section>
 

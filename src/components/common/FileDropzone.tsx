@@ -153,7 +153,7 @@ export function FileDropzone({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className={cn(
-        'group relative cursor-pointer overflow-hidden rounded-[26px] border border-dashed border-line-strong bg-surface/70 px-6 py-12 text-center shadow-panel transition-colors duration-300 sm:px-10 sm:py-16',
+        'group relative cursor-pointer overflow-hidden rounded-[20px] border border-dashed border-line-strong bg-surface/70 px-5 py-10 text-center transition-colors duration-150 sm:px-10 sm:py-14',
         'hover:border-ink/25 hover:bg-surface',
         dragging && 'border-accent bg-accent-soft/40 ring-1 ring-accent/30',
         disabled && 'pointer-events-none opacity-60',
@@ -176,16 +176,16 @@ export function FileDropzone({
       </div>
 
       <div className="mx-auto flex max-w-md flex-col items-center">
-        <span className="flex size-14 items-center justify-center rounded-2xl border border-line bg-raised text-ink shadow-sm transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-0.5">
+        <span className="flex size-12 items-center justify-center rounded-full bg-sunken text-ink transition-transform duration-150 ease-[var(--ease-out-expo)] group-hover:-translate-y-0.5">
           {icon ?? <ImagePlusIcon size={26} />}
         </span>
-        <h2 className="mt-6 text-[19px] font-medium tracking-[-0.025em] text-ink sm:text-[21px]">
+        <h2 className="mt-4 text-[18px] font-medium tracking-[-0.025em] text-ink sm:text-[21px]">
           {title ?? t('Drop images here, or click to choose', '拖入图片，或点击选择')}
         </h2>
         {hint ? <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted">{hint}</p> : null}
-        <p className="mt-3 font-mono text-[9.5px] tracking-[0.1em] text-faint">{formats}</p>
+        <p className="mt-3 font-mono text-[11px] tracking-[0.03em] text-faint">{formats}</p>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[10.5px] text-faint">
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-faint">
           {showPaste ? (
             <>
               <span className="flex items-center gap-1.5">
@@ -196,7 +196,7 @@ export function FileDropzone({
             </>
           ) : null}
           <span className="flex items-center gap-1.5">
-            <LockIcon size={13} className="text-accent" />
+            <LockIcon size={13} className="text-muted" />
             {t('Processed locally, never uploaded', '本地处理，不上传')}
           </span>
         </div>

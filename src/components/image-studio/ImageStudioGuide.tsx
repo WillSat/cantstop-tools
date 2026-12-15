@@ -1,3 +1,4 @@
+import { Guide } from '../common/Guide';
 import { t } from '../../lib/i18n';
 
 type StudioTab = 'crop' | 'collage' | 'slice' | 'convert';
@@ -119,12 +120,11 @@ const GUIDES: Record<StudioTab, GuideContent> = {
 export function ImageStudioGuide({ tab }: { tab: StudioTab }) {
   const guide = GUIDES[tab];
   return (
-    <section className="mt-4 rounded-[24px] border border-line bg-surface/60 p-5 sm:p-6">
-      <h2 className="text-[13px] font-medium text-ink">{t(...guide.title)}</h2>
-      <p className="mt-2 max-w-[760px] text-[11.5px] leading-relaxed text-muted">
+    <Guide title={t(...guide.title)}>
+      <p className="mt-2 max-w-[760px] text-[13px] leading-relaxed text-muted">
         {t(...guide.intro)}
       </p>
-      <ul className="mt-3 space-y-1.5 text-[11px] leading-relaxed text-muted">
+      <ul className="mt-3 space-y-1.5 text-[13px] leading-relaxed text-muted">
         {guide.items.map((item) => (
           <li key={item[0]} className="flex gap-2">
             <span className="mt-[7px] size-1 shrink-0 rounded-full bg-faint" aria-hidden="true" />
@@ -132,6 +132,6 @@ export function ImageStudioGuide({ tab }: { tab: StudioTab }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Guide>
   );
 }

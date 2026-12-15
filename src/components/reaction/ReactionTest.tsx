@@ -160,7 +160,7 @@ export function ReactionTest() {
           >
             {phase === 'idle' ? (
               <div className="flex flex-col items-center gap-5">
-                <p className="display max-w-[420px] text-[clamp(1.5rem,4.2vw,2.1rem)] text-ink">
+                <p className="display max-w-[510px] text-balance text-[clamp(1.35rem,4vw,2rem)] leading-[1.3] text-ink">
                   {t(
                     'Press start, then click the moment the screen lights up.',
                     '点击开始，屏幕变亮后立刻点击。',
@@ -178,7 +178,7 @@ export function ReactionTest() {
                 <p className="display text-[clamp(1.9rem,5.4vw,2.7rem)]">
                   {t('Waiting for the signal…', '等待信号…')}
                 </p>
-                <p className="mt-3 text-[11px] opacity-60">
+                <p className="mt-3 text-[13px] opacity-80">
                   {t('Click or press Space once it lights up', '变亮后立刻点击或按空格键')}
                 </p>
               </div>
@@ -193,7 +193,7 @@ export function ReactionTest() {
                 <p className="display text-[clamp(1.7rem,4.8vw,2.4rem)]">
                   {t('Too early! Wait for the signal.', '太早了！等信号出现再点')}
                 </p>
-                <p className="mt-3 text-[11px] opacity-60">
+                <p className="mt-3 text-[13px] opacity-80">
                   {t('This round restarts.', '本轮将重新开始。')}
                 </p>
               </div>

@@ -414,7 +414,7 @@ async function clearCaches() {
 
 function offlineFallback() {
   return new Response(
-    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Offline</title><style>body{font:16px/1.5 system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#f5f2ea;color:#1b1a16}main{max-width:24rem;padding:2rem;text-align:center}h1{font-size:1.35rem;margin:0 0 .6rem}p{margin:0;color:#6e685d}small{display:block;margin-top:.5rem;color:#756e62}</style></head><body><main><h1>You are offline</h1><p>This page is not cached yet. Reconnect and open it once to make it available offline.</p><small>当前离线，此页面尚未缓存。请联网后打开一次。</small></main></body></html>',
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Offline</title><style>body{font:16px/1.5 system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f5ef;color:#1b1a16}main{max-width:24rem;padding:2rem;text-align:center}h1{font-size:1.35rem;margin:0 0 .6rem}p{margin:0;color:#6e685d}small{display:block;margin-top:.5rem;color:#756e62}</style></head><body><main><h1>You are offline</h1><p>This page is not cached yet. Reconnect and open it once to make it available offline.</p><small>当前离线，此页面尚未缓存。请联网后打开一次。</small></main></body></html>',
     {
       status: 503,
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },

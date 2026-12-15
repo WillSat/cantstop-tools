@@ -50,10 +50,10 @@ function PermissionCell({ checked, label, letter, onChange }: PermissionCellProp
       <span
         aria-hidden="true"
         className={cn(
-          'flex h-10 select-none items-center justify-center rounded-[10px] border font-mono text-[12.5px] transition-colors',
+          'flex h-11 select-none items-center justify-center rounded-[10px] border font-mono text-[12.5px] transition-colors',
           'peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent',
           checked
-            ? 'border-accent/50 bg-accent-soft text-ink'
+            ? 'border-ink bg-ink text-paper'
             : 'border-line bg-surface text-faint hover:border-line-strong hover:text-muted',
         )}
       >
@@ -82,7 +82,7 @@ export function PermissionMatrix({ permissions, onToggle }: PermissionMatrixProp
         {ACTIONS.map((action) => (
           <span
             key={action.id}
-            className="min-w-0 text-center font-mono text-[10px] uppercase leading-tight tracking-[0.05em] text-faint"
+            className="min-w-0 text-center font-mono text-[11px] uppercase leading-tight tracking-[0.05em] text-faint"
           >
             {t(action.labelEn, action.labelZh)}
             <span aria-hidden="true" className="ml-1 text-[10px] text-faint">

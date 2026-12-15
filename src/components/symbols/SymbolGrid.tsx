@@ -9,6 +9,8 @@ interface SymbolGridProps {
   symbols: string[];
   size?: SymbolGridSize;
   showGuides?: boolean;
+  selected: string;
+  onInspect: (symbol: string) => void;
   onCopy: (symbol: string) => void;
 }
 
@@ -18,6 +20,8 @@ export function SymbolGrid({
   size = 'small',
   showGuides = false,
   onCopy,
+  selected,
+  onInspect,
 }: SymbolGridProps) {
   const large = size === 'large';
 
@@ -39,10 +43,35 @@ export function SymbolGrid({
             type="button"
             title={t(`Copy ${display}`, `复制 ${display}`)}
             aria-label={t(`Copy ${label}`, `复制 ${label}`)}
-            onClick={() => onCopy(symbol)}
+            tabIndex={selected === symbol ? 0 : -1}
+            onFocus={() => onInspect(symbol)}
+            onClick={() => {
+              onInspect(symbol);
+              onCopy(symbol);
+            }}
+            onKeyDown={(e) => {
+              if (
+                !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+              )
+                return;
+              const grid = e.currentTarget.parentElement!;
+              const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+              const targets: Record<string, number> = {
+                ArrowLeft: index - 1,
+                ArrowRight: index + 1,
+                ArrowUp: index - columns,
+                ArrowDown: index + columns,
+                Home: 0,
+                End: symbols.length - 1,
+              };
+              e.preventDefault();
+              const next = grid.children.item(targets[e.key]);
+              if (next instanceof HTMLButtonElement) next.focus();
+            }}
             className={cn(
               'relative flex aspect-square items-center justify-center border border-line bg-surface leading-none text-ink transition-colors',
-              large ? 'rounded-2xl' : 'rounded-xl',
+              large ? 'rounded-xl' : 'rounded-lg',
+              selected === symbol && 'ring-2 ring-accent ring-inset',
               'hover:border-accent/50 hover:bg-accent-soft focus-visible:z-10 focus-visible:border-accent',
             )}
           >

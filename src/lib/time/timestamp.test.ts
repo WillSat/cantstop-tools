@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { formatInputForMode, parseDateText, parseTimestamp } from './timestamp';
 
 describe('timestamp conversions', () => {
+  it('lets users override the unit for timestamps near the epoch', () => {
+    expect(parseTimestamp('123').getTime()).toBe(123000);
+    expect(parseTimestamp('123', 'milliseconds').getTime()).toBe(123);
+    expect(parseTimestamp('-0.5', 'seconds').getTime()).toBe(-500);
+    expect(parseTimestamp('100000000000', 'seconds').getTime()).toBe(100000000000000);
+    expect(() => parseTimestamp('1.5', 'milliseconds')).toThrow();
+  });
   it.each([
     1700000000123, 1700000000000, -123, 0, 1, 100000000000000, -62135596800000, 253402300799999,
   ])('preserves the instant %d across mode changes', (ms) => {

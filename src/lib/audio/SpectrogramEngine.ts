@@ -11,6 +11,7 @@ import {
   sampleSpectrum,
   timeStepForWindow,
   visibleFrequencyTicks,
+  type Peak,
   type SpectrogramSettings,
 } from './spectrum';
 import { t } from '../i18n';
@@ -18,6 +19,7 @@ import { t } from '../i18n';
 export type AudioSourceKind = 'idle' | 'mic' | 'file';
 
 export interface SpectrogramStatus {
+  peak: Peak | null;
   source: AudioSourceKind;
   playing: boolean;
   fileName: string | null;
@@ -67,6 +69,7 @@ export class SpectrogramEngine {
   private data = new Float32Array(0);
   private maxHold: Float32Array | null = null;
   private hasData = false;
+  private peak: Peak | null = null;
   private sampleRate = 48000;
 
   private cssW = 0;
@@ -88,6 +91,7 @@ export class SpectrogramEngine {
   private rowImage: ImageData | null = null;
 
   private status: SpectrogramStatus = {
+    peak: null,
     source: 'idle',
     playing: false,
     fileName: null,
@@ -207,6 +211,7 @@ export class SpectrogramEngine {
     this.playing = false;
     this.resetAnalysis();
     this.emit({
+      peak: null,
       source: 'mic',
       playing: false,
       fileName: null,
@@ -225,6 +230,7 @@ export class SpectrogramEngine {
     this.playing = false;
     this.stopLoop();
     this.emit({
+      peak: null,
       source: 'idle',
       playing: false,
       fileName: null,
@@ -286,6 +292,7 @@ export class SpectrogramEngine {
     this.playing = false;
     this.resetAnalysis();
     this.emit({
+      peak: null,
       source: 'file',
       playing: false,
       fileName: file.name,
@@ -420,6 +427,7 @@ export class SpectrogramEngine {
     this.clearHistory();
     this.maxHold = null;
     this.data.fill(INACTIVE_DB);
+    this.peak = null;
     this.hasData = false;
   }
 
@@ -596,8 +604,13 @@ export class SpectrogramEngine {
   };
 
   private emitProgress(): void {
+    if (this.source === 'mic') {
+      this.emit({ peak: this.peak });
+      return;
+    }
     if (this.source !== 'file') return;
     this.emit({
+      peak: this.peak,
       currentTime: this.audioEl.currentTime || 0,
       duration: this.audioEl.duration || 0,
     });
@@ -808,6 +821,8 @@ export class SpectrogramEngine {
       this.settings.peakCount,
       this.settings.dbMin + 12,
     );
+    // The canvas sorts peak labels by frequency. The main readout follows amplitude.
+    this.peak = peaks.reduce<Peak | null>((max, p) => (!max || p.db > max.db ? p : max), null);
     if (peaks.length === 0) return;
 
     ctx.font = `10px ${MONO}`;

@@ -1,8 +1,9 @@
-import { Link } from 'react-router-dom';
+import { ToolSearch } from '../home/ToolSearch';
+import { Link, useLocation } from 'react-router-dom';
 import { useTheme } from '../../hooks/useTheme';
 import { useLanguage } from '../../i18n/I18nProvider';
 import { t } from '../../lib/i18n';
-import { GridIcon, LogoMark, MonitorIcon, MoonIcon, SunIcon } from '../icons';
+import { ArrowLeftIcon, LogoMark, MonitorIcon, MoonIcon, SunIcon } from '../icons';
 
 function ThemeToggle() {
   const { theme, setTheme } = useTheme();
@@ -24,32 +25,55 @@ function ThemeToggle() {
     },
   ];
 
+  const current = options.find((option) => option.id === theme)!;
   return (
-    <div
-      role="group"
-      aria-label={t('Theme', '明暗主题')}
-      className="flex items-center gap-0.5 rounded-full border border-line bg-surface/70 p-0.5"
-    >
-      {options.map((option) => {
-        const Icon = option.icon;
-        const active = theme === option.id;
-        return (
-          <button
-            key={option.id}
-            type="button"
-            aria-pressed={active}
-            aria-label={t(option.label[0], option.label[1])}
-            title={t(option.label[0], option.label[1])}
-            onClick={() => setTheme(option.id)}
-            className={`flex size-9 items-center justify-center rounded-full transition-colors duration-200 ${
-              active ? 'bg-sunken text-ink' : 'text-faint hover:bg-sunken/70 hover:text-ink'
-            }`}
-          >
-            <Icon size={14} />
-          </button>
-        );
-      })}
-    </div>
+    <>
+      <label className="relative grid size-10 place-items-center rounded-full hover:bg-sunken focus-within:outline-2 focus-within:outline-accent sm:hidden">
+        <current.icon size={18} />
+        <select
+          className="absolute inset-0 size-full cursor-pointer opacity-0"
+          aria-label={t('Theme', '明暗主题')}
+          value={theme}
+          onChange={(e) => {
+            const selected = options.find((option) => option.id === e.target.value);
+            if (selected) setTheme(selected.id);
+          }}
+        >
+          {options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {t(option.label[0], option.label[1])}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div
+        role="group"
+        aria-label={t('Theme', '明暗主题')}
+        className="hidden items-center gap-0.5 rounded-full bg-sunken/60 p-0.5 sm:flex"
+      >
+        {options.map((option) => {
+          const Icon = option.icon;
+          const active = theme === option.id;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={active}
+              aria-label={t(option.label[0], option.label[1])}
+              title={t(option.label[0], option.label[1])}
+              onClick={() => setTheme(option.id)}
+              className={`flex size-9 items-center justify-center rounded-full transition-colors duration-200 ${
+                active
+                  ? 'bg-surface text-ink shadow-sm'
+                  : 'text-faint hover:bg-sunken/70 hover:text-ink'
+              }`}
+            >
+              <Icon size={14} />
+            </button>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
@@ -57,64 +81,76 @@ function LanguageSwitch() {
   const { language, setLanguage } = useLanguage();
 
   return (
-    <div
-      className="flex items-center gap-0.5 rounded-full border border-line bg-surface/70 p-0.5"
-      role="group"
-      aria-label={t('Language', '语言')}
-    >
-      {(
-        [
-          { id: 'en', label: 'EN' },
-          { id: 'zh', label: '中文' },
-        ] as const
-      ).map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          aria-pressed={language === item.id}
-          onClick={() => setLanguage(item.id)}
-          className={`h-9 min-w-9 rounded-full px-2 font-mono text-[9.5px] transition-colors sm:px-2.5 ${
-            language === item.id ? 'bg-sunken font-medium text-ink' : 'text-muted hover:text-ink'
-          }`}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>
+    <>
+      <button
+        type="button"
+        className="size-10 rounded-full text-xs font-medium hover:bg-sunken sm:hidden"
+        onClick={() => setLanguage(language === 'zh' ? 'en' : 'zh')}
+      >
+        {language === 'zh' ? 'EN' : '中文'}
+      </button>
+      <div
+        className="hidden items-center gap-0.5 rounded-full bg-sunken/60 p-0.5 sm:flex"
+        role="group"
+        aria-label={t('Language', '语言')}
+      >
+        {(
+          [
+            { id: 'en', label: 'EN' },
+            { id: 'zh', label: '中文' },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={language === item.id}
+            onClick={() => setLanguage(item.id)}
+            className={`h-9 min-w-9 rounded-full px-2 text-xs transition-colors sm:px-2.5 ${
+              language === item.id
+                ? 'bg-surface font-medium text-ink shadow-sm'
+                : 'text-muted hover:text-ink'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 
 export function SiteHeader() {
+  const { pathname } = useLocation();
+  const home = pathname === '/';
   return (
-    <header className="relative border-b border-line/80 bg-paper lg:sticky lg:top-0 lg:z-50 lg:bg-paper/80 lg:backdrop-blur-xl">
-      <div className="container-page flex h-16 items-center justify-between gap-4">
+    <header className="relative z-50 border-b border-line bg-paper lg:sticky lg:top-0">
+      <div className="container-page flex h-14 items-center gap-2 sm:h-[68px] sm:gap-5">
         <Link
           to="/"
-          className="group relative flex shrink-0 items-center gap-2.5 after:absolute after:-inset-2 after:content-['']"
+          className="inline-flex h-10 items-center gap-1.5 sm:gap-2.5"
           aria-label={t('Cantstop Tools home', 'Cantstop Tools 首页')}
         >
-          <LogoMark
-            size={23}
-            className="text-ink transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:rotate-[8deg]"
-          />
-          <span className="hidden items-baseline gap-2 min-[400px]:flex">
-            <span className="text-[15px] font-semibold tracking-[-0.025em] text-ink">Cantstop</span>
-            <span className="mono-label hidden text-[9.5px] uppercase tracking-[0.2em] sm:inline">
-              Tools
-            </span>
+          <LogoMark size={28} className="size-6 shrink-0 text-ink sm:size-7" />
+          <span className="pt-1 font-serif text-[1.35rem] leading-none font-[540] tracking-[-.045em] sm:text-[1.75rem]">
+            Cantstop
           </span>
         </Link>
-
-        <div className="flex items-center gap-1 sm:gap-3.5">
+        {!home && (
           <Link
-            to="/#tools"
-            aria-label={t('All tools', '全部工具')}
-            title={t('All tools', '全部工具')}
-            className="inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-[11px] text-muted transition-colors hover:bg-sunken hover:text-ink sm:px-3"
+            to="/"
+            className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full border border-line bg-surface px-2 text-xs hover:border-line-strong sm:h-10 sm:gap-2 sm:px-4 sm:text-[13px]"
           >
-            <GridIcon size={15} />
-            <span className="hidden sm:inline">{t('Tools', '工具')}</span>
+            <ArrowLeftIcon size={14} />
+            <span className="hidden sm:inline">{t('Back to home', '返回首页')}</span>
+            <span className="sm:hidden">{t('Home', '首页')}</span>
           </Link>
+        )}
+        <div className="ml-auto flex items-center sm:gap-3">
+          {!home && (
+            <div className="hidden lg:block">
+              <ToolSearch key={pathname} compact />
+            </div>
+          )}
           <LanguageSwitch />
           <ThemeToggle />
         </div>

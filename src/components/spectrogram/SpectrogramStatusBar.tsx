@@ -29,7 +29,7 @@ export function SpectrogramStatusBar({
   const progress = duration > 0 ? Math.min(1, status.currentTime / duration) : 0;
 
   return (
-    <div className="mt-3 px-1.5 text-[10.5px] text-white/70">
+    <div className="mt-3 px-1.5 text-xs text-white/70">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex shrink-0 items-center gap-2">
           <span
@@ -80,6 +80,18 @@ export function SpectrogramStatusBar({
         </div>
       </div>
 
+      {(isMic || isFile) && (
+        <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
+          <span className="text-xs">{t('Strongest peak', '最强峰值')}</span>
+          <span className="text-3xl font-medium tracking-tight text-white sm:text-4xl">
+            {status.peak ? Math.round(status.peak.frequency) : '—'}{' '}
+            <span className="text-sm">Hz</span>
+          </span>
+          <span className="font-mono text-xs text-[#a9d2ff]">
+            {status.peak?.db.toFixed(1) ?? '—'} dBFS
+          </span>
+        </div>
+      )}
       {isFile ? (
         <input
           type="range"

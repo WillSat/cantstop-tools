@@ -1,5 +1,4 @@
 import { usePageMeta } from '../hooks/useSiteMeta';
-import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { SuperResolutionTool } from '../components/superresolution/SuperResolutionTool';
 import { t } from '../lib/i18n';
@@ -14,8 +13,8 @@ export function SuperResolutionPage() {
   );
 
   return (
-    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('AI Super Resolution', 'AI 图片超分辨率')} />
+    <div className="container-page tool-page">
+      <h1 className="tool-title">{t('AI Super Resolution', 'AI 图片超分辨率')}</h1>
       <SuperResolutionTool />
       <ToolGuide id="superResolution" />
     </div>

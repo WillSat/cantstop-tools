@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { usePageMeta } from '../hooks/useSiteMeta';
 import { useToast } from '../components/ui/Toast';
-import { ToolPageHeader } from '../components/common/ToolPageHeader';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { BaseConverterField } from '../components/base-converter/BaseConverterField';
 import { copyText } from '../lib/clipboard';
@@ -172,10 +171,10 @@ export function BaseConverterPage() {
   };
 
   return (
-    <div className="container-page pb-16 pt-8 sm:pt-9 lg:pb-20 lg:pt-12">
-      <ToolPageHeader title={t('Base Converter', '进制转换')} />
+    <div className="container-page tool-page max-w-[1020px]">
+      <h1 className="tool-title">{t('Base Converter', '进制转换')}</h1>
 
-      <section className="mt-8 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
+      <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
         <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-baseline gap-2.5">
             <h2 className="shrink-0 text-[13px] font-medium text-ink">

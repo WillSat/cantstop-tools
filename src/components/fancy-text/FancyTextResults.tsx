@@ -27,11 +27,11 @@ export function FancyTextResults({
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-2.5">
             <h2 className="text-[13px] font-medium text-ink">{t('Styles', '样式')}</h2>
-            <span className="font-mono text-[10.5px] text-faint">
+            <span className="font-mono text-xs text-faint">
               {t(`${results.length} styles`, `${results.length} 种样式`)}
             </span>
           </div>
-          <p id={helpId} className="mt-1 text-[10.5px] leading-relaxed text-faint">
+          <p id={helpId} className="mt-1 text-xs leading-relaxed text-faint">
             {hasText
               ? t(
                   'Copy a single style, or take all of them at once.',
@@ -42,7 +42,7 @@ export function FancyTextResults({
         </div>
         <Button
           size="sm"
-          variant="secondary"
+          variant="primary"
           icon={<CopyIcon size={13} />}
           disabled={!hasText}
           aria-describedby={!hasText ? helpId : undefined}
@@ -52,28 +52,28 @@ export function FancyTextResults({
         </Button>
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-4 divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-surface">
         {results.map(({ style, value }) => {
           const label = t(style.labelEn, style.labelZh);
           const copyLabel = t(`Copy ${style.labelEn}`, `复制 ${label}`);
           return (
             <article
               key={style.id}
-              className="flex min-w-0 flex-col rounded-2xl border border-line bg-surface p-3.5 transition-colors hover:border-line-strong focus-within:border-line-strong"
+              className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 px-4 py-3 transition-colors hover:bg-sunken/30 focus-within:bg-sunken/30 sm:grid-cols-[160px_1fr_auto] sm:px-5"
             >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="mono-label min-w-0 truncate">{label}</h3>
+              <div className="contents">
+                <h3 className="col-start-1 row-start-1 text-[13px] text-muted">{label}</h3>
                 <IconButton
                   label={copyLabel}
                   onClick={() => onCopyStyle(style, value)}
                   disabled={!hasText}
                   aria-describedby={!hasText ? helpId : undefined}
-                  className="-my-1.5 -mr-1.5 shrink-0"
+                  className="col-start-2 row-span-2 row-start-1 sm:col-start-3 sm:row-span-1"
                 >
                   <CopyIcon size={13} />
                 </IconButton>
               </div>
-              <p className="mt-1.5 whitespace-pre-wrap break-words text-[15px] leading-[1.6] text-ink">
+              <p className="col-start-1 row-start-2 min-w-0 whitespace-pre-wrap wrap-anywhere text-xl leading-normal sm:col-start-2 sm:row-start-1 sm:text-2xl text-ink">
                 {value ? value : <span className="text-faint">—</span>}
               </p>
             </article>

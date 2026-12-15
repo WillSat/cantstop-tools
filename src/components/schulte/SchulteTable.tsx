@@ -53,15 +53,15 @@ function Stat({
   return (
     <div
       className={cn(
-        'rounded-xl border px-3 py-2.5',
-        strong ? 'border-accent/40 bg-accent-soft/40' : 'border-line bg-surface',
+        'rounded-xl border px-1.5 py-2.5 sm:px-3',
+        strong ? 'border-line bg-sunken/50' : 'border-line bg-surface',
       )}
     >
       <span className="mono-label block text-[10px] uppercase tracking-[0.12em]">{label}</span>
       <p
         className={cn(
           'mt-1 font-mono tabular-nums leading-tight text-ink',
-          strong ? 'text-[clamp(1.35rem,4.4vw,1.9rem)] leading-none' : 'text-[15px]',
+          strong ? 'text-[clamp(1.05rem,4.4vw,1.9rem)] leading-none' : 'text-[15px]',
         )}
       >
         {value}
@@ -130,7 +130,7 @@ export function SchulteTable() {
               </div>
 
               <div
-                className="mx-auto grid gap-2"
+                className="mx-auto grid gap-1 sm:gap-2"
                 style={{
                   gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
                   maxWidth: Math.min(size * 82, 480),
@@ -154,7 +154,7 @@ export function SchulteTable() {
                         isWrong
                           ? 'border-danger bg-danger/10 text-danger'
                           : isFound
-                            ? 'border-accent/30 bg-accent-soft/50 text-accent'
+                            ? 'border-line bg-sunken/60 text-muted line-through'
                             : 'border-line bg-surface text-ink hover:border-line-strong hover:bg-sunken/60',
                       )}
                     >
