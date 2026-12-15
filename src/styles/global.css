@@ -787,7 +787,7 @@ select:focus-visible {
 }
 
 .mm-outline-safe-top {
-  padding-top: calc(env(safe-area-inset-top, 0px) + 14rem);
+  padding-top: calc(env(safe-area-inset-top, 0px) + 4.25rem);
 }
 
 @media (min-width: 640px) {
@@ -800,7 +800,7 @@ select:focus-visible {
   }
 
   .mm-outline-safe-top {
-    padding-top: calc(env(safe-area-inset-top, 0px) + 8rem);
+    padding-top: calc(env(safe-area-inset-top, 0px) + 5rem);
   }
 }
 

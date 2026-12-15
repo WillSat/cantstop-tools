@@ -459,7 +459,8 @@ export function MindMapSaveStatus({ state, className }: MindMapSaveStatusProps) 
               : 'bg-[rgb(var(--mm-ink)/0.35)]',
         )}
       />
-      {label}
+      <span className="hidden sm:inline">{label}</span>
+      <span className="sr-only sm:hidden">{label}</span>
     </span>
   );
 }

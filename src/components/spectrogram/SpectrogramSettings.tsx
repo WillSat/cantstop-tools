@@ -222,9 +222,9 @@ export function SpectrogramSettings({
                   )}
                 >
                   <span
-                    className="absolute left-[3px] top-1/2 size-3.5 -translate-y-1/2 rounded-full bg-white shadow-sm transition-transform"
+                    className="absolute left-[3px] top-[3px] size-3.5 rounded-full bg-white shadow-sm transition-transform"
                     style={{
-                      transform: `translate(${settings.maxHold ? 16 : 0}px, -50%)`,
+                      transform: `translateX(${settings.maxHold ? 16 : 0}px)`,
                     }}
                   />
                 </span>

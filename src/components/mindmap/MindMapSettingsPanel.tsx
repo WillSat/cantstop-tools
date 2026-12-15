@@ -1,4 +1,5 @@
 import type { CSSProperties, Dispatch, SetStateAction } from 'react';
+import type { ThemePreference } from '../../hooks/useTheme';
 import { t } from '../../lib/i18n';
 import { cn, formatBytes } from '../../lib/utils';
 import {
@@ -10,6 +11,7 @@ import {
   type MindMapNode,
 } from '../../lib/mindmap';
 import type { MindMapStorageBackendKind, MindMapStorageEstimate } from '../../lib/mindmapStorage';
+import type { ViewMode } from './mindmapEditorChrome';
 
 export type ZoomMode = 'transform' | 'css-zoom';
 
@@ -19,6 +21,8 @@ export interface MindMapSettingsPanelProps {
   appearance: MindMapAppearance;
   locked: boolean;
   zoomMode: ZoomMode;
+  theme: ThemePreference;
+  viewMode: ViewMode;
   storage: {
     backend: MindMapStorageBackendKind | null;
     estimate?: MindMapStorageEstimate;
@@ -26,6 +30,8 @@ export interface MindMapSettingsPanelProps {
   onClose: () => void;
   setAppearance: Dispatch<SetStateAction<MindMapAppearance>>;
   setZoomMode: (mode: ZoomMode) => void;
+  onThemeChange: (theme: ThemePreference) => void;
+  onViewModeChange: (mode: ViewMode) => void;
 }
 
 function formatFileDate(iso: string): string {
@@ -88,10 +94,14 @@ export function MindMapSettingsPanel({
   appearance,
   locked,
   zoomMode,
+  theme,
+  viewMode,
   storage,
   onClose,
   setAppearance,
   setZoomMode,
+  onThemeChange,
+  onViewModeChange,
 }: MindMapSettingsPanelProps) {
   return (
     <div
@@ -142,6 +152,69 @@ export function MindMapSettingsPanel({
           >
             {storageSummary(storage)}
           </p>
+        </div>
+      </div>
+
+      {/* Mobile top bar stays compact; view and theme live here instead of
+          wrapping into extra rows over the canvas. */}
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:hidden">
+        <div>
+          <p className="text-[9px] font-medium text-[rgb(var(--mm-ink)/0.58)]">
+            {t('View', '视图')}
+          </p>
+          <div
+            role="group"
+            aria-label={t('View mode', '视图模式')}
+            className="mt-1.5 flex gap-1 rounded-xl border border-[rgb(var(--mm-glass-border)/0.12)] bg-[rgb(var(--mm-hover)/0.035)] p-1"
+          >
+            {(['canvas', 'outline'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={viewMode === mode}
+                onClick={() => onViewModeChange(mode)}
+                className={cn(
+                  'h-9 min-w-0 flex-1 rounded-lg px-2 text-[10px] font-medium transition-colors',
+                  viewMode === mode
+                    ? 'bg-[rgb(var(--mm-glass-bg)/0.75)] text-[rgb(var(--mm-ink-strong))] shadow-sm'
+                    : 'text-[rgb(var(--mm-ink)/0.58)] hover:text-[rgb(var(--mm-ink-strong))]',
+                )}
+              >
+                {mode === 'canvas' ? t('Canvas', '画布') : t('Outline', '大纲')}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="text-[9px] font-medium text-[rgb(var(--mm-ink)/0.58)]">
+            {t('Theme', '主题')}
+          </p>
+          <div
+            role="group"
+            aria-label={t('Theme', '主题')}
+            className="mt-1.5 flex gap-1 rounded-xl border border-[rgb(var(--mm-glass-border)/0.12)] bg-[rgb(var(--mm-hover)/0.035)] p-1"
+          >
+            {(['auto', 'light', 'dark'] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={theme === option}
+                onClick={() => onThemeChange(option)}
+                className={cn(
+                  'h-9 min-w-0 flex-1 rounded-lg px-1 text-[10px] font-medium transition-colors',
+                  theme === option
+                    ? 'bg-[rgb(var(--mm-glass-bg)/0.75)] text-[rgb(var(--mm-ink-strong))] shadow-sm'
+                    : 'text-[rgb(var(--mm-ink)/0.58)] hover:text-[rgb(var(--mm-ink-strong))]',
+                )}
+              >
+                {option === 'auto'
+                  ? t('Auto', '自动')
+                  : option === 'light'
+                    ? t('Light', '浅色')
+                    : t('Dark', '深色')}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

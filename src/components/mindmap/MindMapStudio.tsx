@@ -1992,7 +1992,7 @@ function MindMapEditor({
           <div
             className={cn(
               GLASS,
-              'relative flex min-h-10 w-full flex-wrap items-center gap-1.5 p-0.5 pr-2 !border-0 !shadow-none lg:min-h-10',
+              'relative flex min-h-10 w-full flex-nowrap items-center gap-1.5 p-0.5 pr-2 !border-0 !shadow-none lg:min-h-10',
             )}
             style={{ backgroundColor: browserTopColor }}
           >
@@ -2013,8 +2013,8 @@ function MindMapEditor({
             >
               <ArrowLeftIcon size={16} />
             </button>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
+            <div className="min-w-0 flex-1 lg:flex-none">
+              <div className="flex min-w-0 items-center gap-1.5">
                 {renamingTitle ? (
                   <input
                     autoFocus
@@ -2028,7 +2028,7 @@ function MindMapEditor({
                     }}
                     maxLength={80}
                     aria-label={t('Rename file', '重命名文件')}
-                    className="w-[150px] rounded-md border border-[rgb(var(--mm-glass-border)/0.15)] bg-[rgb(var(--mm-glass-bg)/0.75)] px-1.5 py-0.5 text-[13px] font-semibold outline-none sm:w-[240px]"
+                    className="w-full min-w-0 rounded-md border border-[rgb(var(--mm-glass-border)/0.15)] bg-[rgb(var(--mm-glass-bg)/0.75)] px-1.5 py-0.5 text-[13px] font-semibold outline-none sm:w-[240px]"
                   />
                 ) : (
                   <button
@@ -2041,15 +2041,18 @@ function MindMapEditor({
                     }}
                     title={t('Click to rename', '点击重命名')}
                     aria-label={t(`Rename ${fileState.name}`, `重命名 ${fileState.name}`)}
-                    className="max-w-[190px] select-none truncate rounded-md px-1 py-0.5 text-left text-[13px] font-semibold tracking-[-0.01em] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] disabled:pointer-events-none disabled:opacity-60 sm:max-w-[280px]"
+                    className="max-w-full select-none truncate rounded-md px-1 py-0.5 text-left text-[13px] font-semibold tracking-[-0.01em] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] disabled:pointer-events-none disabled:opacity-60 lg:max-w-[280px]"
                   >
                     {fileState.name}
                   </button>
                 )}
               </div>
             </div>
-            <MindMapSaveStatus state={saveState} className="ml-0.5" />
-            <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
+            <MindMapSaveStatus state={saveState} className="ml-0.5 shrink-0" />
+            <span
+              className="mx-0.5 hidden h-5 w-px bg-[rgb(var(--mm-hover)/0.10)] lg:inline-block"
+              aria-hidden="true"
+            />
             <button
               type="button"
               data-mm-export
@@ -2061,7 +2064,7 @@ function MindMapEditor({
               aria-haspopup="menu"
               title={t('Export', '导出')}
               aria-label={t('Export', '导出')}
-              className="relative flex size-8 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.65)] transition-colors after:absolute after:-inset-0.5 after:content-[''] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
+              className="relative flex size-8 shrink-0 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.65)] transition-colors after:absolute after:-inset-0.5 after:content-[''] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] max-lg:order-2"
             >
               <DownloadIcon size={16} />
             </button>
@@ -2072,7 +2075,7 @@ function MindMapEditor({
               title={locked ? t('Unlock editing', '解锁编辑') : t('Lock editing', '锁定编辑')}
               aria-label={locked ? t('Unlock editing', '解锁编辑') : t('Lock editing', '锁定编辑')}
               className={cn(
-                "relative flex size-8 items-center justify-center rounded-xl transition-colors after:absolute after:-inset-0.5 after:content-['']",
+                "relative flex size-8 shrink-0 items-center justify-center rounded-xl transition-colors after:absolute after:-inset-0.5 after:content-[''] max-lg:order-2",
                 locked
                   ? 'bg-[rgb(var(--mm-hover)/0.09)] text-[rgb(var(--mm-ink-strong))]'
                   : 'text-[rgb(var(--mm-ink)/0.65)] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]',
@@ -2089,10 +2092,16 @@ function MindMapEditor({
               }}
               aria-expanded={settingsOpen}
               aria-haspopup="dialog"
-              aria-label={t('Canvas settings and file info', '画布设置与文件信息')}
-              title={t('Canvas settings and file info', '画布设置与文件信息')}
+              aria-label={t(
+                'Canvas settings, view, theme and file info',
+                '画布设置、视图、主题与文件信息',
+              )}
+              title={t(
+                'Canvas settings, view, theme and file info',
+                '画布设置、视图、主题与文件信息',
+              )}
               className={cn(
-                "relative flex size-8 items-center justify-center rounded-xl transition-colors after:absolute after:-inset-0.5 after:content-['']",
+                "relative flex size-8 shrink-0 items-center justify-center rounded-xl transition-colors after:absolute after:-inset-0.5 after:content-[''] max-lg:order-2",
                 settingsOpen
                   ? 'bg-[rgb(var(--mm-hover)/0.09)] text-[rgb(var(--mm-ink-strong))]'
                   : 'text-[rgb(var(--mm-ink)/0.65)] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]',
@@ -2100,35 +2109,43 @@ function MindMapEditor({
             >
               <MoreIcon />
             </button>
-            <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
-            <MindMapThemeToggle theme={theme} onChange={onThemeChange} />
-            <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
-            <button
-              type="button"
-              onClick={toggleViewMode}
-              aria-pressed={viewMode === 'outline'}
-              aria-label={
-                viewMode === 'canvas'
-                  ? t('Switch to outline view', '切换到大纲视图')
-                  : t('Switch to canvas view', '切换到画布视图')
-              }
-              title={
-                viewMode === 'canvas' ? t('Outline view', '大纲视图') : t('Canvas view', '画布视图')
-              }
-              className={cn(
-                "relative flex size-8 items-center justify-center rounded-xl transition-colors after:absolute after:-inset-0.5 after:content-['']",
-                viewMode === 'outline'
-                  ? 'bg-[rgb(var(--mm-hover)/0.09)] text-[rgb(var(--mm-ink-strong))]'
-                  : 'text-[rgb(var(--mm-ink)/0.65)] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]',
-              )}
-            >
-              {viewMode === 'canvas' ? <OutlineViewIcon size={16} /> : <CanvasViewIcon size={16} />}
-            </button>
+            <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
+              <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
+              <MindMapThemeToggle theme={theme} onChange={onThemeChange} />
+              <span className="mx-0.5 h-5 w-px bg-[rgb(var(--mm-hover)/0.10)]" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={toggleViewMode}
+                aria-pressed={viewMode === 'outline'}
+                aria-label={
+                  viewMode === 'canvas'
+                    ? t('Switch to outline view', '切换到大纲视图')
+                    : t('Switch to canvas view', '切换到画布视图')
+                }
+                title={
+                  viewMode === 'canvas'
+                    ? t('Outline view', '大纲视图')
+                    : t('Canvas view', '画布视图')
+                }
+                className={cn(
+                  "relative flex size-8 items-center justify-center rounded-xl transition-colors after:absolute after:-inset-0.5 after:content-['']",
+                  viewMode === 'outline'
+                    ? 'bg-[rgb(var(--mm-hover)/0.09)] text-[rgb(var(--mm-ink-strong))]'
+                    : 'text-[rgb(var(--mm-ink)/0.65)] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]',
+                )}
+              >
+                {viewMode === 'canvas' ? (
+                  <OutlineViewIcon size={16} />
+                ) : (
+                  <CanvasViewIcon size={16} />
+                )}
+              </button>
+            </div>
             <div
               data-mm-root-menu
-              className="relative mx-auto flex items-center gap-1 rounded-xl p-0.5 max-lg:w-full max-lg:justify-center lg:absolute lg:left-1/2 lg:top-5 lg:z-30 lg:-translate-x-1/2 lg:-translate-y-1/2"
+              className="relative flex shrink-0 items-center gap-0.5 rounded-xl p-0.5 max-lg:order-1 lg:absolute lg:left-1/2 lg:top-5 lg:z-30 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:gap-1"
             >
-              <div className="flex min-w-0 items-center gap-1.5 px-1.5">
+              <div className="hidden min-w-0 items-center gap-1.5 px-1.5 lg:flex">
                 {layout.focusPath.length > 1 ? (
                   <button
                     type="button"
@@ -2170,7 +2187,7 @@ function MindMapEditor({
               </div>
 
               <span
-                className="h-4 w-px shrink-0 bg-[rgb(var(--mm-hover)/0.10)]"
+                className="hidden h-4 w-px shrink-0 bg-[rgb(var(--mm-hover)/0.10)] lg:block"
                 aria-hidden="true"
               />
 
@@ -2187,8 +2204,16 @@ function MindMapEditor({
                 aria-label={t('Pages', '页面')}
                 title={t('Pages', '页面')}
                 data-mm-root-title
-                className="relative flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 text-[rgb(var(--mm-ink)/0.55)] transition-colors after:absolute after:-inset-0.5 after:content-[''] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
+                className="relative flex h-9 min-w-9 shrink-0 items-center justify-center gap-0.5 rounded-lg px-1 text-[rgb(var(--mm-ink)/0.55)] transition-colors after:absolute after:-inset-0.5 after:content-[''] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] lg:h-8 lg:gap-1 lg:px-1.5"
               >
+                <span
+                  className="size-2.5 shrink-0 rounded-full lg:hidden"
+                  style={{ backgroundColor: `hsl(${activeRootHue} 46% 46%)` }}
+                  aria-hidden="true"
+                />
+                <span className="hidden max-w-[50px] truncate text-[9.5px] font-semibold text-[rgb(var(--mm-ink)/0.68)] min-[380px]:inline min-[420px]:max-w-[72px] min-[420px]:text-[10px] lg:hidden">
+                  {activeRootSummary?.text ?? t('Root page', '根节点页面')}
+                </span>
                 <span className="font-mono text-[9px] text-[rgb(var(--mm-ink)/0.40)]">
                   {activePageIndex + 1}/{allPageCount}
                 </span>
@@ -2226,7 +2251,7 @@ function MindMapEditor({
               }}
               aria-label={t('Add root page', '添加根节点页面')}
               title={t('Add root page', '添加根节点页面')}
-              className="absolute right-2 top-5 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.55)] transition-colors after:absolute after:-inset-0.5 after:content-[''] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-30"
+              className="absolute right-2 top-5 z-10 hidden size-8 -translate-y-1/2 items-center justify-center rounded-xl text-[rgb(var(--mm-ink)/0.55)] transition-colors after:absolute after:-inset-0.5 after:content-[''] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-30 lg:flex"
             >
               <PlusIcon size={14} />
             </button>
@@ -2252,10 +2277,14 @@ function MindMapEditor({
               appearance={appearance}
               locked={locked}
               zoomMode={zoomMode}
+              theme={theme}
+              viewMode={viewMode}
               storage={storageInfo}
               onClose={() => setSettingsOpen(false)}
               setAppearance={setAppearance}
               setZoomMode={setZoomMode}
+              onThemeChange={onThemeChange}
+              onViewModeChange={setViewMode}
             />
           ) : null}
         </div>
