@@ -1,4 +1,11 @@
 import {
+  packMindMapTree,
+  type BranchDirection,
+  type LocalPart,
+  type SubtreeLayout,
+} from './mindmapTree';
+import {
+  BRANCH_BUTTON_WIDTH,
   H_GAP,
   MINDMAP_THEMES,
   V_GAP,
@@ -41,6 +48,9 @@ export interface MindMapPageOptions {
   /** Entered node IDs, from the root page outwards. The last one is focused. */
   path?: string[];
   fontFamily?: string;
+  aspect?: number;
+  editingLeft?: ReadonlySet<string>;
+  direction?: BranchDirection;
   editingId?: string | null;
 }
 
@@ -67,34 +77,10 @@ interface Metric {
   hue: number;
 }
 
-interface LocalPart {
-  id: string;
-  x: number;
-  y: number;
-}
-
-interface SubtreeLayout {
-  parts: LocalPart[];
-  minX: number;
-  maxX: number;
-  minY: number;
-  maxY: number;
-}
-
-interface SecondaryBlockSpec {
+interface SharedBlock {
   owner: MindMapNode;
   info: MindMapSharedInfo;
   layout: SubtreeLayout;
-}
-
-interface TreeBlock {
-  owner: MindMapNode;
-  info: MindMapSharedInfo;
-  layout: SubtreeLayout;
-  minX: number;
-  maxX: number;
-  minY: number;
-  maxY: number;
 }
 
 function childMap(nodes: MindMapNode[]): Map<string | null, MindMapNode[]> {
@@ -402,7 +388,9 @@ export function layoutMindMapPage(
     const depth = depthById.get(node.id) ?? (node.parentId === null ? 0 : 1);
     const size = measureNodeMetrics(node, depth, options.fontFamily, node.id === options.editingId);
     const metric: Metric = {
-      width: measureNodeWidth(node, depth, options.fontFamily),
+      width:
+        measureNodeWidth(node, depth, options.fontFamily) +
+        (entryIds.has(node.id) ? BRANCH_BUTTON_WIDTH : 0),
       height: size.height,
       multiline: size.multiline,
       compact: size.compact,
@@ -416,70 +404,8 @@ export function layoutMindMapPage(
 
   const sharedDepth = (node: MindMapNode): number => depthById.get(node.id) ?? 0;
 
-  // Deterministic rectangle-contour tree packing. It is used both for the
-  // page's normal tree and for every shared subtree block.
-  const packSubtree = (
-    node: MindMapNode,
-    include: (node: MindMapNode) => boolean,
-  ): SubtreeLayout => {
-    const metric = metricOf(node);
-    const parts: LocalPart[] = [{ id: node.id, x: 0, y: 0 }];
-    const placed: LocalPart[] = [];
-    const childXOffsetBase = metric.width / 2 + H_GAP;
-    for (const child of children.get(node.id) ?? []) {
-      if (!include(child)) continue;
-      const childMetric = metricOf(child);
-      const childLayout = packSubtree(child, include);
-      const childX = childXOffsetBase + childMetric.width / 2;
-      const candidate = childLayout.parts.map((part) => ({
-        ...part,
-        x: part.x + childX,
-      }));
-      let shift = 0;
-      for (const part of candidate) {
-        const partMetric = metricOf(byId.get(part.id)!);
-        const newTop = part.y - partMetric.height / 2;
-        const newLeft = part.x - partMetric.width / 2;
-        const newRight = part.x + partMetric.width / 2;
-        for (const other of placed) {
-          const otherMetric = metricOf(byId.get(other.id)!);
-          const otherLeft = other.x - otherMetric.width / 2;
-          const otherRight = other.x + otherMetric.width / 2;
-          if (newLeft >= otherRight || newRight <= otherLeft) continue;
-          const required = other.y + otherMetric.height / 2 + V_GAP - newTop;
-          if (required > shift) shift = required;
-        }
-      }
-      for (const part of candidate) {
-        part.y += shift;
-        placed.push(part);
-        parts.push(part);
-      }
-    }
-    if (placed.length > 0) {
-      let top = Infinity;
-      let bottom = -Infinity;
-      for (const part of placed) {
-        const partMetric = metricOf(byId.get(part.id)!);
-        top = Math.min(top, part.y - partMetric.height / 2);
-        bottom = Math.max(bottom, part.y + partMetric.height / 2);
-      }
-      const centre = (top + bottom) / 2;
-      for (const part of placed) part.y -= centre;
-    }
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    for (const part of parts) {
-      const partMetric = metricOf(byId.get(part.id)!);
-      minX = Math.min(minX, part.x - partMetric.width / 2);
-      maxX = Math.max(maxX, part.x + partMetric.width / 2);
-      minY = Math.min(minY, part.y - partMetric.height / 2);
-      maxY = Math.max(maxY, part.y + partMetric.height / 2);
-    }
-    return { parts, minX, maxX, minY, maxY };
-  };
+  const packSubtree = (node: MindMapNode, include: (child: MindMapNode) => boolean) =>
+    packMindMapTree(node, (parent) => (children.get(parent.id) ?? []).filter(include), metricOf);
 
   const pageParts = new Map<string, PositionedNode>();
   const edges: MindMapEdge[] = [];
@@ -531,7 +457,7 @@ export function layoutMindMapPage(
     const forward = from.x <= to.x;
     const x1 = forward ? from.x + from.width / 2 : from.x - from.width / 2;
     const x2 = forward ? to.x - to.width / 2 : to.x + to.width / 2;
-    const control = (x2 - x1) * 0.55;
+    const control = (x2 - x1) * 0.46;
     return `M ${x1} ${from.y} C ${x1 + control} ${from.y}, ${x2 - control} ${to.y}, ${x2} ${to.y}`;
   };
 
@@ -569,7 +495,23 @@ export function layoutMindMapPage(
   };
 
   // The focused page tree (or the whole small root tree).
-  const pageTree = packSubtree(focus, (child) => visibleNormal.has(child.id));
+  const pinned = new Set<string>();
+  for (const info of sharedInfos.values()) {
+    if (info.kind === 'tree' ? focus.id !== root.id : large && focus.id === root.id) continue;
+    for (const id of info.parentIds) if (visibleNormal.has(id)) pinned.add(id);
+  }
+  const pageTree = packMindMapTree(
+    focus,
+    (parent) => (children.get(parent.id) ?? []).filter((child) => visibleNormal.has(child.id)),
+    metricOf,
+    {
+      aspect: options.aspect ?? 1.65,
+      direction: options.direction ?? 'auto',
+      editingLeft: options.editingLeft,
+      ancestors: ancestorIds.map((id) => metricOf(byId.get(id)!)),
+      pinned,
+    },
+  );
   const entryExtras = new Map<string, Partial<PositionedNode>>();
   for (const id of entryIds) entryExtras.set(id, { entry: true });
   if (focus.id !== root.id) entryExtras.set(focus.id, { pageFocus: true });
@@ -577,15 +519,20 @@ export function layoutMindMapPage(
 
   const focusPositioned = pageParts.get(focus.id)!;
 
-  // Dashed lineage, kept to the left of the focused subtree so it never fights
-  // the main page for vertical space.
+  // Keep the dashed lineage above a two-sided tree or left of a single-sided one.
   if (ancestorIds.length > 0) {
     const pathNodes = ancestorIds.map((id) => byId.get(id)!).filter(Boolean);
     const pathMetrics = pathNodes.map((node) => metricOf(node));
     const widestHalf = Math.max(...pathMetrics.map((metric) => metric.width / 2));
-    const pathColumnX =
-      focusPositioned.x - focusPositioned.width / 2 - PATH_COLUMN_GAP - widestHalf;
-    let cursorY = focusPositioned.y;
+    const pathColumnX = pageTree.bilateral
+      ? focusPositioned.x
+      : focusPositioned.x - focusPositioned.width / 2 - PATH_COLUMN_GAP - widestHalf;
+    let cursorY = pageTree.bilateral
+      ? focusPositioned.y -
+        focusPositioned.height / 2 -
+        PATH_ROW_GAP -
+        pathMetrics[pathMetrics.length - 1].height / 2
+      : focusPositioned.y;
     const pathPositions = new Map<string, PositionedNode>();
     for (let index = pathNodes.length - 1; index >= 0; index -= 1) {
       const node = pathNodes[index];
@@ -612,7 +559,9 @@ export function layoutMindMapPage(
         key: `path-${last.node.id}-${focus.id}`,
         dotted: true,
         tone: 'path',
-        path: horizontalPath(last, focusPositioned),
+        path: pageTree.bilateral
+          ? verticalPath(last, focusPositioned)
+          : horizontalPath(last, focusPositioned),
       });
     }
   }
@@ -739,25 +688,9 @@ export function layoutMindMapPage(
 
   // Tree-wide and cross-tree shared nodes live in a dedicated rail on the far
   // right. Their entire primary subtree is always expanded.
-  const mainBounds = [...pageParts.values()].reduce(
-    (box, item) => ({
-      minX: Math.min(box.minX, item.x - item.width / 2),
-      minY: Math.min(box.minY, item.y - item.height / 2),
-      maxX: Math.max(box.maxX, item.x + item.width / 2),
-      maxY: Math.max(box.maxY, item.y + item.height / 2),
-    }),
-    { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity },
-  );
-
-  const laneNodeIds = new Set<string>();
-  for (const node of treeRoots) {
-    laneNodeIds.add(node.id);
-    for (const id of descendantsOfNode(children, node)) laneNodeIds.add(id);
-  }
-
-  const blocks: TreeBlock[] = [];
-  const secondarySpecs: SecondaryBlockSpec[] = [];
-  const tertiarySpecs: SecondaryBlockSpec[] = [];
+  const blocks: SharedBlock[] = [];
+  const secondarySpecs: SharedBlock[] = [];
+  const tertiarySpecs: SharedBlock[] = [];
   const secondaryCandidates = [...sharedInfos.values()].filter(
     (entry) =>
       entry.secondaryOf !== null && byId.has(entry.id) && byId.get(entry.id)?.rootId === root.id,
@@ -816,203 +749,68 @@ export function layoutMindMapPage(
         !secondarySubtreeIds.has(child.id) &&
         !tertiarySubtreeIds.has(child.id),
     );
-    const minX = layout.minX;
-    const maxX = layout.maxX;
-    const minY = layout.minY;
-    const maxY = layout.maxY;
-    blocks.push({
-      owner: node,
-      info,
-      layout,
-      minX,
-      maxX,
-      minY,
-      maxY,
-    });
+    blocks.push({ owner: node, info, layout });
   }
 
-  blocks.sort((a, b) => {
-    const parentY = (block: TreeBlock): number => {
-      const ys = block.info.parentIds
-        .map((id) => pageParts.get(id)?.y)
-        .filter((value): value is number => value !== undefined);
-      return ys.length > 0 ? ys.reduce((sum, value) => sum + value, 0) / ys.length : Infinity;
-    };
-    const aY = parentY(a);
-    const bY = parentY(b);
-    return (
-      (Number.isFinite(aY) ? aY : Infinity) - (Number.isFinite(bY) ? bY : Infinity) ||
-      (nodeOrder.get(a.owner.id) ?? 0) - (nodeOrder.get(b.owner.id) ?? 0)
-    );
-  });
+  if (blocks.length) {
+    let right = Math.max(...[...pageParts.values()].map((item) => item.x + item.width / 2));
+    for (const column of [blocks, secondarySpecs, tertiarySpecs]) {
+      if (!column.length) continue;
+      const axis = right + SHARED_LANE_GAP + Math.max(...column.map((block) => -block.layout.minX));
 
-  if (blocks.length > 0) {
-    const maxRootHalfWidth = Math.max(...blocks.map((block) => metricOf(block.owner).width / 2));
-    const axisX = mainBounds.maxX + SHARED_LANE_GAP + maxRootHalfWidth;
-    let laneCursor = mainBounds.minY;
-    for (const block of blocks) {
-      const offsetX = axisX;
-      const offsetY = laneCursor - block.minY;
-      const ownerItemExtras: Partial<PositionedNode> = {
-        pageRole: 'tree-shared',
-        tone: 'shared',
-      };
-      const laneExtras = new Map<string, Partial<PositionedNode>>();
-      laneExtras.set(block.owner.id, ownerItemExtras);
-      for (const part of block.layout.parts) {
-        if (part.id === block.owner.id) continue;
-        laneExtras.set(part.id, { pageRole: 'tree-shared', tone: 'shared' });
+      // Anchor each subtree to the centre of its visible parents. If neighbouring
+      // bands overlap, pool only the conflicting rows and share the displacement.
+      const rows = column
+        .map((block) => {
+          const ys = block.info.parentIds.flatMap((id) => {
+            const parent = pageParts.get(id);
+            return parent ? [parent.y] : [];
+          });
+          const target = ys.length ? ys.reduce((sum, y) => sum + y, 0) / ys.length : 0;
+          return { block, target, offset: 0 };
+        })
+        .sort((a, b) => a.target - b.target);
+      const groups: { start: number; count: number; shift: number }[] = [];
+      let cursor = 0;
+      for (const [index, row] of rows.entries()) {
+        row.offset = cursor - row.block.layout.minY;
+        cursor = row.offset + row.block.layout.maxY + SHARED_LANE_ROW_GAP;
+        const group = { start: index, count: 1, shift: row.target - row.offset };
+        while (groups.length && groups[groups.length - 1].shift > group.shift) {
+          const previous = groups.pop()!;
+          group.start = previous.start;
+          group.shift =
+            (previous.shift * previous.count + group.shift * group.count) /
+            (previous.count + group.count);
+          group.count += previous.count;
+        }
+        groups.push(group);
       }
-      addLayout(block.layout, offsetX, offsetY, 'tree-shared', 'shared', laneExtras);
-      // Edges inside the always-expanded shared subtree.
+      for (const { start, count, shift } of groups) {
+        for (const { block, offset } of rows.slice(start, start + count)) {
+          addLayout(block.layout, axis, offset + shift, 'tree-shared', 'shared');
+          right = Math.max(right, axis + block.layout.maxX);
+        }
+      }
+    }
+
+    // Connect only after all three columns are in place. A nested shared
+    // descendant can reference a parent in another column.
+    for (const block of [...blocks, ...secondarySpecs, ...tertiarySpecs]) {
       for (const part of block.layout.parts) {
-        if (part.id === block.owner.id) continue;
         const child = byId.get(part.id)!;
-        if (!child.parentId) continue;
-        if (!pageParts.has(child.parentId)) continue;
-        addEdge(child.parentId, child.id, {
-          key: `tree-${child.parentId}-${child.id}`,
-          tone: 'shared',
-        });
-      }
-      laneCursor += block.maxY - block.minY + SHARED_LANE_ROW_GAP;
-    }
-
-    // Second-level shared nodes form their own column to the right of the
-    // complete first-level shared rail, instead of following each owner's
-    // variable-width subtree.
-    const laneRight = axisX + Math.max(...blocks.map((block) => block.maxX));
-    let secondaryColumnRight = laneRight;
-    if (secondarySpecs.length > 0) {
-      const maxSecondaryHalfWidth = Math.max(
-        ...secondarySpecs.map((spec) => metricOf(spec.owner).width / 2),
-      );
-      const secondaryAxisX = laneRight + SHARED_LANE_GAP + maxSecondaryHalfWidth;
-      const orderedSecondary = [...secondarySpecs].sort(
-        (a, b) => (nodeOrder.get(a.owner.id) ?? 0) - (nodeOrder.get(b.owner.id) ?? 0),
-      );
-      secondaryColumnRight =
-        secondaryAxisX + Math.max(...secondarySpecs.map((spec) => spec.layout.maxX));
-      let columnBottom = -Infinity;
-      const secondaryOffsets: Array<{ spec: SecondaryBlockSpec; offsetY: number }> = [];
-      for (const spec of orderedSecondary) {
-        const offsetY =
-          columnBottom === -Infinity
-            ? mainBounds.minY - spec.layout.minY
-            : columnBottom + SHARED_LANE_ROW_GAP - spec.layout.minY;
-        addLayout(spec.layout, secondaryAxisX, offsetY, 'tree-shared', 'shared');
-        columnBottom = offsetY + spec.layout.maxY;
-        secondaryOffsets.push({ spec, offsetY });
-      }
-      for (const { spec } of secondaryOffsets) {
-        for (const part of spec.layout.parts) {
-          if (part.id === spec.owner.id) continue;
-          const child = byId.get(part.id)!;
-          if (!child.parentId || !pageParts.has(child.parentId)) continue;
+        const owner = child.id === block.owner.id;
+        if (!owner && child.parentId) {
           addEdge(child.parentId, child.id, {
-            key: `secondary-tree-${child.parentId}-${child.id}`,
+            key: `tree-${child.parentId}-${child.id}`,
             tone: 'shared',
           });
         }
-        for (const parentId of spec.info.parentIds) {
-          if (!pageParts.has(parentId)) continue;
-          addEdge(parentId, spec.owner.id, {
-            key: `secondary-parent-${parentId}-${spec.owner.id}`,
+        for (const parentId of owner ? block.info.parentIds : (child.extraParentIds ?? [])) {
+          addEdge(parentId, child.id, {
+            key: `shared-${parentId}-${child.id}`,
             tone: 'shared',
             dotted: true,
-          });
-        }
-        for (const part of spec.layout.parts) {
-          const nested = byId.get(part.id)!;
-          if (part.id === spec.owner.id || !nested.extraParentIds?.length) continue;
-          for (const parentId of nested.extraParentIds) {
-            if (!pageParts.has(parentId)) continue;
-            addEdge(parentId, nested.id, {
-              key: `secondary-extra-${parentId}-${nested.id}`,
-              tone: 'shared',
-              dotted: true,
-            });
-          }
-        }
-      }
-    }
-
-    // Third-level shared nodes get their own column to the right of the
-    // second-level column.
-    if (tertiarySpecs.length > 0) {
-      const maxTertiaryHalfWidth = Math.max(
-        ...tertiarySpecs.map((spec) => metricOf(spec.owner).width / 2),
-      );
-      const tertiaryAxisX = secondaryColumnRight + SHARED_LANE_GAP + maxTertiaryHalfWidth;
-      const orderedTertiary = [...tertiarySpecs].sort(
-        (a, b) => (nodeOrder.get(a.owner.id) ?? 0) - (nodeOrder.get(b.owner.id) ?? 0),
-      );
-      let columnBottom = -Infinity;
-      const tertiaryOffsets: Array<{ spec: SecondaryBlockSpec; offsetY: number }> = [];
-      for (const spec of orderedTertiary) {
-        const offsetY =
-          columnBottom === -Infinity
-            ? mainBounds.minY - spec.layout.minY
-            : columnBottom + SHARED_LANE_ROW_GAP - spec.layout.minY;
-        addLayout(spec.layout, tertiaryAxisX, offsetY, 'tree-shared', 'shared');
-        columnBottom = offsetY + spec.layout.maxY;
-        tertiaryOffsets.push({ spec, offsetY });
-      }
-      for (const { spec } of tertiaryOffsets) {
-        for (const part of spec.layout.parts) {
-          if (part.id === spec.owner.id) continue;
-          const child = byId.get(part.id)!;
-          if (!child.parentId || !pageParts.has(child.parentId)) continue;
-          addEdge(child.parentId, child.id, {
-            key: `tertiary-tree-${child.parentId}-${child.id}`,
-            tone: 'shared',
-          });
-        }
-        for (const parentId of spec.info.parentIds) {
-          if (!pageParts.has(parentId)) continue;
-          addEdge(parentId, spec.owner.id, {
-            key: `tertiary-parent-${parentId}-${spec.owner.id}`,
-            tone: 'shared',
-            dotted: true,
-          });
-        }
-        for (const part of spec.layout.parts) {
-          const nested = byId.get(part.id)!;
-          if (part.id === spec.owner.id || !nested.extraParentIds?.length) continue;
-          for (const parentId of nested.extraParentIds) {
-            if (!pageParts.has(parentId)) continue;
-            addEdge(parentId, nested.id, {
-              key: `tertiary-extra-${parentId}-${nested.id}`,
-              tone: 'shared',
-              dotted: true,
-            });
-          }
-        }
-      }
-    }
-
-    // Incoming edges are added after every rail block has a position, so one
-    // shared block can point at a parent in an earlier block.
-    for (const block of blocks) {
-      for (const parentId of block.info.parentIds) {
-        if (!pageParts.has(parentId)) continue;
-        addEdge(parentId, block.owner.id, {
-          key: `shared-${parentId}-${block.owner.id}`,
-          dotted: true,
-          tone: 'shared',
-        });
-      }
-      // Extra-parent links from shared nodes nested inside the always-open
-      // block still need dotted edges to rendered parents.
-      for (const part of block.layout.parts) {
-        const nested = byId.get(part.id)!;
-        if (part.id === block.owner.id || !nested.extraParentIds?.length) continue;
-        for (const parentId of nested.extraParentIds) {
-          if (!pageParts.has(parentId)) continue;
-          addEdge(parentId, nested.id, {
-            key: `shared-${parentId}-${nested.id}`,
-            dotted: true,
-            tone: 'shared',
           });
         }
       }

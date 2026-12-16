@@ -41,11 +41,11 @@ export function MindMapRootPagesMenu({
       aria-label={t('Pages', '页面')}
       className={cn(
         GLASS,
-        'pointer-events-auto fixed z-[80] max-h-[min(62vh,460px)] w-[min(78vw,288px)] overflow-y-auto rounded-2xl p-1.5 text-[10px]',
+        'pointer-events-auto fixed z-[80] max-h-[min(62vh,460px)] w-[min(78vw,288px)] overflow-y-auto rounded-2xl p-1.5 text-[13px] !bg-[rgb(var(--mm-glass-bg)/0.97)]',
       )}
       style={{ left: position.left, top: position.top }}
     >
-      <p className="px-2.5 pb-1 pt-1 text-[8px] uppercase tracking-[0.12em] text-[rgb(var(--mm-ink)/0.38)]">
+      <p className="px-2.5 pb-1 pt-1 text-[11px] uppercase tracking-[0.12em] text-[rgb(var(--mm-ink)/0.62)]">
         {t('Pages', '页面')}
       </p>
       {roots.map((root) => (
@@ -66,11 +66,11 @@ export function MindMapRootPagesMenu({
             style={{ backgroundColor: `hsl(${themeHue(root.theme)} 46% 46%)` }}
           />
           <span className="min-w-0 flex-1 truncate">{root.text}</span>
-          <span className="shrink-0 font-mono text-[8px] text-[rgb(var(--mm-ink)/0.35)]">
+          <span className="shrink-0 font-mono text-[11px] text-[rgb(var(--mm-ink)/0.64)]">
             {root.descendants + 1}
           </span>
           {root.large ? (
-            <span className="shrink-0 rounded-full bg-[rgb(var(--mm-hover)/0.08)] px-1.5 py-0.5 text-[7px] uppercase tracking-[0.08em] text-[rgb(var(--mm-ink)/0.42)]">
+            <span className="shrink-0 rounded-full bg-[rgb(var(--mm-hover)/0.08)] px-1.5 py-0.5 text-[10px] uppercase tracking-[0.08em] text-[rgb(var(--mm-ink)/0.42)]">
               {t('paged', '分页')}
             </span>
           ) : null}
@@ -118,7 +118,7 @@ export function MindMapExportMenu({
       aria-label={t('Export', '导出')}
       className={cn(
         GLASS,
-        'pointer-events-auto absolute left-0 top-full z-40 mt-2 w-[192px] rounded-2xl p-1.5 text-[10px]',
+        'pointer-events-auto absolute right-3 lg:left-3 lg:right-auto top-full z-40 mt-2 w-[192px] rounded-2xl p-1.5 text-[13px] !bg-[rgb(var(--mm-glass-bg)/0.97)]',
       )}
     >
       {items.map(([label, action]) => (
@@ -134,7 +134,7 @@ export function MindMapExportMenu({
         </button>
       ))}
       {exporting ? (
-        <p className="px-2.5 pb-1 pt-1 text-[9px] text-[rgb(var(--mm-ink)/0.4)]">
+        <p className="px-2.5 pb-1 pt-1 text-xs text-[rgb(var(--mm-ink)/0.4)]">
           {t('Exporting…', '导出中…')}
         </p>
       ) : null}

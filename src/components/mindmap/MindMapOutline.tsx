@@ -236,15 +236,18 @@ function OutlineRow({
             : 'hover:bg-[rgb(var(--mm-hover)/0.045)]',
         )}
       >
-        <span className="size-5 shrink-0" aria-hidden="true" />
-
         {root ? (
           <span
             className="size-2 shrink-0 rounded-full"
             style={{ backgroundColor: `hsl(${hue} 56% 48%)` }}
             aria-hidden="true"
           />
-        ) : null}
+        ) : (
+          <span
+            aria-hidden="true"
+            className="mx-0.5 size-1 shrink-0 rounded-full bg-[rgb(var(--mm-ink)/0.35)]"
+          />
+        )}
 
         <div className="min-w-0 flex-1">
           {editing ? (
@@ -259,11 +262,13 @@ function OutlineRow({
             <div
               className={cn(
                 'whitespace-pre-wrap break-words',
+                node.highlighted &&
+                  'text-[rgb(var(--mm-highlight-ink))] bg-[rgb(var(--mm-highlight-bg))] rounded px-1',
                 root
                   ? 'text-[18px] font-semibold leading-[1.5] text-[rgb(var(--mm-ink-strong))]'
                   : depth === 1
                     ? 'text-[14px] font-medium leading-[1.6] text-[rgb(var(--mm-ink))]'
-                    : 'text-[13px] leading-[1.65] text-[rgb(var(--mm-ink)/0.82)]',
+                    : 'text-sm leading-[1.65] text-[rgb(var(--mm-ink)/0.82)]',
               )}
               style={{ fontFamily }}
             >
@@ -279,7 +284,7 @@ function OutlineRow({
         {!editing ? (
           <div className="flex shrink-0 items-center gap-1">
             {shared ? (
-              <span className="rounded-md bg-[rgb(var(--mm-hover)/0.06)] px-1.5 py-0.5 text-[8px] font-medium text-[rgb(var(--mm-ink)/0.48)]">
+              <span className="rounded-md bg-[rgb(var(--mm-hover)/0.06)] px-1.5 py-0.5 text-[11px] font-medium text-[rgb(var(--mm-ink)/0.48)]">
                 {t('Shared', '共')}
               </span>
             ) : null}
@@ -302,7 +307,7 @@ function OutlineRow({
       </div>
 
       {children.length > 0 ? (
-        <div className="relative ml-[22px] border-l border-[rgb(var(--mm-hover)/0.10)] pl-1.5">
+        <div className="relative ml-3.5 border-l border-[rgb(var(--mm-hover)/0.12)] sm:pl-1.5">
           {children.map((child) => (
             <OutlineRow
               key={child.id}
@@ -354,15 +359,15 @@ export function MindMapOutline({
   return (
     <div
       data-mm-ui
-      className="mm-outline-safe-top absolute inset-0 z-20 touch-pan-y overflow-y-auto overflow-x-hidden bg-[var(--mm-page-bg)] px-3 pb-24 pt-20 sm:px-6 sm:pt-24"
+      className="mm-outline-safe-top absolute inset-0 z-20 touch-pan-y overflow-y-auto overflow-x-hidden bg-paper px-3 pb-24 sm:px-6"
     >
       <div className="mx-auto w-full max-w-3xl">
         <header className="mb-4 flex items-end justify-between gap-3 px-1">
           <div>
-            <p className="text-[9px] font-medium uppercase tracking-[0.2em] text-[rgb(var(--mm-ink)/0.38)]">
+            <p className="text-xl font-semibold tracking-tight text-[rgb(var(--mm-ink))]">
               {t('Outline view', '大纲视图')}
             </p>
-            <p className="mt-1 text-[10px] text-[rgb(var(--mm-ink)/0.46)]">
+            <p className="mt-1 text-xs text-[rgb(var(--mm-ink)/0.68)]">
               {roots.length === 1
                 ? t('Root page', '根节点页面')
                 : `${roots.length} ${t('roots', '个根节点')}`}{' '}
@@ -373,7 +378,7 @@ export function MindMapOutline({
             <button
               type="button"
               onClick={onAddRoot}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[rgb(var(--mm-glass-border)/0.14)] bg-[rgb(var(--mm-glass-bg)/0.52)] px-2.5 text-[9px] font-semibold text-[rgb(var(--mm-ink)/0.68)] shadow-sm transition-colors hover:bg-[rgb(var(--mm-glass-bg)/0.72)] hover:text-[rgb(var(--mm-ink-strong))]"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[rgb(var(--mm-glass-border)/0.14)] bg-[rgb(var(--mm-glass-bg)/0.52)] px-2.5 text-xs font-semibold text-[rgb(var(--mm-ink)/0.68)] shadow-sm transition-colors hover:bg-[rgb(var(--mm-glass-bg)/0.72)] hover:text-[rgb(var(--mm-ink-strong))]"
             >
               <PlusIcon size={13} />
               {t('Root', '根节点')}
@@ -391,14 +396,14 @@ export function MindMapOutline({
             <p className="text-[13px] font-medium">
               {t('Nothing outlined yet.', '大纲还是空的。')}
             </p>
-            <p className="mt-1 text-[10px] leading-relaxed text-[rgb(var(--mm-ink)/0.48)]">
+            <p className="mt-1 text-xs leading-relaxed text-[rgb(var(--mm-ink)/0.48)]">
               {t('Create a root idea to start outlining.', '创建一个根节点开始整理大纲。')}
             </p>
             {!locked ? (
               <button
                 type="button"
                 onClick={onAddRoot}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[rgb(var(--mm-ink-strong))] px-3 py-2 text-[10px] font-semibold text-[rgb(var(--mm-glass-bg))]"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[rgb(var(--mm-ink-strong))] px-3 py-2 text-xs font-semibold text-[rgb(var(--mm-glass-bg))]"
               >
                 <PlusIcon size={13} />
                 {t('Create root', '创建根节点')}
@@ -408,13 +413,7 @@ export function MindMapOutline({
         ) : (
           <div className="space-y-3">
             {roots.map((root) => (
-              <div
-                key={root.id}
-                className={cn(
-                  MM_GLASS,
-                  'rounded-3xl border border-[rgb(var(--mm-glass-border)/0.11)] bg-[rgb(var(--mm-glass-bg)/0.48)] p-2 shadow-[0_12px_40px_rgba(24,27,22,0.05)] sm:p-3',
-                )}
-              >
+              <div key={root.id} className={cn(MM_GLASS, 'rounded-2xl p-2 sm:p-4')}>
                 <OutlineRow
                   node={root}
                   depth={0}

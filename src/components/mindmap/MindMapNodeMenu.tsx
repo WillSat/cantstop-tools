@@ -30,16 +30,16 @@ function NodeMenuButton({
       title={title}
       aria-label={title}
       className={cn(
-        'flex h-9 w-full select-none items-center gap-1 rounded-md px-1.5 text-[rgb(var(--mm-ink)/0.62)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-30',
+        'flex h-9 w-full select-none items-center gap-2.5 rounded-lg px-2.5 text-[rgb(var(--mm-ink)/0.82)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))] disabled:pointer-events-none disabled:opacity-30',
         danger && 'hover:bg-danger/10 hover:text-danger',
       )}
     >
       <span className="flex size-[14px] shrink-0 items-center justify-center">{icon}</span>
-      <span className="min-w-0 flex-1 whitespace-nowrap text-left text-[9px] font-medium leading-none">
+      <span className="min-w-0 flex-1 whitespace-nowrap text-left text-xs font-medium leading-none">
         {label}
       </span>
       {shortcut ? (
-        <kbd className="rounded border border-[rgb(var(--mm-glass-border)/0.14)] bg-[rgb(var(--mm-glass-bg)/0.45)] px-1 py-0 font-mono text-[6px] leading-[9px] text-[rgb(var(--mm-ink)/0.40)]">
+        <kbd className="rounded border border-[rgb(var(--mm-glass-border)/0.14)] bg-[rgb(var(--mm-glass-bg)/0.45)] px-1 py-0 font-mono text-[10px] leading-[17px] text-[rgb(var(--mm-ink)/0.60)]">
           {shortcut}
         </kbd>
       ) : null}
@@ -92,7 +92,7 @@ export function MindMapNodeMenu({
       aria-label={t('Selected node actions', '选中节点操作')}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
-      className="mm-glass pointer-events-auto absolute z-30 flex max-h-[calc(100dvh-112px)] w-[116px] max-w-[calc(100vw-24px)] flex-col items-stretch gap-0 overflow-y-auto rounded-lg bg-[rgb(var(--mm-glass-bg)/var(--mm-glass-alpha))] p-1 shadow-[0_10px_28px_rgba(24,27,22,0.16)]"
+      className="mm-glass pointer-events-auto absolute z-30 flex max-h-[calc(100dvh-112px)] w-[158px] max-w-[calc(100vw-24px)] flex-col items-stretch gap-0.5 overflow-y-auto rounded-2xl border border-[rgb(var(--mm-glass-border)/0.12)] bg-[rgb(var(--mm-glass-bg)/0.97)] p-1.5 shadow-float"
       style={{ left: 0, top: 0 }}
     >
       <div style={{ display: isGroupSelection ? 'contents' : 'none' }}>
@@ -178,7 +178,7 @@ export function MindMapNodeMenu({
             aria-hidden="true"
           />
           <div className="px-1.5 pb-1.5 pt-1">
-            <p className="mb-1 text-[7px] font-medium uppercase tracking-[0.12em] text-[rgb(var(--mm-ink)/0.38)]">
+            <p className="mb-1 text-[11px] font-medium text-[rgb(var(--mm-ink)/0.62)]">
               {t('Theme', '主题')}
             </p>
             <div
@@ -202,7 +202,7 @@ export function MindMapNodeMenu({
                       ? 'border-[rgb(var(--mm-ink)/0.6)] ring-2 ring-black/10'
                       : 'border-[rgb(var(--mm-glass-border)/0.15)]',
                   )}
-                  style={{ backgroundColor: `hsl(${theme.hue} 56% 48%)` }}
+                  style={{ backgroundColor: `hsl(${theme.hue} 36% 45%)` }}
                 />
               ))}
             </div>

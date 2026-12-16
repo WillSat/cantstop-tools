@@ -1,3 +1,4 @@
+import type { BranchDirection } from '../../lib/mindmapTree';
 import { t } from '../../lib/i18n';
 import { MINDMAP_THEMES } from '../../lib/mindmap';
 import type { ZoomMode } from './MindMapSettingsPanel';
@@ -6,6 +7,7 @@ export type ViewMode = 'canvas' | 'outline';
 
 export const TOP_BAR_GLASS_ALPHA = 0.72;
 export const ZOOM_MODE_KEY = 'cantstop-mindmap-zoom-mode-v2';
+export const BRANCH_DIRECTION_KEY = 'cantstop-mindmap-direction';
 export const VIEW_MODE_KEY = 'cantstop-mindmap-view-mode';
 
 const IS_MAC_PLATFORM =
@@ -55,6 +57,15 @@ export function readZoomMode(): ZoomMode {
     return localStorage.getItem(ZOOM_MODE_KEY) === 'css-zoom' ? 'css-zoom' : 'transform';
   } catch {
     return 'transform';
+  }
+}
+
+export function readBranchDirection(): BranchDirection {
+  try {
+    const value = localStorage.getItem(BRANCH_DIRECTION_KEY);
+    return value === 'both' || value === 'right' ? value : 'auto';
+  } catch {
+    return 'auto';
   }
 }
 

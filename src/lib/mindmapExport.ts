@@ -9,29 +9,10 @@ import {
   type MindMapFileRecord,
   type MindMapLayout,
 } from './mindmap';
-import { MINDMAP_SHARED_HUE } from './mindmapPage';
-import { getLanguage } from './i18n';
+import { edgeVisual, nodeVisual } from './mindmapVisuals';
 import { getLatexMetrics } from './latexMetrics';
 
 export const MINDMAP_IMAGE_PADDING = 80;
-
-function highlightNodeColors(dark: boolean): {
-  surface: string;
-  ink: string;
-  border: string;
-} {
-  return dark
-    ? {
-        surface: 'hsl(43 48% 24%)',
-        ink: 'hsl(45 90% 84%)',
-        border: 'hsl(43 75% 58% / 0.82)',
-      }
-    : {
-        surface: 'hsl(45 72% 82%)',
-        ink: 'hsl(40 65% 20%)',
-        border: 'hsl(42 65% 45% / 0.78)',
-      };
-}
 
 function roundedRect(
   context: CanvasRenderingContext2D,
@@ -231,24 +212,18 @@ export async function renderMindMapImage(
   options: { minWorldWidth?: number } = {},
 ): Promise<{ blob: Blob; extension: 'webp' | 'png'; width: number; height: number }> {
   const padding = MINDMAP_IMAGE_PADDING;
-  const minX = layout.bounds.minX - padding;
+  const contentWidth = layout.bounds.maxX - layout.bounds.minX + padding * 2;
   const minY = layout.bounds.minY - padding;
-  const worldWidth = Math.max(
-    1,
-    options.minWorldWidth ?? 0,
-    layout.bounds.maxX - layout.bounds.minX + padding * 2,
-  );
+  const worldWidth = Math.max(1, options.minWorldWidth ?? 0, contentWidth);
+  const minX = layout.bounds.minX - padding - (worldWidth - contentWidth) / 2;
   const worldHeight = Math.max(1, layout.bounds.maxY - layout.bounds.minY + padding * 2);
   const baseScale = 8;
   const maxDimension = 16384;
   const maxPixels = 80_000_000;
-  const scale = Math.max(
-    1,
-    Math.min(
-      baseScale,
-      maxDimension / Math.max(worldWidth, worldHeight),
-      Math.sqrt(maxPixels / Math.max(1, worldWidth * worldHeight)),
-    ),
+  const scale = Math.min(
+    baseScale,
+    maxDimension / Math.max(worldWidth, worldHeight),
+    Math.sqrt(maxPixels / Math.max(1, worldWidth * worldHeight)),
   );
 
   const canvas = document.createElement('canvas');
@@ -266,20 +241,8 @@ export async function renderMindMapImage(
   const formulaSpecs = new Map<string, { source: string; fontSize: number; ink: string }>();
   for (const item of layout.nodes) {
     const root = item.depth === 0;
-    const shared = item.tone === 'shared';
-    const highlighted = !root && item.node.highlighted === true;
-    const highlight = highlightNodeColors(dark);
-    const hue = highlighted ? 43 : shared ? MINDMAP_SHARED_HUE : item.hue;
+    const { ink: inkColor } = nodeVisual(item, dark);
     const fontSize = root ? 32 : 25;
-    const inkColor = root
-      ? '#fffdf5'
-      : highlighted
-        ? highlight.ink
-        : dark
-          ? shared
-            ? `hsl(${hue} 50% 88%)`
-            : `hsl(${hue} 35% 88%)`
-          : `hsl(${hue} 30% 18%)`;
     for (const match of item.node.text.matchAll(/\$([^$\n]+)\$/g)) {
       const source = match[1];
       const key = formulaCacheKey(source, fontSize, inkColor);
@@ -362,86 +325,38 @@ export async function renderMindMapImage(
     context.restore();
   }
 
-  // Soft outer edges plus a crisp core, matching the on-screen branches.
   for (const edge of layout.edges) {
-    const sharedTone = edge.tone === 'shared';
-    const pathTone = edge.tone === 'path';
-    const hue = sharedTone ? MINDMAP_SHARED_HUE : edge.hue;
-    const path = new Path2D(edge.path);
+    const { color, width } = edgeVisual(edge, dark);
     context.save();
     context.lineCap = 'round';
     context.setLineDash(edge.dotted ? [7, 9] : []);
-    if (pathTone) {
-      context.strokeStyle = 'hsl(210 10% 52% / 0.22)';
-      context.lineWidth = 4.2;
-      context.stroke(path);
-      context.strokeStyle = 'hsl(210 10% 46% / 0.48)';
-      context.lineWidth = 1.8;
-    } else {
-      context.strokeStyle = `hsl(${hue} 55% 60% / ${sharedTone ? 0.24 : 0.28})`;
-      context.lineWidth = sharedTone ? 5.6 : 6.4;
-      context.stroke(path);
-      context.strokeStyle = `hsl(${hue} 62% ${sharedTone ? 54 : 72}% / ${sharedTone ? 0.62 : 0.54})`;
-      context.lineWidth = 2.3;
-    }
-    context.stroke(path);
-    context.setLineDash([]);
+    context.strokeStyle = color;
+    context.lineWidth = width;
+    context.stroke(new Path2D(edge.path));
     context.restore();
   }
 
   for (const item of layout.nodes) {
     const root = item.depth === 0;
-    const shared = item.tone === 'shared';
-    const highlighted = !root && item.node.highlighted === true;
-    const highlight = highlightNodeColors(dark);
-    const hue = highlighted ? 43 : shared ? MINDMAP_SHARED_HUE : item.hue;
-    const step = Math.min(3, Math.max(0, item.depth - 1));
-    const surface = highlighted
-      ? highlight.surface
-      : root
-        ? `hsl(${hue} 44% 42%)`
-        : dark
-          ? shared
-            ? `hsl(${hue} 24% ${24 - step * 2}%)`
-            : `hsl(${hue} 30% ${20 + step * 2}%)`
-          : shared
-            ? `hsl(${hue} 34% ${87 - step * 2}%)`
-            : `hsl(${hue} 34% ${85 + step * 3}%)`;
-    const inkColor = root
-      ? '#fffdf5'
-      : highlighted
-        ? highlight.ink
-        : dark
-          ? shared
-            ? `hsl(${hue} 50% 88%)`
-            : `hsl(${hue} 35% 88%)`
-          : `hsl(${hue} 30% 18%)`;
+    const { surface, border, ink: inkColor, radius, hue } = nodeVisual(item, dark);
     const multiline = item.multiline;
     const compact = item.compact === true;
     const left = item.x - item.width / 2;
     const top = item.y - item.height / 2;
-    const radius = 32;
 
     context.save();
     roundedRect(context, left, top, item.width, item.height, radius);
     context.fillStyle = surface;
     context.fill();
-    if (!root) {
-      context.strokeStyle = highlighted
-        ? highlight.border
-        : dark
-          ? shared
-            ? `hsl(${hue} 45% 65% / 0.38)`
-            : `hsl(${hue} 40% 60% / 0.30)`
-          : `hsl(${hue} 30% 32% / ${shared ? 0.28 : 0.24})`;
+    if (border) {
+      context.strokeStyle = border;
       context.lineWidth = 2;
       context.stroke();
     }
     context.clip();
 
     const horizontal = multiline || compact ? 16 : 32;
-    const topPadding = multiline ? 16 : root ? 16 : 16;
-    const bottomPadding = multiline ? 16 : root ? 20 : 16;
+    const paddingY = 16;
     const contentWidth = Math.max(40, item.width - horizontal * 2 - (root ? 0 : 4));
     const fontSize = root ? 32 : 25;
     const weight = root ? 600 : 500;
@@ -449,22 +364,6 @@ export async function renderMindMapImage(
     context.font = `${weight} ${fontSize}px ${fontFamily}`;
     context.textBaseline = 'middle';
 
-    let textTop = top + topPadding;
-    if (root) {
-      context.font = `500 16px ${fontFamily}`;
-      context.fillStyle = inkColor;
-      context.globalAlpha = 0.55;
-      context.textAlign = 'left';
-      context.fillText(
-        (getLanguage() === 'zh' ? '根节点' : 'ROOT').toUpperCase(),
-        left + 32,
-        top + topPadding + 8,
-      );
-      context.globalAlpha = 1;
-      textTop = top + topPadding + 28;
-    }
-
-    context.font = `${weight} ${fontSize}px ${fontFamily}`;
     const paragraphs = splitNodeTextLines(item.node.text);
     const richParagraphs = paragraphs.map((line) =>
       wrapRichTokens(
@@ -479,8 +378,8 @@ export async function renderMindMapImage(
       lines.reduce((sum, line) => sum + line.height, 0),
     );
     const textHeight = paragraphHeights.reduce((sum, height) => sum + height, 0) + paragraphGap;
-    const areaTop = textTop;
-    const areaBottom = top + item.height - bottomPadding;
+    const areaTop = top + paddingY;
+    const areaBottom = top + item.height - paddingY;
     let y = areaTop + Math.max(0, (areaBottom - areaTop - textHeight) / 2);
 
     context.font = `${weight} ${fontSize}px ${fontFamily}`;

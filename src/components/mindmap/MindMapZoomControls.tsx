@@ -31,7 +31,7 @@ export function MindMapZoomControls({
       <div
         className={cn(
           GLASS,
-          'pointer-events-auto flex w-fit shrink-0 items-center gap-0.5 self-end rounded-2xl p-1.5 sm:self-auto',
+          'pointer-events-auto flex w-fit shrink-0 items-center gap-0.5 self-end rounded-full p-1 sm:self-auto',
         )}
       >
         <button
@@ -39,13 +39,13 @@ export function MindMapZoomControls({
           onClick={onZoomOut}
           aria-label={t('Zoom out', '缩小')}
           title={t('Zoom out', '缩小')}
-          className="flex size-9 items-center justify-center rounded-lg text-[14px] text-[rgb(var(--mm-ink)/0.60)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
+          className="flex size-9 items-center justify-center rounded-full text-lg text-[rgb(var(--mm-ink)/0.60)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
         >
           −
         </button>
         <span
           ref={zoomLabelRef}
-          className="w-10 text-center font-mono text-[9px] text-[rgb(var(--mm-ink)/0.55)]"
+          className="w-12 text-center font-mono text-xs text-[rgb(var(--mm-ink)/0.72)]"
         >
           100%
         </span>
@@ -54,7 +54,7 @@ export function MindMapZoomControls({
           onClick={onZoomIn}
           aria-label={t('Zoom in', '放大')}
           title={t('Zoom in', '放大')}
-          className="flex size-9 items-center justify-center rounded-lg text-[14px] text-[rgb(var(--mm-ink)/0.60)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
+          className="flex size-9 items-center justify-center rounded-full text-lg text-[rgb(var(--mm-ink)/0.60)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
         >
           +
         </button>
@@ -64,7 +64,7 @@ export function MindMapZoomControls({
           onClick={onFit}
           aria-label={t('Fit to content', '适应内容')}
           title={t('Fit to content', '适应内容')}
-          className="flex size-9 items-center justify-center rounded-lg text-[rgb(var(--mm-ink)/0.55)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
+          className="flex size-9 items-center justify-center rounded-full text-[rgb(var(--mm-ink)/0.72)] transition-colors hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
         >
           <FitViewIcon size={16} />
         </button>

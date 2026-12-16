@@ -804,11 +804,6 @@ select:focus-visible {
   display: none;
 }
 
-/* Night mode uses a flat graphite background, not the light ambient wash. */
-.dark .mindmap-root .mm-ambient {
-  display: none;
-}
-
 .dark .mindmap-root {
   background-color: #1a1a1a;
 }
@@ -848,13 +843,6 @@ select:focus-visible {
   .mm-outline-safe-top {
     padding-top: calc(env(safe-area-inset-top, 0px) + 5rem);
   }
-}
-
-/* Safari 26 samples the solid document/fixed-edge colour for its glass bars.
-   A gradient wash at the top edge makes it fall back to the system colour, so
-   the canvas keeps a flat edge colour in Safari. */
-.mm-safari .mm-ambient {
-  display: none;
 }
 
 /* Low-zoom level-of-detail: texture first, then expensive node shadows. */

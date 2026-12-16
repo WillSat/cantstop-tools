@@ -89,7 +89,7 @@ export const CANVAS_BACKGROUNDS: Array<{
   color: string;
   name: readonly [string, string];
 }> = [
-  { id: 'paper', color: '#e7e6e1', name: ['Paper', '纸灰'] },
+  { id: 'paper', color: '#f6f5f0', name: ['Paper', '纸灰'] },
   { id: 'warm', color: '#efe8da', name: ['Warm', '暖灰'] },
   { id: 'cool', color: '#e3e9ea', name: ['Cool', '冷灰'] },
   { id: 'white', color: '#f7f7f5', name: ['White', '白色'] },
@@ -171,7 +171,7 @@ export function canvasFontFamily(id: MindMapFontId): string {
 }
 
 const DARK_CANVAS_BACKGROUNDS: Record<CanvasBackgroundId, string> = {
-  paper: '#1a1a1a',
+  paper: '#181a19',
   warm: '#1a1a1a',
   cool: '#1a1a1a',
   white: '#1a1a1a',

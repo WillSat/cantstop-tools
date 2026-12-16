@@ -1,3 +1,4 @@
+import type { BranchDirection } from '../../lib/mindmapTree';
 import type { CSSProperties, Dispatch, SetStateAction } from 'react';
 import type { ThemePreference } from '../../hooks/useTheme';
 import { t } from '../../lib/i18n';
@@ -20,6 +21,8 @@ export interface MindMapSettingsPanelProps {
   nodes: MindMapNode[];
   appearance: MindMapAppearance;
   locked: boolean;
+  direction: BranchDirection;
+  onDirectionChange: (value: BranchDirection) => void;
   zoomMode: ZoomMode;
   theme: ThemePreference;
   viewMode: ViewMode;
@@ -41,7 +44,7 @@ function formatFileDate(iso: string): string {
 }
 
 function patternPreview(pattern: string): CSSProperties {
-  const line = 'rgba(30, 34, 28, 0.3)';
+  const line = 'rgb(var(--mm-ink) / 0.35)';
   if (pattern === 'dots') {
     return {
       backgroundImage: `radial-gradient(circle, ${line} 1px, transparent 1.2px)`,
@@ -93,6 +96,8 @@ export function MindMapSettingsPanel({
   nodes,
   appearance,
   locked,
+  direction,
+  onDirectionChange,
   zoomMode,
   theme,
   viewMode,
@@ -108,60 +113,28 @@ export function MindMapSettingsPanel({
       data-mm-settings
       role="dialog"
       aria-label={t('Canvas settings and file info', '画布设置与文件信息')}
-      className="mm-glass pointer-events-auto absolute left-0 top-full z-40 mt-2 max-h-[calc(100dvh-96px)] w-[min(88vw,320px)] overflow-y-auto rounded-2xl border border-[rgb(var(--mm-glass-border)/var(--mm-glass-border-alpha))] bg-[rgb(var(--mm-glass-bg)/var(--mm-glass-alpha))] p-4 shadow-[0_24px_70px_rgba(24,27,22,0.18)]"
+      className="mm-glass pointer-events-auto absolute right-3 lg:left-3 lg:right-auto top-full z-40 mt-2 max-h-[calc(100dvh-96px)] w-[min(calc(100vw-24px),360px)] overflow-y-auto rounded-2xl border border-[rgb(var(--mm-glass-border)/var(--mm-glass-border-alpha))] bg-[rgb(var(--mm-glass-bg)/0.97)] p-4 shadow-float"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold">{t('File info', '文件信息')}</p>
-          <p className="mt-0.5 truncate text-[9px] text-[rgb(var(--mm-ink)/0.45)]">{file.name}</p>
+          <p className="text-[15px] font-semibold">{t('Canvas settings', '画布设置')}</p>
+          <p className="mt-0.5 truncate text-xs text-[rgb(var(--mm-ink)/0.66)]">{file.name}</p>
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label={t('Close', '关闭')}
-          className="flex size-9 shrink-0 items-center justify-center rounded-lg text-[rgb(var(--mm-ink)/0.45)] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
+          className="flex size-9 shrink-0 items-center justify-center rounded-lg text-[rgb(var(--mm-ink)/0.66)] hover:bg-[rgb(var(--mm-hover)/0.06)] hover:text-[rgb(var(--mm-ink-strong))]"
         >
           ×
         </button>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2 text-[9px]">
-        {[
-          [t('Nodes', '节点'), String(nodes.length)],
-          [t('Roots', '根节点'), String(nodes.filter((node) => node.parentId === null).length)],
-          [t('Created', '创建'), formatFileDate(file.createdAt)],
-          [t('Updated', '更新'), formatFileDate(file.updatedAt)],
-        ].map(([label, value]) => (
-          <div key={label} className="rounded-lg bg-[rgb(var(--mm-hover)/0.035)] px-2 py-1.5">
-            <p className="text-[8px] uppercase tracking-[0.1em] text-[rgb(var(--mm-ink)/0.38)]">
-              {label}
-            </p>
-            <p className="mt-0.5 font-mono text-[10px] text-[rgb(var(--mm-ink)/0.75)]">{value}</p>
-          </div>
-        ))}
-        <div className="col-span-2 rounded-lg bg-[rgb(var(--mm-hover)/0.035)] px-2 py-1.5">
-          <p className="text-[8px] uppercase tracking-[0.1em] text-[rgb(var(--mm-ink)/0.38)]">
-            {t('Storage', '存储')}
-          </p>
-          <p
-            className={cn(
-              'mt-0.5 truncate font-mono text-[10px]',
-              storage.backend === 'localstorage' ? 'text-danger' : 'text-[rgb(var(--mm-ink)/0.75)]',
-            )}
-            title={storageSummary(storage)}
-          >
-            {storageSummary(storage)}
-          </p>
-        </div>
-      </div>
-
       {/* Mobile top bar stays compact; view and theme live here instead of
           wrapping into extra rows over the canvas. */}
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:hidden">
+      <div className="mt-4 grid min-[380px]:grid-cols-[1fr_1.18fr] gap-3 lg:hidden">
         <div>
-          <p className="text-[9px] font-medium text-[rgb(var(--mm-ink)/0.58)]">
-            {t('View', '视图')}
-          </p>
+          <p className="text-xs font-medium text-[rgb(var(--mm-ink)/0.58)]">{t('View', '视图')}</p>
           <div
             role="group"
             aria-label={t('View mode', '视图模式')}
@@ -174,7 +147,7 @@ export function MindMapSettingsPanel({
                 aria-pressed={viewMode === mode}
                 onClick={() => onViewModeChange(mode)}
                 className={cn(
-                  'h-9 min-w-0 flex-1 rounded-lg px-2 text-[10px] font-medium transition-colors',
+                  'h-9 min-w-0 flex-1 rounded-lg px-0.5 text-xs font-medium transition-colors',
                   viewMode === mode
                     ? 'bg-[rgb(var(--mm-glass-bg)/0.75)] text-[rgb(var(--mm-ink-strong))] shadow-sm'
                     : 'text-[rgb(var(--mm-ink)/0.58)] hover:text-[rgb(var(--mm-ink-strong))]',
@@ -186,9 +159,7 @@ export function MindMapSettingsPanel({
           </div>
         </div>
         <div>
-          <p className="text-[9px] font-medium text-[rgb(var(--mm-ink)/0.58)]">
-            {t('Theme', '主题')}
-          </p>
+          <p className="text-xs font-medium text-[rgb(var(--mm-ink)/0.58)]">{t('Theme', '主题')}</p>
           <div
             role="group"
             aria-label={t('Theme', '主题')}
@@ -201,7 +172,7 @@ export function MindMapSettingsPanel({
                 aria-pressed={theme === option}
                 onClick={() => onThemeChange(option)}
                 className={cn(
-                  'h-9 min-w-0 flex-1 rounded-lg px-1 text-[10px] font-medium transition-colors',
+                  'h-9 min-w-0 flex-1 rounded-lg px-1 text-xs font-medium transition-colors',
                   theme === option
                     ? 'bg-[rgb(var(--mm-glass-bg)/0.75)] text-[rgb(var(--mm-ink-strong))] shadow-sm'
                     : 'text-[rgb(var(--mm-ink)/0.58)] hover:text-[rgb(var(--mm-ink-strong))]',
@@ -219,7 +190,33 @@ export function MindMapSettingsPanel({
       </div>
 
       <div className="mt-4">
-        <p className="text-[9px] font-medium text-[rgb(var(--mm-ink)/0.58)]">
+        <p className="text-xs font-medium text-[rgb(var(--mm-ink)/0.66)]">
+          {t('Branch layout', '分支布局')}
+        </p>
+        <div
+          role="group"
+          aria-label={t('Branch layout', '分支布局')}
+          className="mt-1.5 flex rounded-xl bg-[rgb(var(--mm-hover)/0.055)] p-1"
+        >
+          {(['auto', 'both', 'right'] as const).map((mode) => (
+            <button
+              type="button"
+              key={mode}
+              aria-pressed={direction === mode}
+              onClick={() => onDirectionChange(mode)}
+              className="h-9 flex-1 rounded-lg text-xs font-medium text-[rgb(var(--mm-ink)/0.68)] aria-pressed:bg-[rgb(var(--mm-glass-bg))] aria-pressed:text-[rgb(var(--mm-ink))] aria-pressed:shadow-sm"
+            >
+              {mode === 'auto'
+                ? t('Auto', '自动')
+                : mode === 'both'
+                  ? t('Both sides', '双侧')
+                  : t('Right', '向右')}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="mt-4">
+        <p className="text-xs font-medium text-[rgb(var(--mm-ink)/0.58)]">
           {t('Canvas color', '画布颜色')}
         </p>
         <div className="mt-2 flex items-center gap-2">
@@ -235,7 +232,7 @@ export function MindMapSettingsPanel({
               className={cn(
                 'size-9 rounded-full border transition-transform hover:scale-110',
                 appearance.background === entry.id
-                  ? 'border-[rgb(var(--mm-ink)/0.6)]/80 ring-2 ring-black/10'
+                  ? 'ring-2 ring-[rgb(var(--mm-ink)/0.70)] ring-offset-2 ring-offset-[rgb(var(--mm-glass-bg))]'
                   : 'border-[rgb(var(--mm-glass-border)/0.15)]',
                 locked && 'pointer-events-none opacity-40',
               )}
@@ -246,9 +243,7 @@ export function MindMapSettingsPanel({
       </div>
 
       <div className="mt-4">
-        <p className="text-[9px] font-medium text-[rgb(var(--mm-ink)/0.58)]">
-          {t('Pattern', '纹理')}
-        </p>
+        <p className="text-xs font-medium text-[rgb(var(--mm-ink)/0.58)]">{t('Pattern', '纹理')}</p>
         <div className="mt-2 grid grid-cols-3 gap-1.5">
           {CANVAS_PATTERNS.map((entry) => (
             <button
@@ -258,15 +253,15 @@ export function MindMapSettingsPanel({
               disabled={locked}
               aria-pressed={appearance.pattern === entry.id}
               className={cn(
-                'flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[9px] transition-colors',
+                'flex min-h-10 flex-col min-[380px]:flex-row items-center gap-1 rounded-lg border px-1.5 py-1.5 text-[11px] transition-colors',
                 appearance.pattern === entry.id
-                  ? 'border-[rgb(var(--mm-ink)/0.6)]/60 bg-[rgb(var(--mm-hover)/0.05)]'
+                  ? 'border-[rgb(var(--mm-ink)/0.62)] bg-[rgb(var(--mm-hover)/0.05)]'
                   : 'border-[rgb(var(--mm-glass-border)/0.10)] hover:bg-[rgb(var(--mm-hover)/0.04)]',
                 locked && 'pointer-events-none opacity-40',
               )}
             >
               <span
-                className="h-5 w-5 shrink-0 rounded border border-[rgb(var(--mm-glass-border)/0.10)] bg-[rgb(var(--mm-glass-bg)/0.70)]"
+                className="size-4 shrink-0 rounded border border-[rgb(var(--mm-glass-border)/0.10)] bg-[rgb(var(--mm-glass-bg)/0.70)]"
                 style={patternPreview(entry.id)}
                 aria-hidden="true"
               />
@@ -277,7 +272,7 @@ export function MindMapSettingsPanel({
       </div>
 
       <div className="mt-4">
-        <p className="text-[9px] font-medium text-[rgb(var(--mm-ink)/0.58)]">{t('Font', '字体')}</p>
+        <p className="text-xs font-medium text-[rgb(var(--mm-ink)/0.58)]">{t('Font', '字体')}</p>
         <div className="mt-2 grid grid-cols-3 gap-1.5">
           {MINDMAP_FONTS.map((entry) => (
             <button
@@ -290,7 +285,7 @@ export function MindMapSettingsPanel({
               className={cn(
                 'flex flex-col items-start gap-1 rounded-lg border px-2 py-1.5 transition-colors',
                 appearance.font === entry.id
-                  ? 'border-[rgb(var(--mm-ink)/0.6)]/60 bg-[rgb(var(--mm-hover)/0.05)]'
+                  ? 'border-[rgb(var(--mm-ink)/0.62)] bg-[rgb(var(--mm-hover)/0.05)]'
                   : 'border-[rgb(var(--mm-glass-border)/0.10)] hover:bg-[rgb(var(--mm-hover)/0.04)]',
                 locked && 'pointer-events-none opacity-40',
               )}
@@ -302,7 +297,7 @@ export function MindMapSettingsPanel({
                 Aa 文
               </span>
               <span
-                className="text-[8px] text-[rgb(var(--mm-ink)/0.50)]"
+                className="text-[11px] text-[rgb(var(--mm-ink)/0.50)]"
                 style={{ fontFamily: entry.family }}
               >
                 {t(entry.name[0], entry.name[1])}
@@ -313,7 +308,7 @@ export function MindMapSettingsPanel({
       </div>
 
       <div className="mt-4">
-        <p className="text-[9px] font-medium text-[rgb(var(--mm-ink)/0.58)]">
+        <p className="text-xs font-medium text-[rgb(var(--mm-ink)/0.58)]">
           {t('Zoom rendering', '缩放方式')}
         </p>
         <div
@@ -348,10 +343,10 @@ export function MindMapSettingsPanel({
                     : 'border-[rgb(var(--mm-glass-border)/0.10)] hover:bg-[rgb(var(--mm-hover)/0.04)]',
                 )}
               >
-                <span className="text-[9px] font-semibold text-[rgb(var(--mm-ink)/0.78)]">
+                <span className="text-xs font-semibold text-[rgb(var(--mm-ink)/0.78)]">
                   {option.label}
                 </span>
-                <span className="mt-0.5 text-[8px] text-[rgb(var(--mm-ink)/0.42)]">
+                <span className="mt-0.5 text-[11px] text-[rgb(var(--mm-ink)/0.62)]">
                   {option.note}
                 </span>
               </button>
@@ -360,7 +355,43 @@ export function MindMapSettingsPanel({
         </div>
       </div>
 
-      <p className="mt-3 text-[8px] leading-relaxed text-[rgb(var(--mm-ink)/0.36)]">
+      <details className="mt-4 border-t border-[rgb(var(--mm-hover)/0.12)] pt-2">
+        <summary className="cursor-pointer py-2 text-xs font-medium">
+          {t('File info', '文件信息')}
+        </summary>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+          {[
+            [t('Nodes', '节点'), String(nodes.length)],
+            [t('Roots', '根节点'), String(nodes.filter((node) => node.parentId === null).length)],
+            [t('Created', '创建'), formatFileDate(file.createdAt)],
+            [t('Updated', '更新'), formatFileDate(file.updatedAt)],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-lg bg-[rgb(var(--mm-hover)/0.035)] px-2 py-1.5">
+              <p className="text-[11px] uppercase tracking-[0.1em] text-[rgb(var(--mm-ink)/0.6)]">
+                {label}
+              </p>
+              <p className="mt-0.5 font-mono text-xs text-[rgb(var(--mm-ink)/0.75)]">{value}</p>
+            </div>
+          ))}
+          <div className="col-span-2 rounded-lg bg-[rgb(var(--mm-hover)/0.035)] px-2 py-1.5">
+            <p className="text-[11px] uppercase tracking-[0.1em] text-[rgb(var(--mm-ink)/0.6)]">
+              {t('Storage', '存储')}
+            </p>
+            <p
+              className={cn(
+                'mt-0.5 break-words font-mono text-xs',
+                storage.backend === 'localstorage'
+                  ? 'text-danger'
+                  : 'text-[rgb(var(--mm-ink)/0.75)]',
+              )}
+              title={storageSummary(storage)}
+            >
+              {storageSummary(storage)}
+            </p>
+          </div>
+        </div>
+      </details>
+      <p className="mt-3 text-[11px] leading-relaxed text-[rgb(var(--mm-ink)/0.6)]">
         {t(
           'Browser page zoom can be reset with Cmd/Ctrl + 0.',
           '浏览器页面被放大后，可按 ⌘/Ctrl + 0 重置页面缩放。',

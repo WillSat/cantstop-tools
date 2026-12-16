@@ -13,14 +13,15 @@ export const MINDMAP_DESIGN_SCALE = 2;
 const NODE_TEXT_WIDTH_SAFETY = 2;
 export const ROOT_MIN_WIDTH = 136 * MINDMAP_DESIGN_SCALE;
 export const ROOT_MAX_WIDTH = 300 * MINDMAP_DESIGN_SCALE;
-export const ROOT_HEIGHT = 66 * MINDMAP_DESIGN_SCALE;
+export const ROOT_HEIGHT = 54 * MINDMAP_DESIGN_SCALE;
 export const ROOT_MAX_HEIGHT = 220 * MINDMAP_DESIGN_SCALE;
 export const NODE_MIN_WIDTH = 74 * MINDMAP_DESIGN_SCALE;
 export const NODE_MAX_WIDTH = 224 * MINDMAP_DESIGN_SCALE;
-export const NODE_HEIGHT = 46 * MINDMAP_DESIGN_SCALE;
+export const NODE_HEIGHT = 40 * MINDMAP_DESIGN_SCALE;
+export const BRANCH_BUTTON_WIDTH = 27 * MINDMAP_DESIGN_SCALE;
 export const NODE_MAX_HEIGHT = 600 * MINDMAP_DESIGN_SCALE;
-export const H_GAP = 72 * MINDMAP_DESIGN_SCALE;
-export const V_GAP = 14 * MINDMAP_DESIGN_SCALE;
+export const H_GAP = 56 * MINDMAP_DESIGN_SCALE;
+export const V_GAP = 12 * MINDMAP_DESIGN_SCALE;
 
 export type MindMapPageRole = 'path' | 'tree-shared';
 
@@ -184,7 +185,7 @@ export function measureNodeWidth(node: MindMapNode, depth: number, fontFamily?: 
   const font = (isRoot ? 16 : 12.5) * MINDMAP_DESIGN_SCALE;
   const fontWeight = isRoot ? 600 : 500;
   const family = fontFamily ?? MINDMAP_FONTS[0].family;
-  const padding = (isRoot ? 72 : 40) * MINDMAP_DESIGN_SCALE;
+  const padding = (isRoot ? 50 : 36) * MINDMAP_DESIGN_SCALE;
   const minimum = isRoot ? ROOT_MIN_WIDTH : NODE_MIN_WIDTH;
   // Allow one extra glyph above the nominal cap so a single orphan character
   // does not get pushed onto its own line at the boundary.
@@ -437,7 +438,7 @@ export function measureNodeMetrics(
   const paragraphGap = ignoreParagraphGap
     ? 0
     : Math.max(0, lines.length - 1) * 7 * MINDMAP_DESIGN_SCALE;
-  const chrome = multiline ? (isRoot ? 62 : 36) : isRoot ? 84 : 52;
+  const chrome = isRoot ? 48 : 36;
   const total =
     chrome +
     heights.reduce((sum, height) => sum + height, 0) +

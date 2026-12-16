@@ -8,54 +8,10 @@ import {
 } from 'react';
 import { t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
-import { splitNodeTextLines, type PositionedNode } from '../../lib/mindmap';
-import { MINDMAP_SHARED_HUE } from '../../lib/mindmapPage';
-import { ArrowRightIcon } from '../icons';
+import { BRANCH_BUTTON_WIDTH, splitNodeTextLines, type PositionedNode } from '../../lib/mindmap';
+import { nodeVisual } from '../../lib/mindmapVisuals';
+import { ChevronDownIcon } from '../icons';
 import { InlineLatex } from './InlineLatex';
-
-function rootVisual(hue: number): CSSProperties {
-  return {
-    background: `hsl(${hue} 44% 42%)`,
-    color: '#fffdf5',
-    boxShadow: `0 32px 76px hsl(${hue} 24% 16% / 0.2)`,
-  };
-}
-
-function childVisual(hue: number, depth: number, dark: boolean): CSSProperties {
-  const step = Math.min(3, Math.max(0, depth - 1));
-  if (dark) {
-    return {
-      background: `hsl(${hue} 30% ${20 + step * 2}%)`,
-      border: `2px solid hsl(${hue} 40% 60% / 0.30)`,
-      color: `hsl(${hue} 35% 88%)`,
-      boxShadow: '0 20px 48px rgba(0, 0, 0, 0.32)',
-    };
-  }
-  return {
-    background: `hsl(${hue} 34% ${85 + step * 3}%)`,
-    border: `2px solid hsl(${hue} 30% 32% / 0.24)`,
-    color: `hsl(${hue} 30% 18%)`,
-    boxShadow: '0 20px 48px rgba(24, 27, 22, 0.1)',
-  };
-}
-
-function sharedNodeVisual(depth: number, dark: boolean): CSSProperties {
-  const step = Math.min(3, Math.max(0, depth - 1));
-  if (dark) {
-    return {
-      background: `hsl(${MINDMAP_SHARED_HUE} 24% ${24 - step * 2}%)`,
-      border: `2px solid hsl(${MINDMAP_SHARED_HUE} 45% 65% / 0.38)`,
-      color: `hsl(${MINDMAP_SHARED_HUE} 50% 88%)`,
-      boxShadow: '0 20px 48px rgba(0, 0, 0, 0.32)',
-    };
-  }
-  return {
-    background: `hsl(${MINDMAP_SHARED_HUE} 34% ${87 - step * 2}%)`,
-    border: `2px solid hsl(${MINDMAP_SHARED_HUE} 34% 38% / 0.28)`,
-    color: `hsl(${MINDMAP_SHARED_HUE} 34% 20%)`,
-    boxShadow: '0 20px 48px rgba(24, 27, 22, 0.1)',
-  };
-}
 
 function nodeTextStyle(depth: number, fontFamily: string): CSSProperties {
   return {
@@ -114,26 +70,11 @@ export function NodeCard({
   onUndo,
 }: NodeCardProps) {
   const root = item.depth === 0;
-  const shared = item.tone === 'shared';
-  const highlighted = !root && item.node.highlighted === true;
-  const baseVisual = root
-    ? rootVisual(item.hue)
-    : shared
-      ? sharedNodeVisual(item.depth, dark)
-      : childVisual(item.hue, item.depth, dark);
-  const visual: CSSProperties = highlighted
-    ? {
-        ...baseVisual,
-        background: 'rgb(var(--mm-highlight-bg))',
-        border: '2px solid rgb(var(--mm-highlight-border) / 0.78)',
-        color: 'rgb(var(--mm-highlight-ink))',
-      }
-    : baseVisual;
-  const surfaceColor = String(visual.background ?? '');
+  const { hue, radius, surface, ink, border } = nodeVisual(item, dark);
+  const left = item.x < 0;
   const multiline = item.multiline;
   const displayLines = splitNodeTextLines(item.node.text);
-  const hue = highlighted ? 43 : shared ? MINDMAP_SHARED_HUE : item.hue;
-  const canEnter = item.entry === true && !shared;
+  const canEnter = item.entry && item.tone !== 'shared';
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const scrollThumbRef = useRef<HTMLDivElement>(null);
@@ -205,20 +146,21 @@ export function NodeCard({
     width: item.width,
     height: item.height,
     transform: 'translate(-50%, -50%)',
-    ...visual,
-    ...(item.pageFocus
-      ? {
-          outline: `2px solid hsl(${hue} 38% 46% / 0.30)`,
-          outlineOffset: 5,
-        }
-      : null),
+    background: surface,
+    color: ink,
+    borderRadius: radius,
+    border: border ? `2px solid ${border}` : undefined,
+    boxShadow:
+      (root && !item.pageRole) || item.pageFocus
+        ? '0 6px 14px rgb(20 25 22 / 0.10)'
+        : '0 2px 4px rgb(20 25 22 / 0.04)',
+
     ...(selected
       ? {
-          outline: `4px solid hsl(${hue} 60% 52% / 0.85)`,
+          outline: `4px solid hsl(${hue} 46% ${dark ? 72 : 38}%)`,
           outlineOffset: 6,
         }
       : null),
-    ...(item.pageRole === 'path' ? { opacity: 0.82 } : null),
   };
 
   const insertPlainText = (pasted: string) => {
@@ -247,7 +189,7 @@ export function NodeCard({
       data-mm-node
       data-mm-node-id={item.node.id}
       data-mm-root={root ? 'true' : undefined}
-      className={cn('absolute select-none rounded-[32px]', 'cursor-default')}
+      className={cn('absolute cursor-default select-none', canEnter && 'flex')}
       style={style}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => {
@@ -280,69 +222,37 @@ export function NodeCard({
             onEnterPage(item.node.id);
           }}
           className={cn(
-            '-right-9 absolute top-1/2 z-20 flex size-9 -translate-y-1/2 items-center justify-center rounded-full transition-[filter]',
-            dark ? 'hover:brightness-125' : 'hover:brightness-95',
+            'group/entry relative flex shrink-0 cursor-pointer items-center justify-center transition-colors hover:bg-current/6 focus-visible:bg-current/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current active:bg-current/12',
+            'before:absolute before:h-8 before:w-0.5 before:rounded-full before:bg-current/20',
+            'pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2',
+            left
+              ? 'before:right-0 pointer-coarse:after:-left-4 pointer-coarse:after:right-0'
+              : 'order-last before:left-0 pointer-coarse:after:left-0 pointer-coarse:after:-right-4',
           )}
           style={{
-            backgroundColor: highlighted
-              ? 'rgb(var(--mm-highlight-bg))'
-              : dark
-                ? `hsl(${hue} 30% 31%)`
-                : surfaceColor,
-            border: highlighted
-              ? '1.5px solid rgb(var(--mm-highlight-border) / 0.55)'
-              : dark
-                ? `1.5px solid hsl(${hue} 48% 68% / 0.42)`
-                : '1.5px solid rgb(var(--mm-glass-border) / 0.12)',
-            color: highlighted
-              ? 'rgb(var(--mm-highlight-ink))'
-              : dark
-                ? `hsl(${hue} 45% 94%)`
-                : `hsl(${hue} 30% 18%)`,
-            boxShadow: dark
-              ? `0 8px 20px hsl(${hue} 30% 4% / 0.45)`
-              : '0 6px 20px rgba(24, 27, 22, 0.16)',
+            width: BRANCH_BUTTON_WIDTH,
+            borderRadius: left
+              ? `${radius - 2}px 0 0 ${radius - 2}px`
+              : `0 ${radius - 2}px ${radius - 2}px 0`,
           }}
         >
-          <ArrowRightIcon size={16} strokeWidth={2} />
+          <ChevronDownIcon
+            size={28}
+            strokeWidth={2.2}
+            className={cn(
+              'opacity-75 transition-opacity group-hover/entry:opacity-100 group-focus-visible/entry:opacity-100',
+              left ? 'rotate-90' : '-rotate-90',
+            )}
+          />
         </button>
-      ) : null}
-
-      {root ? (
-        <span
-          className="pointer-events-none absolute right-6 top-5 flex gap-1 opacity-45"
-          aria-hidden="true"
-        >
-          {[0, 1, 2].map((dot) => (
-            <span key={dot} className="size-[6px] rounded-full bg-current" />
-          ))}
-        </span>
       ) : null}
 
       <div
         className={cn(
-          'flex h-full min-w-0 flex-col',
-          root
-            ? multiline
-              ? 'p-4'
-              : item.compact
-                ? 'px-4 pb-5 pt-4'
-                : 'px-8 pb-5 pt-4'
-            : multiline
-              ? 'p-4'
-              : item.compact
-                ? 'px-4 py-4'
-                : 'px-8 py-4',
+          'flex h-full min-w-0 flex-1 flex-col py-4',
+          multiline || item.compact ? 'px-4' : 'px-8',
         )}
       >
-        {root ? (
-          <p
-            className="mb-1 shrink-0 text-[16px] font-medium uppercase tracking-[0.18em] opacity-55"
-            style={{ fontFamily }}
-          >
-            {t('Root', '根节点')}
-          </p>
-        ) : null}
         <div className="relative min-h-0 flex-1">
           <div
             ref={scrollerRef}
