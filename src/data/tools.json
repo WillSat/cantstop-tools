@@ -218,6 +218,78 @@
             ["Alphabets", "字母样式"],
             ["Copy", "复制"]
           ]
+        },
+        {
+          "index": "20",
+          "to": "/world-clock",
+          "title": ["World Clock", "世界时钟"],
+          "description": [
+            "Compare time zones and find a meeting time.",
+            "对照多地时间轴，换算跨时区会议时间。"
+          ],
+          "metaDescription": [
+            "Compare live clocks and plan meetings across time zones with an interactive timeline and daylight saving adjustments.",
+            "查看全球城市实时时间，选择会议日期和时区，对照时间轴并自动换算夏令时。"
+          ],
+          "tags": [
+            ["Time zones", "时区"],
+            ["Meeting planner", "会议换算"],
+            ["Timeline", "时间轴"]
+          ]
+        },
+        {
+          "index": "21",
+          "to": "/date-calculator",
+          "title": ["Date Calculator", "日期计算器"],
+          "description": [
+            "Count days and weekdays or add and subtract dates.",
+            "计算日期间隔、工作日和日期加减。"
+          ],
+          "metaDescription": [
+            "Find the number of days, weekdays and weekend days between dates, or shift a date by days, weekdays, weeks, months or years.",
+            "计算两日期间的天数、工作日和周末天数，或按天、工作日、周、月和年推算日期。"
+          ],
+          "tags": [
+            ["Days between", "日期间隔"],
+            ["Business days", "工作日"],
+            ["Add or subtract", "日期加减"]
+          ]
+        },
+        {
+          "index": "22",
+          "to": "/unicode-inspector",
+          "title": ["Unicode Inspector", "Unicode 检查器"],
+          "description": [
+            "Reveal hidden characters and inspect Unicode encodings.",
+            "识别不可见字符和零宽字符，查看编码信息。"
+          ],
+          "metaDescription": [
+            "Inspect Unicode code points, invisible characters, zero-width spaces, UTF-8 bytes and UTF-16 units in pasted text.",
+            "逐个检查文本中的 Unicode 码点、不可见字符、零宽空格及 UTF-8 和 UTF-16 编码。"
+          ],
+          "tags": [
+            ["Invisible characters", "不可见字符"],
+            ["Zero width", "零宽字符"],
+            ["UTF-8", "UTF-8"]
+          ]
+        },
+        {
+          "index": "23",
+          "to": "/timer",
+          "title": ["Timer & Stopwatch", "倒计时与秒表"],
+          "description": [
+            "Run multiple countdowns and record stopwatch laps.",
+            "多组倒计时、秒表分段记录和全屏显示。"
+          ],
+          "metaDescription": [
+            "Run independent countdown timers, record stopwatch laps and view each clock in full screen.",
+            "同时运行多个独立倒计时，用秒表记录分段时间，支持全屏显示。"
+          ],
+          "tags": [
+            ["Countdown", "倒计时"],
+            ["Laps", "分段计时"],
+            ["Full screen", "全屏"]
+          ]
         }
       ]
     },
@@ -393,6 +465,24 @@
             ["HEX / RGB / HSL", "HEX / RGB / HSL"],
             ["Color wheel", "色相环"],
             ["Palette", "配色"]
+          ]
+        },
+        {
+          "index": "24",
+          "to": "/random",
+          "title": ["Random Numbers & Draws", "随机数与抽签"],
+          "description": [
+            "Generate random integers, draw names or make teams.",
+            "生成随机整数，按名单抽签或随机分组。"
+          ],
+          "metaDescription": [
+            "Generate random integers with or without repeats, draw names from a list or split participants into balanced groups.",
+            "按范围生成可重复或不重复的随机整数，从名单中抽签，或随机分成规模均衡的小组。"
+          ],
+          "tags": [
+            ["Random integer", "随机整数"],
+            ["Name picker", "抽签"],
+            ["Teams", "随机分组"]
           ]
         }
       ]

@@ -78,6 +78,23 @@ export const TOOL_PAGE_COMPONENTS: Readonly<Record<string, ToolPageComponent>> =
   '/latex': lazy(() =>
     import('./pages/LatexPage').then((module) => ({ default: module.LatexPage })),
   ),
+  '/world-clock': lazy(() =>
+    import('./pages/WorldClockPage').then((module) => ({ default: module.WorldClockPage })),
+  ),
+  '/date-calculator': lazy(() =>
+    import('./pages/DateCalculatorPage').then((module) => ({ default: module.DateCalculatorPage })),
+  ),
+  '/unicode-inspector': lazy(() =>
+    import('./pages/UnicodeInspectorPage').then((module) => ({
+      default: module.UnicodeInspectorPage,
+    })),
+  ),
+  '/timer': lazy(() =>
+    import('./pages/TimerPage').then((module) => ({ default: module.TimerPage })),
+  ),
+  '/random': lazy(() =>
+    import('./pages/RandomPage').then((module) => ({ default: module.RandomPage })),
+  ),
   '/color': lazy(() =>
     import('./pages/ColorPage').then((module) => ({ default: module.ColorPage })),
   ),

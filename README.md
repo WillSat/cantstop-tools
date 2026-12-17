@@ -27,8 +27,13 @@ The same tools, grouped by category, are shown on the home page, driven by [`src
 - **Special Symbols** — 26 categories of Unicode symbols, browsable and one-click copyable.
 - **Regex Tester** — worker-based matching with editable test copy, flags, highlighting and capture groups.
 - **Fancy Text Generator** — convert letters into 13 Unicode styles including mathematical, script, fraktur, double-struck, monospace, circled and squared alphabets.
+- **World Clock** — compare live clocks and plan meetings across time zones with an interactive timeline and daylight saving adjustments.
+- **Date Calculator** — find the number of days, weekdays and weekend days between dates, or shift a date by days, weekdays, weeks, months or years.
+- **Unicode Inspector** — inspect Unicode code points, invisible characters, zero-width spaces, UTF-8 bytes and UTF-16 units in pasted text.
+- **Timer & Stopwatch** — run independent countdown timers, record stopwatch laps and view each clock in full screen.
 - **Reaction Time Test** — multi-round visual reaction timing with false-start detection and fastest / slowest / average results.
 - **Schulte Table** — shuffled number-grid attention test with 3×3–6×6 grids, a timer, mistake tracking and pass / excellent reference times.
+- **Random Numbers & Draws** — generate random integers with or without repeats, draw names from a list or split participants into balanced groups.
 - **Chmod Calculator** — translate Unix file permissions between octal, symbolic notation and permission checkboxes, and copy a ready-to-run `chmod` command.
 - **Base Converter** — exact BigInt conversion between binary, octal, decimal, hexadecimal and base 24.
 - **Data Format Converter** — convert between CSV, JSON, YAML and Java properties, with upload, paste, copy and download.

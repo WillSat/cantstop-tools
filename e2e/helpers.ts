@@ -21,6 +21,11 @@ export const TOOL_ROUTES = [
   '/calculator',
   '/crontab',
   '/latex',
+  '/world-clock',
+  '/date-calculator',
+  '/unicode-inspector',
+  '/timer',
+  '/random',
   '/color',
 ] as const;
 
