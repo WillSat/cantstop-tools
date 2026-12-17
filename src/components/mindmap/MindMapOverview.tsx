@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { t } from '../../lib/i18n';
 import {
-  ArrowLeftIcon,
-  LogoMark,
   SpinnerIcon,
   DownloadIcon,
   FileTextIcon,
@@ -17,13 +14,12 @@ import { useToast } from '../ui/Toast';
 import { cn } from '../../lib/utils';
 import type { MindMapFileSummary } from '../../lib/mindmap';
 import type { MindMapStorageError, MindMapStorageInitResult } from '../../lib/mindmapStorage';
-import type { ThemePreference } from '../../hooks/useTheme';
+import { SiteHeader, type SiteHeaderProps } from '../layout/SiteHeader';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { IconButton } from '../ui/IconButton';
 import { MoreIcon } from './MindMapIcons';
 import { MindMapCover } from './MindMapCover';
-import { MindMapThemeToggle } from './MindMapThemeToggle';
 import { MindMapErrorBanner, MindMapStorageNotice } from './MindMapStorageUi';
 
 export interface MindMapOverviewActionError {
@@ -31,7 +27,7 @@ export interface MindMapOverviewActionError {
   retry?: () => void;
 }
 
-interface MindMapOverviewProps {
+interface MindMapOverviewProps extends SiteHeaderProps {
   files: MindMapFileSummary[];
   initInfo: MindMapStorageInitResult | null;
   openingId: string | null;
@@ -49,8 +45,6 @@ interface MindMapOverviewProps {
   onRepair: () => Promise<void>;
   onDismissError: () => void;
   onRetryError: () => void;
-  theme: ThemePreference;
-  onThemeChange: (theme: ThemePreference) => void;
 }
 
 function relativeTime(iso: string): string {
@@ -184,7 +178,20 @@ export function MindMapOverview({
   };
 
   const fileActions = (
-    <div className="flex items-center gap-2 sm:gap-3">
+    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+      {files.length > 0 && (
+        <Button
+          variant="ghost"
+          icon={<DownloadIcon size={16} />}
+          loading={backupBusy}
+          onClick={() => void exportBackup()}
+          aria-label={t('Back up all', '备份全部')}
+          title={t('Export all maps as backup JSON', '导出全部导图为 JSON 备份')}
+          className="max-md:px-3"
+        >
+          <span className="max-[375px]:hidden">{t('Back up all', '备份全部')}</span>
+        </Button>
+      )}
       <Button
         variant="secondary"
         icon={<UploadIcon size={16} />}
@@ -192,9 +199,9 @@ export function MindMapOverview({
         loading={importing}
         aria-label={t('Import JSON', '导入 JSON')}
         title={t('Import JSON', '导入 JSON')}
-        className="max-sm:px-3"
+        className="max-md:px-3"
       >
-        <span className={files.length ? 'max-[360px]:hidden' : undefined}>
+        <span>
           {t('Import', '导入')}
           <span className="hidden sm:inline"> JSON</span>
         </span>
@@ -203,7 +210,7 @@ export function MindMapOverview({
         onClick={onCreate}
         loading={creating}
         icon={<PlusIcon size={17} />}
-        className="max-sm:px-3"
+        className="max-md:px-3"
       >
         {creating ? t('Creating…', '创建中…') : t('New file', '新建文件')}
       </Button>
@@ -212,46 +219,8 @@ export function MindMapOverview({
 
   return (
     <div className="mindmap-root text-ink">
-      <div className="min-h-dvh bg-paper pt-[env(safe-area-inset-top)]">
-        <header className="border-b border-line">
-          <div className="container-page flex h-15 items-center gap-3 sm:h-[68px] sm:gap-4">
-            <Link
-              to="/"
-              aria-label={t('Back to toolbox', '返回工具箱')}
-              title={t('Back to toolbox', '返回工具箱')}
-              className="inline-flex h-10 min-w-9 items-center justify-center gap-2.5 rounded-full max-sm:border max-sm:border-line max-sm:bg-surface"
-            >
-              <ArrowLeftIcon size={16} className="sm:hidden" />
-              <LogoMark size={28} className="hidden sm:block" />
-              <span className="hidden pt-1 font-serif text-[1.75rem] leading-none font-[540] tracking-[-.045em] sm:inline">
-                Cantstop
-              </span>
-            </Link>
-            <span
-              aria-hidden="true"
-              className="hidden text-lg font-light text-line-strong sm:inline"
-            >
-              /
-            </span>
-            <h1 className="text-[15px] font-medium">{t('Mind Map', '思维导图')}</h1>
-            <div className="ml-auto flex items-center gap-1 sm:gap-3">
-              {files.length > 0 && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={<DownloadIcon size={16} />}
-                  loading={backupBusy}
-                  onClick={() => void exportBackup()}
-                  title={t('Export all maps as backup JSON', '导出全部导图为 JSON 备份')}
-                  className="max-sm:px-2"
-                >
-                  {t('Back up all', '备份全部')}
-                </Button>
-              )}
-              <MindMapThemeToggle theme={theme} onChange={onThemeChange} />
-            </div>
-          </div>
-        </header>
+      <div className="min-h-dvh bg-paper">
+        <SiteHeader theme={theme} onThemeChange={onThemeChange} />
         <input
           ref={fileInputRef}
           type="file"
@@ -262,7 +231,21 @@ export function MindMapOverview({
             event.target.value = '';
           }}
         />
-        <main className="container-page pt-7 pb-16 sm:pt-12 lg:pt-16">
+        <main className="container-page tool-page">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
+            <div className="flex items-baseline gap-2.5">
+              <h1 className="tool-title mb-0">{t('Mind Map', '思维导图')}</h1>
+              {files.length > 0 && (
+                <span className="text-sm text-muted tabular-nums">
+                  {t(
+                    files.length === 1 ? '1 file' : `${files.length} files`,
+                    `${files.length} 个文件`,
+                  )}
+                </span>
+              )}
+            </div>
+            {files.length > 0 && fileActions}
+          </div>
           {error ? (
             <MindMapErrorBanner
               error={error.error}
@@ -302,16 +285,7 @@ export function MindMapOverview({
               {fileActions}
             </div>
           ) : (
-            <>
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-7">
-                <div className="flex items-baseline gap-2.5">
-                  <h2 className="text-[22px] font-[590] leading-tight tracking-[-0.035em] sm:text-[32px]">
-                    {t('My files', '我的文件')}
-                  </h2>
-                  <span className="font-mono text-sm text-muted">{files.length}</span>
-                </div>
-                {fileActions}
-              </div>
+            <section aria-label={t('My files', '我的文件')}>
               <div
                 className={cn(
                   'grid gap-4 sm:grid-cols-2 lg:gap-5',
@@ -357,9 +331,9 @@ export function MindMapOverview({
                             className="pointer-events-auto relative w-full rounded-md border border-line-strong bg-paper px-1.5 text-base"
                           />
                         ) : (
-                          <h3 className="truncate text-base font-semibold tracking-[-0.015em]">
+                          <h2 className="truncate text-base font-semibold tracking-[-0.015em]">
                             {file.name}
-                          </h3>
+                          </h2>
                         )}
                         <p className="col-span-2 flex flex-wrap items-center gap-x-1.5 text-xs text-muted tabular-nums @min-[345px]:col-span-1">
                           <time dateTime={file.updatedAt}>{relativeTime(file.updatedAt)}</time>
@@ -473,7 +447,7 @@ export function MindMapOverview({
                   );
                 })}
               </div>
-            </>
+            </section>
           )}
         </main>
       </div>

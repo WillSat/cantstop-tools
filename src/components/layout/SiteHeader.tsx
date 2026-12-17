@@ -1,12 +1,16 @@
 import { ToolSearch } from '../home/ToolSearch';
 import { Link, useLocation } from 'react-router-dom';
-import { useTheme } from '../../hooks/useTheme';
+import type { ThemePreference } from '../../hooks/useTheme';
 import { useLanguage } from '../../i18n/I18nProvider';
 import { t } from '../../lib/i18n';
 import { ArrowLeftIcon, LogoMark, MonitorIcon, MoonIcon, SunIcon } from '../icons';
 
-function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
+export interface SiteHeaderProps {
+  theme: ThemePreference;
+  onThemeChange: (theme: ThemePreference) => void;
+}
+
+function ThemeToggle({ theme, onThemeChange }: SiteHeaderProps) {
   const options = [
     {
       id: 'auto' as const,
@@ -36,7 +40,7 @@ function ThemeToggle() {
           value={theme}
           onChange={(e) => {
             const selected = options.find((option) => option.id === e.target.value);
-            if (selected) setTheme(selected.id);
+            if (selected) onThemeChange(selected.id);
           }}
         >
           {options.map((option) => (
@@ -61,7 +65,7 @@ function ThemeToggle() {
               aria-pressed={active}
               aria-label={t(option.label[0], option.label[1])}
               title={t(option.label[0], option.label[1])}
-              onClick={() => setTheme(option.id)}
+              onClick={() => onThemeChange(option.id)}
               className={`flex size-9 items-center justify-center rounded-full transition-colors duration-200 ${
                 active
                   ? 'bg-surface text-ink shadow-sm'
@@ -119,11 +123,11 @@ function LanguageSwitch() {
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({ theme, onThemeChange }: SiteHeaderProps) {
   const { pathname } = useLocation();
   const home = pathname === '/';
   return (
-    <header className="relative z-50 border-b border-line bg-paper lg:sticky lg:top-0">
+    <header className="relative z-50 border-b border-line bg-paper pt-[env(safe-area-inset-top)] lg:sticky lg:top-0">
       <div className="container-page flex h-14 items-center gap-2 sm:h-[68px] sm:gap-5">
         <Link
           to="/"
@@ -152,7 +156,7 @@ export function SiteHeader() {
             </div>
           )}
           <LanguageSwitch />
-          <ThemeToggle />
+          <ThemeToggle theme={theme} onThemeChange={onThemeChange} />
         </div>
       </div>
     </header>

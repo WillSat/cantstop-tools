@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from 'react-router-dom';
 import { Suspense, useEffect } from 'react';
+import { useTheme } from '../../hooks/useTheme';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
 import { RouteErrorBoundary } from './RouteErrorBoundary';
@@ -50,6 +51,7 @@ function RouteFallback() {
 }
 
 export function SiteLayout() {
+  const { theme, setTheme } = useTheme();
   const { pathname } = useLocation();
 
   return (
@@ -61,7 +63,7 @@ export function SiteLayout() {
       >
         {t('Skip to main content', '跳到主要内容')}
       </a>
-      <SiteHeader />
+      <SiteHeader theme={theme} onThemeChange={setTheme} />
       <PwaUpdateBanner />
       <main id="main-content" className="flex-1">
         <RouteErrorBoundary key={pathname}>

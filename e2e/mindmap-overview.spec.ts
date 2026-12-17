@@ -1,9 +1,42 @@
 import { expect, test } from '@playwright/test';
 import { gotoAndWaitForHeading } from './helpers';
 
+test('mind map library shares tool navigation and theme with the editor', async ({ page }) => {
+  await gotoAndWaitForHeading(page, '/mindmap');
+  const header = page.getByRole('banner');
+  await expect(header.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/');
+  await header.getByRole('button', { name: 'Dark theme' }).click();
+  await page.getByRole('button', { name: 'New file' }).click();
+  const back = page.getByRole('button', { name: 'Back to files' });
+  await expect(back).toBeVisible();
+  await expect(header).toHaveCount(0);
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await back.click();
+  await expect(header.getByRole('button', { name: 'Dark theme' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await header.getByRole('button', { name: '中文' }).click();
+  await expect(page).toHaveURL(/\/zh\/mindmap$/);
+  await expect(header.getByRole('link', { name: '返回首页' })).toHaveAttribute('href', '/zh');
+  const search = header.getByRole('combobox', { name: '搜索工具' });
+  await expect(search).toBeVisible();
+  await page.keyboard.press('/');
+  await expect(search).toBeFocused();
+  await search.fill('PDF');
+  await search.press('Enter');
+  await expect(page).toHaveURL(/\/zh\/pdf$/);
+});
+
 test('mind map library keeps file actions separate from opening a map', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await gotoAndWaitForHeading(page, '/mindmap');
+  const header = page.getByRole('banner');
+  await expect(header.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+  await expect(header.getByRole('combobox', { name: 'Theme' })).toBeVisible();
+  const backup = page.getByRole('main').getByRole('button', { name: 'Back up all' });
+  await expect(backup).toHaveCount(0);
   const create = page.getByRole('button', { name: 'New file' });
   await expect(create).toHaveCount(1);
 
@@ -35,6 +68,10 @@ test('mind map library keeps file actions separate from opening a map', async ({
 
   const card = page.getByRole('article');
   await expect(card.getByRole('heading')).toHaveText('Notes');
+  await expect(backup).toBeInViewport();
+  const backupDownload = page.waitForEvent('download');
+  await backup.click();
+  expect((await backupDownload).suggestedFilename()).toMatch(/^mind-map-backup-.*\.json$/);
   await expect(card.getByText('Research')).toBeVisible();
   await expect(card.getByText('+1')).toBeVisible();
   const more = card.getByRole('button', { name: /More actions/ });
