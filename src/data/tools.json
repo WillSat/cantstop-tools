@@ -369,7 +369,13 @@
             ["Vision", "辨色"],
             ["Practice", "练习"]
           ]
-        },
+        }
+      ]
+    },
+    {
+      "id": "device-tests",
+      "category": ["Device Tests", "设备检测"],
+      "tools": [
         {
           "index": "28",
           "to": "/screen-test",

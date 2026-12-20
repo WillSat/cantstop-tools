@@ -34,8 +34,8 @@ const readText = (relativePath: string) => readFileSync(path.join(ROOT, relative
 const EXPECTED_FEATURED_PATHS = ['/calculator', '/image', '/mindmap', '/pdf', '/super-resolution'];
 
 describe('tool registry', () => {
-  it('contains 29 tools in 5 categories with unique paths and stable indexes', () => {
-    expect(TOOL_CATEGORIES).toHaveLength(5);
+  it('contains 29 tools in 6 categories with unique paths and stable indexes', () => {
+    expect(TOOL_CATEGORIES).toHaveLength(6);
     expect(TOOL_DEFS).toHaveLength(29);
     expect(TOOL_PATHS).toHaveLength(29);
 
@@ -55,6 +55,11 @@ describe('tool registry', () => {
 
     const indexes = TOOL_DEFS.map((tool) => tool.index).sort();
     expect(indexes).toEqual(Array.from({ length: 29 }, (_, i) => String(i).padStart(2, '0')));
+  });
+
+  it('lists the screen test under device tests and keeps the shade challenge under human benchmarks', () => {
+    expect(getToolByPath('/screen-test')?.categoryId).toBe('device-tests');
+    expect(getToolByPath('/color-test')?.categoryId).toBe('human-benchmark');
   });
 
   it('preserves the existing featured flags and tool paths', () => {
