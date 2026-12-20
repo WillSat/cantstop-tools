@@ -289,18 +289,15 @@ async function fetchIntoCache(cache, url) {
 }
 
 async function populateShellCache(cache) {
-  const documents = [];
-  const assets = [];
-  for (const url of SHELL) {
-    if (url === OFFLINE_PATH || url === '/') documents.push(url);
-    else assets.push(url);
-  }
-
+  const assets = SHELL.filter((url) => url !== OFFLINE_PATH && url !== '/');
   await runWithConcurrency(assets, SHELL_FETCH_CONCURRENCY, (url) => fetchIntoCache(cache, url));
-  // Write the HTML shell last so a partial cache never looks ready offline.
-  for (const url of documents) {
-    await fetchIntoCache(cache, url);
-  }
+
+  // Production redirects /index.html to /. A redirected response cannot
+  // satisfy an offline navigation with redirect mode "manual". Store the
+  // direct home response under both keys, writing the readiness marker last.
+  const home = await fetchShellAsset('/');
+  await cache.put('/', home.clone());
+  await cache.put(OFFLINE_PATH, home);
 }
 
 async function rebuildShellCache() {

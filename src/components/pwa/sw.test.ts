@@ -341,7 +341,7 @@ describe('generated service worker template', () => {
     expect(cache.hasPath('/index.html')).toBe(true);
     expect(cache.hasPath('/scripts/boot.js')).toBe(true);
     expect(cache.hasPath('/scripts/head.js')).toBe(true);
-    expect(h.fetchMock).toHaveBeenCalledTimes(SHELL.length);
+    expect(h.fetchMock).toHaveBeenCalledTimes(SHELL.length - 1);
   });
 
   it('rejects install and removes the partial shell cache when an asset fails', async () => {
@@ -354,7 +354,7 @@ describe('generated service worker template', () => {
     expect(await h.storage.has(SHELL_CACHE)).toBe(false);
   });
 
-  it('fetches the HTML documents last so a partial shell never looks ready', async () => {
+  it('fetches the root last and caches both document keys without following /index.html redirects', async () => {
     const h = createHarness();
 
     await h.install();
@@ -362,10 +362,12 @@ describe('generated service worker template', () => {
     const fetchedPaths = h.fetchMock.mock.calls.map(
       (call) => new URL((call[0] as { url: string }).url).pathname,
     );
-    expect(fetchedPaths.slice(-2)).toEqual(['/', '/index.html']);
-    expect(fetchedPaths.slice(0, -2)).not.toContain('/');
-    expect(fetchedPaths.slice(0, -2)).not.toContain('/index.html');
+    expect(fetchedPaths.at(-1)).toBe('/');
+    expect(fetchedPaths.slice(0, -1)).not.toContain('/');
+    expect(fetchedPaths).not.toContain('/index.html');
     const cache = await h.cache(SHELL_CACHE);
+    expect(cache.hasPath('/')).toBe(true);
+    expect(cache.hasPath('/index.html')).toBe(true);
     expect(cache.entries.size).toBe(SHELL.length);
   });
 });
@@ -779,7 +781,7 @@ describe('CLEAR_CACHES message', () => {
     expect(await h.storage.has('cantstop-ai-models-v2')).toBe(false);
     const shell = await h.cache(SHELL_CACHE);
     expect(shell.entries.size).toBe(SHELL.length);
-    expect(h.fetchMock).toHaveBeenCalledTimes(SHELL.length);
+    expect(h.fetchMock).toHaveBeenCalledTimes(SHELL.length - 1);
   });
 
   it('reports rebuilt:false and leaves no shell cache when offline', async () => {

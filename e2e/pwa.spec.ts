@@ -78,6 +78,13 @@ test.describe('PWA offline lifecycle', () => {
     const initialShell = await shellState(page);
     expect(initialShell.hasIndex).toBe(true);
     expect(initialShell.assets).toBeGreaterThan(0);
+    // Local preview serves /index.html directly, while production redirects it.
+    // Both must cache the unredirected root response for offline navigation.
+    const shellSource = await page.evaluate(async () => {
+      const response = await caches.match('/index.html');
+      return { url: response?.url, redirected: response?.redirected };
+    });
+    expect(shellSource).toEqual({ url: new URL('/', page.url()).href, redirected: false });
 
     // Menu state + dialog focus trap and focus restoration.
     const { trigger, dialog } = await openOfflineMenu(page);
