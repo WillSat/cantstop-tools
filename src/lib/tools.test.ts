@@ -34,10 +34,10 @@ const readText = (relativePath: string) => readFileSync(path.join(ROOT, relative
 const EXPECTED_FEATURED_PATHS = ['/calculator', '/image', '/mindmap', '/pdf', '/super-resolution'];
 
 describe('tool registry', () => {
-  it('contains 29 tools in 6 categories with unique paths and stable indexes', () => {
+  it('contains 30 tools in 6 categories with unique paths and stable indexes', () => {
     expect(TOOL_CATEGORIES).toHaveLength(6);
-    expect(TOOL_DEFS).toHaveLength(29);
-    expect(TOOL_PATHS).toHaveLength(29);
+    expect(TOOL_DEFS).toHaveLength(30);
+    expect(TOOL_PATHS).toHaveLength(30);
 
     const paths = TOOL_DEFS.map((tool) => tool.to);
     expect(new Set(paths).size).toBe(paths.length);
@@ -54,7 +54,7 @@ describe('tool registry', () => {
     }
 
     const indexes = TOOL_DEFS.map((tool) => tool.index).sort();
-    expect(indexes).toEqual(Array.from({ length: 29 }, (_, i) => String(i).padStart(2, '0')));
+    expect(indexes).toEqual(Array.from({ length: 30 }, (_, i) => String(i).padStart(2, '0')));
   });
 
   it('lists the screen test under device tests and keeps the shade challenge under human benchmarks', () => {
@@ -119,8 +119,8 @@ describe('tool registry', () => {
 describe('indexable paths', () => {
   it('derives indexable paths from the registry and keeps site.ts in sync', () => {
     expect(INDEXABLE_PATHS).toEqual(['/', ...TOOL_PATHS, '/about']);
-    expect(INDEXABLE_PATHS).toHaveLength(31);
-    expect(new Set(INDEXABLE_PATHS).size).toBe(31);
+    expect(INDEXABLE_PATHS).toHaveLength(32);
+    expect(new Set(INDEXABLE_PATHS).size).toBe(32);
     expect(SITE_INDEXABLE_PATHS).toBe(INDEXABLE_PATHS);
 
     for (const toolPath of TOOL_PATHS) {
@@ -158,7 +158,7 @@ describe('route table', () => {
       TOOL_PATHS.filter((path) => path !== '/mindmap'),
     );
     expect(LAYOUT_TOOL_ROUTES.some((route) => route.path === '/mindmap')).toBe(false);
-    expect(TOOL_ROUTES).toHaveLength(29);
+    expect(TOOL_ROUTES).toHaveLength(30);
   });
 
   it('covers every indexable path and keeps the legacy redirects', () => {
@@ -241,15 +241,15 @@ describe('getRouteMeta', () => {
 });
 
 describe('sitemap sync', () => {
-  it('contains 62 URLs covering every indexable path in English and Chinese', () => {
+  it('contains 64 URLs covering every indexable path in English and Chinese', () => {
     const sitemap = readText('public/sitemap.xml');
     expect(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset')).toBe(true);
     expect(sitemap.endsWith('</urlset>\n')).toBe(true);
-    expect((sitemap.match(/<loc>/g) ?? []).length).toBe(62);
-    expect((sitemap.match(/<url>/g) ?? []).length).toBe(62);
-    expect((sitemap.match(/hreflang="en"/g) ?? []).length).toBe(62);
-    expect((sitemap.match(/hreflang="zh-CN"/g) ?? []).length).toBe(62);
-    expect((sitemap.match(/hreflang="x-default"/g) ?? []).length).toBe(62);
+    expect((sitemap.match(/<loc>/g) ?? []).length).toBe(64);
+    expect((sitemap.match(/<url>/g) ?? []).length).toBe(64);
+    expect((sitemap.match(/hreflang="en"/g) ?? []).length).toBe(64);
+    expect((sitemap.match(/hreflang="zh-CN"/g) ?? []).length).toBe(64);
+    expect((sitemap.match(/hreflang="x-default"/g) ?? []).length).toBe(64);
 
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
     const expected = INDEXABLE_PATHS.flatMap((logicalPath) => [
@@ -287,8 +287,8 @@ describe('sitemap sync', () => {
       cwd: ROOT,
       encoding: 'utf8',
     });
-    expect(output).toContain('62 URLs');
-    expect(output).toContain('31 paths');
+    expect(output).toContain('64 URLs');
+    expect(output).toContain('32 paths');
   });
 });
 

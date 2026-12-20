@@ -30,6 +30,7 @@ export const TOOL_ROUTES = [
   '/chart',
   '/color-test',
   '/image-privacy',
+  '/color-vision-test',
   '/screen-test',
 ] as const;
 

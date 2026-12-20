@@ -20,6 +20,7 @@ export const TOOL_PAGE_COMPONENTS: Readonly<Record<string, ToolPageComponent>> =
   '/image-privacy': lazy(() => import('./pages/PrivacyPage')),
   '/chart': lazy(() => import('./pages/ChartPage')),
   '/color-test': lazy(() => import('./pages/ColorTestPage')),
+  '/color-vision-test': lazy(() => import('./pages/ColorVisionPage')),
   '/screen-test': lazy(() => import('./pages/ScreenPage')),
   '/mindmap': lazy(() =>
     import('./pages/MindMapPage').then((module) => ({ default: module.MindMapPage })),

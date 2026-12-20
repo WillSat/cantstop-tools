@@ -321,6 +321,22 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://cantstop.win/color-vision-test</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/color-vision-test"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/color-vision-test"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/color-vision-test"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/zh/color-vision-test</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/color-vision-test"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/color-vision-test"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/color-vision-test"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://cantstop.win/screen-test</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/screen-test"/>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/screen-test"/>

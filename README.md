@@ -44,6 +44,7 @@ The same tools, grouped by category, are shown on the home page, driven by [`src
 - **Image Privacy** — cover, pixelate or blur selected areas and export a flattened PNG or JPEG without source metadata.
 - **Chart Generator** — paste CSV or spreadsheet data, customize multi-series line and grouped bar charts or pie charts, and export SVG or 2× PNG.
 - **Color Discrimination Test** — find the odd shade in progressively harder grids, with timed and practice modes.
+- **Color Vision Test** — locate the gap in randomized dot patterns across three color confusion directions. Scores report accuracy on matched difficulty levels, with separate adaptive repeats and response checks. This uncalibrated browser self-check has no clinical validation.
 - **Screen Test** — inspect solid colors, gray steps, gradients and moving targets in full screen, with display metrics and a browser frame rate estimate.
 
 ## Development

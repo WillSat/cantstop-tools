@@ -369,6 +369,26 @@
             ["Vision", "辨色"],
             ["Practice", "练习"]
           ]
+        },
+        {
+          "index": "29",
+          "to": "/color-vision-test",
+          "title": ["Color Vision Test", "色觉测试"],
+          "description": [
+            "Locate gaps in dot patterns and see three color scores.",
+            "辨认色点图中的缺口，查看红、绿、蓝三项得分。"
+          ],
+          "metaDescription": [
+            "Try an adaptive color vision self-check with randomized dot plates, three color confusion axes, answer checks and a percentage breakdown. For personal reference only.",
+            "通过随机生成的色点图和自适应复测，了解红、绿、蓝三个色觉混淆方向的答对率与综合得分。仅供自测参考。"
+          ],
+          "tags": [
+            ["Color blindness", "色盲"],
+            ["Color deficiency", "色弱"],
+            ["Red-green", "红绿色盲"],
+            ["Blue-yellow", "蓝黄色觉"],
+            ["Trichromatic vision", "三色视觉"]
+          ]
         }
       ]
     },
