@@ -408,41 +408,6 @@ function Results({ history, reset }: { history: Trial[]; reset: () => void }) {
               '贝叶斯模型根据预期信息增益选择色差。假设随机猜中数字和缺口的概率为 10% 和 25%，失误率为 6%。计分题选「看不出」计为未答对。练习和校验不计分。',
             )}
           </p>
-          <p>
-            {t(
-              'Sensitivity = reference ÷ estimated threshold × 100%, displayed up to 180%. The provisional references (red and green 0.0062, blue 0.0105) are inspired by AREALME and use the same scale on all screens. They have not been validated for these plates.',
-              '敏感度 = 参考阈值 ÷ 估计阈值 × 100%，显示上限为 180%。暂用参考值借鉴 AREALME，红、绿方向为 0.0062，蓝方向为 0.0105。所有屏幕使用同一标尺，这些参考值尚未针对本站图案验证。',
-            )}
-          </p>
-          <div className="flex flex-wrap gap-x-4 gap-y-2 underline underline-offset-4">
-            <a href="https://pubmed.ncbi.nlm.nih.gov/10492833/" target="_blank" rel="noreferrer">
-              {t('Adaptive selection', '自适应选题研究')}
-            </a>
-            <a
-              href="https://www.arealme.com/color-blindness-test/zh/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              AREALME
-            </a>
-            <a
-              href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5316232/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              {t('Color confusion axes', '混淆线研究')}
-            </a>
-            <a href="https://pubmed.ncbi.nlm.nih.gov/40793535/" target="_blank" rel="noreferrer">
-              {t('Display calibration', '屏幕校准研究')}
-            </a>
-            <a
-              href="https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/color-blindness/testing-color-vision-deficiency"
-              target="_blank"
-              rel="noreferrer"
-            >
-              {t('Clinical testing · NEI', '专业色觉检查 · NEI')}
-            </a>
-          </div>
         </div>
       </Guide>
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
