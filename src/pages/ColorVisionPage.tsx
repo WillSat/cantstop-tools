@@ -5,10 +5,18 @@ import { Guide } from '../components/common/Guide';
 import { Button } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { t } from '../lib/i18n';
-import { drawPlate, SIZE } from '../lib/colorPlate';
+import { digitStrokes, drawPlate, SIZE } from '../lib/colorPlate';
 import {
   DIRECTIONS,
-  DISTANCES,
+  AXES,
+  DIGITS,
+  REFERENCE,
+  MIN_DISTANCE,
+  MAX_DISTANCE,
+  MAIN_COUNT,
+  isDigit,
+  planSession,
+  swatch,
   correct,
   createSession,
   expected,
@@ -18,11 +26,20 @@ import {
   type Choice,
   type Plate,
   type Trial,
+  type Digit,
 } from '../lib/colorVision';
 
-const example: Plate = { axis: 'protan', level: 0, gap: 'right', seed: 378, kind: 'standard' };
-const arrows = { up: '↑', right: '→', down: '↓', left: '←', none: '—' };
+const example: Plate = {
+  axis: 'protan',
+  distance: 0.07,
+  polarity: 1,
+  target: 'right',
+  seed: 378,
+  kind: 'standard',
+};
+
 function direction(d: Choice) {
+  if (isDigit(d)) return d;
   return {
     up: t('Up', '上'),
     down: t('Down', '下'),
@@ -40,16 +57,16 @@ function axisName(axis: Axis) {
 }
 const fills = { protan: '#bb5344', deutan: '#358066', tritan: '#456eb8' };
 
-function DotPlate({ plate }: { plate: Plate }) {
+function DotPlate({ plate, reveal = false }: { plate: Plate; reveal?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState(false);
   useLayoutEffect(() => {
     try {
-      drawPlate(ref.current!, plate);
+      drawPlate(ref.current!, plate, reveal);
     } catch {
       setError(true);
     }
-  }, [plate]);
+  }, [plate, reveal]);
   return (
     <>
       {error && (
@@ -88,12 +105,12 @@ function Before({ start }: { start: () => void }) {
       </figure>
       <div className="grid gap-4">
         <h2 className="text-xl font-semibold">
-          {t('Which way does the ring open?', '圆环的缺口朝哪边？')}
+          {t('What can you see in the dots?', '色点里藏着什么？')}
         </h2>
         <p className="text-sm leading-relaxed">
           {t(
-            'Choose one of four directions on each of 49 plates. Some have no ring. If unsure, choose “Cannot see” instead of guessing.',
-            '共 49 张色点图，选择圆环缺口的方向。有些图没有圆环。看不清时请选「看不出」，不用猜。',
+            'Identify a digit or the gap in a ring. After two practice plates, complete 40 plates and up to 12 adaptive repeats. Some are blank. Choose “Cannot see” if unsure.',
+            '辨认数字或圆环缺口方向。先练习 2 题，再完成 40 题，按需追加最多 12 题。有些图没有图案，看不清时请选「看不出」，不用猜。',
           )}
         </p>
         <ul className="grid list-disc gap-1.5 pl-4 text-sm leading-relaxed text-muted">
@@ -133,25 +150,33 @@ function Before({ start }: { start: () => void }) {
 function Review({ history }: { history: Trial[] }) {
   const misses = history.map((p, i) => ({ p, i })).filter(({ p }) => !correct(p));
   const [at, setAt] = useState(0);
+  const [reveal, setReveal] = useState(false);
   if (!misses.length) return null;
   const { p, i } = misses[at];
   return (
     <Guide title={t('Review missed plates', '回看未答对的图') + ' · ' + misses.length}>
       <div className="grid justify-items-center gap-3 pb-2">
         <div className="w-full max-w-[340px]">
-          <DotPlate plate={p} />
+          <DotPlate plate={p} reveal={reveal} />
         </div>
         <p className="text-sm text-muted">
           {t('Plate ' + (i + 1), '第 ' + (i + 1) + ' 题')} ·{' '}
-          {p.kind === 'contrast' || p.kind === 'blank' ? t('Control', '校验题') : axisName(p.axis)}
+          {p.kind === 'contrast' || p.kind === 'blank'
+            ? t('Control', '校验题')
+            : p.kind === 'practice'
+              ? t('Practice', '练习')
+              : axisName(p.axis)}
         </p>
         <p className="text-sm">
           {t('Your answer · ', '你的选择 · ')}
-          {direction(p.answer)}&emsp;{t('Target · ', '图中缺口 · ')}
-          {p.kind === 'blank'
-            ? t('No ring', '无圆环')
-            : arrows[expected(p)] + ' ' + direction(expected(p))}
+          {direction(p.answer)}&emsp;{t('Target · ', '正确答案 · ')}
+          {p.kind === 'blank' ? t('Blank', '无图案') : direction(expected(p))}
         </p>
+        {p.distance > 0 && (
+          <Button variant="secondary" size="sm" onClick={() => setReveal(!reveal)}>
+            {reveal ? t('Original colors', '查看原图') : t('Show in high contrast', '高对比显示')}
+          </Button>
+        )}
         <div className="flex items-center gap-3">
           <Button variant="secondary" size="sm" disabled={!at} onClick={() => setAt(at - 1)}>
             {t('Previous', '上一张')}
@@ -173,26 +198,108 @@ function Review({ history }: { history: Trial[] }) {
   );
 }
 
+function formatRange(lo: string, hi: string) {
+  return lo === hi ? lo : lo + ' – ' + hi;
+}
+function formatThreshold(d: number) {
+  if (d < MIN_DISTANCE) return '<' + MIN_DISTANCE.toFixed(4);
+  if (d > MAX_DISTANCE) return '>' + MAX_DISTANCE.toFixed(4);
+  return d.toFixed(4);
+}
+function sensitivity(axis: Axis, d: number) {
+  const value = (REFERENCE[axis] * 100) / d;
+  if (value >= 180) return '≥180%';
+  if (d > MAX_DISTANCE) return '<' + Math.ceil((REFERENCE[axis] * 100) / MAX_DISTANCE) + '%';
+  return Math.round(value) + '%';
+}
+
+function ColorPairs() {
+  const [reduction, setReduction] = useState(85);
+  return (
+    <Guide title={t('Compare confusion colors', '混淆色对比模拟')}>
+      <p className="text-sm leading-relaxed text-muted">
+        {t(
+          'The left pair shows the original colors. The right pair shows the same colors moved closer along each axis. This illustrates a smaller color difference, not your personal vision.',
+          '左侧为原始色对，右侧模拟沿对应混淆线缩小色差后的效果。示意图不代表你的实际视野。',
+        )}
+      </p>
+      <label className="my-4 grid gap-2 text-sm">
+        {t('Reduce color difference', '缩小色差')} · {reduction}%
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value={reduction}
+          onChange={(e) => setReduction(Number(e.target.value))}
+          className="w-full"
+        />
+      </label>
+      {AXES.map((axis) => (
+        <div key={axis} className="mb-3 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+          <span className="col-span-2">{axisName(axis)}</span>
+          {[1, 1 - reduction / 100].map((scale, i) => (
+            <div key={i} className="flex h-10 overflow-hidden rounded-lg">
+              {[-1, 1].map((sign) => (
+                <div
+                  key={sign}
+                  className="flex-1"
+                  style={{
+                    backgroundColor:
+                      'rgb(' + swatch(axis, sign * scale * 0.035, 0.3).join(',') + ')',
+                  }}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      ))}
+    </Guide>
+  );
+}
+
 function Results({ history, reset }: { history: Trial[]; reset: () => void }) {
-  const { axes, overall, checks } = scoreSession(history);
-  const consistent = axes.reduce((sum, a) => sum + a.consistent, 0);
-  const checked = checks.hits === checks.total;
+  const { axes, overall, checks, practice, rushed, unreliable } = scoreSession(history);
   const heading = t('Three-axis accuracy', '三色视觉综合答对率');
   const integrity = t('Response checks', '作答校验') + ' · ' + checks.hits + ' / ' + checks.total;
+  const quality =
+    t('Practice', '练习') +
+    ' · ' +
+    practice.hits +
+    ' / ' +
+    practice.total +
+    '　' +
+    t('Under 0.35 s', '低于 0.35 秒') +
+    ' · ' +
+    rushed;
   const warning = t(
-    'A control was missed. Results may be unreliable. Check your display and repeat without guessing.',
-    '有校验题未答对，本次结果可能不可靠。请检查显示设置，避免猜测后重新测试。',
+    'Practice or check errors, or many rapid responses, make this run unreliable. Check your settings and repeat at a comfortable pace.',
+    '练习或校验有误，或快速作答较多，本次估计可靠性较低。请检查显示设置后按自己的节奏重测。',
   );
   const note = t(
-    'Scores describe this run on this display. They do not measure cone function or rule out color vision deficiency. Ask an eye care professional if you have concerns.',
-    '得分只反映本次在这块屏幕上的表现，不能衡量视锥细胞功能或排除色觉异常。如有疑虑，请到眼科做标准色觉检查。',
+    'This uncalibrated self-check has not been clinically validated. Ask an eye care professional if you have concerns.',
+    '本次自测未经屏幕校准或临床验证，不能用于诊断。如有疑虑，请到眼科做标准色觉检查。',
+  );
+  const scale = t('Relative sensitivity', '相对辨色敏感度');
+  const explanation = t(
+    '100% marks the reference for this tool. Higher values mean smaller estimated color thresholds. The ranges are 80% model intervals, not population rankings or measures of cone function.',
+    '100% 是本站参考线。数值越高，估计能分辨的色差越小。区间为模型估计的 80% 可信区间。百分比不代表人群排名或视锥细胞功能。',
   );
   const summary = [
     heading + ' · ' + overall.percent + '% (' + overall.hits + '/' + overall.total + ')',
-    ...axes.map((a) => axisName(a.axis) + ' · ' + a.percent + '% (' + a.hits + '/' + a.total + ')'),
     integrity,
-    t('Matching outcomes · ', '同档两测结果一致 · ') + consistent + ' / 18',
-    checked ? '' : warning,
+    quality,
+    unreliable ? warning : '',
+    scale,
+    ...axes.map(
+      (a) =>
+        axisName(a.axis) +
+        ' · ' +
+        sensitivity(a.axis, a.median) +
+        ' (' +
+        formatRange(sensitivity(a.axis, a.high), sensitivity(a.axis, a.low)) +
+        ')',
+    ),
+    explanation,
     note,
   ]
     .filter(Boolean)
@@ -203,10 +310,11 @@ function Results({ history, reset }: { history: Trial[]; reset: () => void }) {
         <h2 className="font-medium">{heading}</h2>
         <p className="my-3 font-mono text-5xl font-medium tracking-tight">{overall.percent}%</p>
         <p className="text-sm text-muted">
-          {t('Standard plates', '标准题')} · {overall.hits} / {overall.total}&emsp;{integrity}
+          {t('Scored plates', '计分题')} · {overall.hits} / {overall.total}&emsp;{integrity}
         </p>
+        <p className="mt-1 text-xs text-muted">{quality}</p>
       </div>
-      {!checked && (
+      {unreliable && (
         <p
           role="alert"
           className="mt-4 rounded-xl border border-line bg-sunken p-3 text-sm font-medium"
@@ -214,78 +322,72 @@ function Results({ history, reset }: { history: Trial[]; reset: () => void }) {
           {warning}
         </p>
       )}
-      <div className="mt-6 grid gap-5">
+      <h2 className="mt-6 font-semibold">{scale}</h2>
+      <div className="mt-3 grid gap-4">
         {axes.map((a) => (
           <div key={a.axis}>
             <div className="flex flex-wrap items-baseline justify-between gap-1 text-sm">
               <h3 className="font-medium">{axisName(a.axis)}</h3>
-              <span className="font-mono">
-                <span className="text-xs text-muted">
-                  {a.hits} / {a.total}
-                </span>
-                &emsp;<strong className="text-lg">{a.percent}%</strong>
-              </span>
+              <strong className="font-mono text-lg">{sensitivity(a.axis, a.median)}</strong>
             </div>
-            <div className="mt-1 h-2 overflow-hidden rounded-full bg-sunken">
+            <div className="relative my-2 h-2 rounded-full bg-sunken">
               <div
                 className="h-full rounded-full"
-                style={{ width: a.percent + '%', background: fills[a.axis] }}
+                style={{
+                  width:
+                    Math.min(
+                      100,
+                      ((REFERENCE[a.axis] / Math.min(MAX_DISTANCE, a.median)) * 100) / 1.8,
+                    ) + '%',
+                  background: fills[a.axis],
+                }}
               />
+              <div className="absolute -top-1 h-4 w-px bg-ink" style={{ left: 100 / 1.8 + '%' }} />
             </div>
+            <p className="flex flex-wrap justify-between gap-1 text-xs tabular-nums text-muted">
+              <span>
+                {t('80% interval', '80% 可信区间')} ·{' '}
+                {formatRange(sensitivity(a.axis, a.high), sensitivity(a.axis, a.low))}
+              </span>
+              <span>
+                {t('Correct', '答对')} · {a.hits} / {a.total}
+              </span>
+            </p>
           </div>
         ))}
       </div>
-      <p className="mt-5 text-sm leading-relaxed text-muted">
-        {t(
-          'Each percentage uses 12 standard plates per direction. The total uses all 36. Repeats and checks are separate.',
-          '各项按每个方向 12 道标准题计算，综合分按全部 36 题计算。复测与校验题单列。',
-        )}
-      </p>
+      <p className="mt-5 text-sm leading-relaxed text-muted">{explanation}</p>
       <p className="mt-2 text-sm leading-relaxed text-muted">{note}</p>
-      <Guide title={t('Color distance and adaptive repeats', '色差与自适应复测明细')}>
+      <Guide title={t('Thresholds and adaptive repeats', '色差阈值与复测明细')}>
         <p className="mb-3 text-sm leading-relaxed text-muted">
           {t(
-            'Correct / shown, including repeats. Smaller distances mean less color contrast. The last row shows repeats alone.',
-            '表内为答对数 / 出题数，含复测。色差数值越小，越难分辨。末行单列复测成绩。',
+            'Estimated Δu′v′ and 80% interval. Values outside the tested range are shown as limits. Repeat plates count toward both estimates and accuracy.',
+            '下表列出估计色差阈值 Δu′v′ 和 80% 可信区间。超出测试范围时只显示边界。复测计入阈值估计和答对率。',
           )}
         </p>
-        <p className="mb-3 text-sm text-muted">
-          {t(
-            'Of 18 matched pairs, ' +
-              consistent +
-              ' had the same outcome both times (two hits or two misses).',
-            '18 组同档标准题中，' + consistent + ' 组两次都答对或都未答对。',
-          )}
-        </p>
-        <table className="w-full text-center text-sm tabular-nums">
+        <table className="w-full text-center text-xs tabular-nums sm:text-sm">
           <thead>
             <tr>
-              <th className="py-2 text-left">Δu′v′</th>
-              <th>{t('Red', '红')}</th>
-              <th>{t('Green', '绿')}</th>
-              <th>{t('Blue', '蓝')}</th>
+              <th className="text-left">{t('Axis', '方向')}</th>
+              <th>{t('Threshold', '阈值')}</th>
+              <th>{t('Interval', '区间')}</th>
+              <th>{t('Repeats', '复测')}</th>
             </tr>
           </thead>
           <tbody>
-            {[...DISTANCES, null].map((d, i) => (
-              <tr key={i} className="border-t border-line">
-                <th className="py-2 text-left font-normal">
-                  {d === null ? t('Repeats', '复测') : d.toFixed(3)}
-                </th>
-                {axes.map((a) => {
-                  const result = d === null ? a.repeat : a.levels[i];
-                  return (
-                    <td key={a.axis}>
-                      {result.hits} / {result.total}
-                    </td>
-                  );
-                })}
+            {axes.map((a) => (
+              <tr key={a.axis} className="border-t border-line">
+                <th className="py-3 text-left font-normal">{axisName(a.axis).split(' · ')[0]}</th>
+                <td>{formatThreshold(a.median)}</td>
+                <td>{formatRange(formatThreshold(a.low), formatThreshold(a.high))}</td>
+                <td>{a.repeats}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </Guide>
       <Review history={history} />
+      <ColorPairs />
       <Guide title={t('Method and limitations', '测试依据与局限')}>
         <div className="grid gap-2 text-sm leading-relaxed text-muted">
           <p>
@@ -300,7 +402,29 @@ function Results({ history, reset }: { history: Trial[]; reset: () => void }) {
               '图案、难度和计分规则由本站设计。百分比不表示人群排名或患病概率。',
             )}
           </p>
+          <p>
+            {t(
+              'A Bayesian model selects color distances by expected information gain. It assumes 10% random hits for digits, 25% for gaps and 6% lapses. “Cannot see” counts as a miss on scored plates. Practice and controls are excluded.',
+              '贝叶斯模型根据预期信息增益选择色差。假设随机猜中数字和缺口的概率为 10% 和 25%，失误率为 6%。计分题选「看不出」计为未答对。练习和校验不计分。',
+            )}
+          </p>
+          <p>
+            {t(
+              'Sensitivity = reference ÷ estimated threshold × 100%, displayed up to 180%. The provisional references (red and green 0.0062, blue 0.0105) are inspired by AREALME and use the same scale on all screens. They have not been validated for these plates.',
+              '敏感度 = 参考阈值 ÷ 估计阈值 × 100%，显示上限为 180%。暂用参考值借鉴 AREALME，红、绿方向为 0.0062，蓝方向为 0.0105。所有屏幕使用同一标尺，这些参考值尚未针对本站图案验证。',
+            )}
+          </p>
           <div className="flex flex-wrap gap-x-4 gap-y-2 underline underline-offset-4">
+            <a href="https://pubmed.ncbi.nlm.nih.gov/10492833/" target="_blank" rel="noreferrer">
+              {t('Adaptive selection', '自适应选题研究')}
+            </a>
+            <a
+              href="https://www.arealme.com/color-blindness-test/zh/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              AREALME
+            </a>
             <a
               href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5316232/"
               target="_blank"
@@ -329,6 +453,23 @@ function Results({ history, reset }: { history: Trial[]; reset: () => void }) {
   );
 }
 
+function DigitGlyph({ digit }: { digit: Digit }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="-186 -270 372 540"
+      width="18"
+      height="26"
+      stroke="currentColor"
+      strokeLinecap="round"
+    >
+      {digitStrokes[Number(digit)].map(({ r, ...line }, i) => (
+        <line key={i} {...line} strokeWidth={2 * r} />
+      ))}
+    </svg>
+  );
+}
+
 const pad = {
   up: ['col-start-2 row-start-1', '-rotate-90'],
   left: ['col-start-1 row-start-2', 'rotate-180'],
@@ -341,18 +482,25 @@ function Assessment({ reset }: { reset: () => void }) {
   const [session] = useState(createSession);
   const [history, setHistory] = useState<Trial[]>([]);
   const [paused, setPaused] = useState(false);
-  const [plate, setPlate] = useState(() => selectPlate(session[0], []));
+  const plan = planSession(session, history);
+  const plate = selectPlate(plan, history);
+  const started = useRef(0);
   const last = useRef(-Infinity);
-  const finished = history.length === session.length;
+  useLayoutEffect(() => {
+    started.current = performance.now();
+  }, [history, paused]);
+  const digit = plate && isDigit(plate.target);
   function answer(choice: Choice) {
-    if (paused || finished || performance.now() - last.current < 280) return;
-    last.current = performance.now();
-    const next = [...history, { ...plate, answer: choice }];
-    setHistory(next);
-    if (next.length < session.length) setPlate(selectPlate(session[next.length], next));
+    const now = performance.now();
+    if (paused || !plate || now - last.current < 280) return;
+    last.current = now;
+    setHistory([...history, { ...plate, answer: choice, elapsed: now - started.current }]);
+  }
+  function undo() {
+    if (!paused && history.length) setHistory(history.slice(0, -1));
   }
   useEffect(() => {
-    if (paused || finished) return;
+    if (paused || !plate) return;
     function handle(e: KeyboardEvent) {
       if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.defaultPrevented) return;
       if (
@@ -361,14 +509,25 @@ function Assessment({ reset }: { reset: () => void }) {
       )
         return;
       const index = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].indexOf(e.key);
-      if (index < 0) return;
+      if (e.key === 'Backspace') undo();
+      else if (digit && isDigit(e.key)) answer(e.key);
+      else if (!digit && index >= 0) answer(DIRECTIONS[index]);
+      else if (e.key === ' ' && !(e.target instanceof HTMLElement && e.target.closest('button,a')))
+        answer('none');
+      else return;
       e.preventDefault();
-      answer(DIRECTIONS[index]);
     }
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);
   });
-  if (finished) return <Results history={history} reset={reset} />;
+  if (!plate) return <Results history={history} reset={reset} />;
+  const practice = plate.kind === 'practice';
+  const repeat = plate.kind === 'repeat';
+  const index = history.length - (practice ? 0 : repeat ? 2 + MAIN_COUNT : 2);
+  const count = practice ? 2 : repeat ? plan.length - 2 - MAIN_COUNT : MAIN_COUNT;
+  const prompt = digit ? t('Digit', '辨认数字') : t('Gap', '缺口方向');
+  const keys =
+    'flex h-12 touch-manipulation items-center justify-center rounded-xl border border-line-strong font-medium transition-colors hover:border-ink hover:bg-sunken active:bg-accent-soft disabled:opacity-40 sm:h-[52px] ';
   return (
     <div
       className={
@@ -376,52 +535,78 @@ function Assessment({ reset }: { reset: () => void }) {
         ' mx-auto grid max-w-[540px] gap-3 [@media(min-width:640px)_and_(max-height:650px)]:max-w-[820px]'
       }
     >
-      <div className="flex items-center justify-between gap-3">
-        <p aria-live="polite" className="font-mono text-sm">
-          {history.length + 1} / {session.length}
-        </p>
-        <h2 className="text-sm font-medium">{t('Gap direction', '缺口方向')}</h2>
-        <Button variant="ghost" size="sm" onClick={() => setPaused(!paused)}>
-          {paused ? t('Resume', '继续') : t('Pause', '暂停')}
-        </Button>
+      <div className="flex items-center justify-between gap-1">
+        <div aria-live="polite" className="text-xs tabular-nums sm:text-sm">
+          <span>
+            {practice ? t('Practice', '练习') : repeat ? t('Repeat', '复测') : t('Test', '测试')}{' '}
+            {index + 1}/{count}
+          </span>
+          <h2 className="font-medium">
+            {prompt}
+            {practice ? ' · ' + direction(plate.target) : ''}
+          </h2>
+        </div>
+        <div className="flex">
+          <Button variant="ghost" size="sm" disabled={paused || !history.length} onClick={undo}>
+            {t('Undo', '撤回')}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setPaused(!paused)}>
+            {paused ? t('Resume', '继续') : t('Pause', '暂停')}
+          </Button>
+        </div>
       </div>
-      <ProgressBar
-        label={t('Completed plates', '答题进度')}
-        value={(100 * history.length) / session.length}
-      />
+      <ProgressBar label={t('Completed plates', '答题进度')} value={(100 * index) / count} />
       <div className="grid items-center gap-4 [@media(min-width:640px)_and_(max-height:650px)]:grid-cols-2">
-        <div className="mx-auto grid aspect-square w-full max-w-[clamp(230px,100svh-310px,440px)] place-items-center sm:max-w-[clamp(230px,100svh-400px,440px)] [@media(min-width:640px)_and_(max-height:650px)]:max-w-[clamp(180px,100svh-210px,400px)]">
+        <div className="mx-auto grid aspect-square w-full max-w-[clamp(220px,100svh-310px,440px)] place-items-center sm:max-w-[clamp(230px,100svh-400px,440px)] [@media(min-width:640px)_and_(max-height:650px)]:max-w-[clamp(180px,100svh-210px,400px)]">
           {paused ? (
             <p className="text-muted">{t('Paused', '已暂停')}</p>
           ) : (
             <DotPlate plate={plate} />
           )}
         </div>
-        <div
-          role="group"
-          aria-label={t('Choose the gap direction', '选择缺口方向')}
-          className="mx-auto grid w-full max-w-[312px] grid-cols-3 gap-2"
-        >
-          {(['up', 'left', 'none', 'right', 'down'] as const).map((d) => (
-            <button
-              key={d}
-              type="button"
-              aria-label={direction(d)}
-              disabled={paused}
-              onClick={() => answer(d)}
-              className={
-                'flex h-12 touch-manipulation items-center justify-center rounded-xl border border-line-strong font-medium transition-colors hover:border-ink hover:bg-sunken active:bg-accent-soft disabled:opacity-40 sm:h-[52px] ' +
-                pad[d][0]
-              }
-            >
-              {d === 'none' ? (
-                direction(d)
-              ) : (
-                <ArrowRightIcon className={pad[d][1]} size={26} strokeWidth={1.8} />
-              )}
-            </button>
-          ))}
-        </div>
+        {digit ? (
+          <div
+            role="group"
+            aria-label={t('Choose the digit', '选择数字')}
+            className="mx-auto grid w-full max-w-[312px] grid-cols-4 gap-2"
+          >
+            {[...DIGITS.slice(1), '0' as const, 'none' as const].map((d) => (
+              <button
+                key={d}
+                type="button"
+                disabled={paused}
+                onClick={() => answer(d)}
+                aria-label={direction(d)}
+                className={keys + (d === 'none' ? 'col-span-2 bg-sunken text-sm' : 'text-lg')}
+              >
+                {d === 'none' ? direction(d) : <DigitGlyph digit={d} />}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div
+            role="group"
+            aria-label={t('Choose the gap direction', '选择缺口方向')}
+            className="mx-auto grid w-full max-w-[312px] grid-cols-3 gap-2"
+          >
+            {(['up', 'left', 'none', 'right', 'down'] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-label={direction(d)}
+                disabled={paused}
+                onClick={() => answer(d)}
+                className={keys + pad[d][0]}
+              >
+                {d === 'none' ? (
+                  direction(d)
+                ) : (
+                  <ArrowRightIcon className={pad[d][1]} size={26} strokeWidth={1.8} />
+                )}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {paused && (
         <Button variant="ghost" onClick={reset}>
@@ -431,7 +616,6 @@ function Assessment({ reset }: { reset: () => void }) {
     </div>
   );
 }
-
 export default function ColorVisionPage() {
   const [active, setActive] = useState(false);
   const top = useRef<HTMLDivElement>(null);
@@ -452,8 +636,8 @@ export default function ColorVisionPage() {
   return (
     <ToolPage
       guide={t(
-        'Choose the direction of the gap with the buttons or arrow keys. The ring and background share six randomized luminance levels. For each color axis you see six color distances twice, plus three adaptive repeats. Two high-contrast rings and two empty patterns check responses. The percentages count correct answers, including misses in the denominator. No population norms are used.',
-        '点击按钮或用方向键选择缺口方向。圆环和背景使用相同的六档随机亮度。每个色觉方向有六档色差，每档测两次，另有三次自适应复测。两张高亮度对比图和两张空白色点图用于校验。百分比按标准题答对数除以题数计算，选择「看不出」也计入分母，不使用人群常模。',
+        'Use the arrow or number keys to identify a gap or digit. Backspace undoes an answer. The test adjusts color differences separately on three axes and adds repeats when estimates are broad or near the reference. Accuracy includes all scored plates. Sensitivity is relative to this tool’s provisional references.',
+        '按方向键或数字键选择缺口方向或数字，退格键可撤回答案。测试会分三个方向调整色差，在估计范围较宽或接近参考值时追加复测。综合答对率统计所有计分题，敏感度按本站暂定参考值换算。',
       )}
     >
       <div ref={top}>

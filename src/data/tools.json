@@ -375,12 +375,12 @@
           "to": "/color-vision-test",
           "title": ["Color Vision Test", "色觉测试"],
           "description": [
-            "Locate gaps in dot patterns and see three color scores.",
-            "辨认色点图中的缺口，查看红、绿、蓝三项得分。"
+            "Read digits and ring gaps to estimate color sensitivity.",
+            "辨认数字和圆环缺口，估算红、绿、蓝三个方向的辨色敏感度。"
           ],
           "metaDescription": [
             "Try an adaptive color vision self-check with randomized dot plates, three color confusion axes, answer checks and a percentage breakdown. For personal reference only.",
-            "通过随机生成的色点图和自适应复测，了解红、绿、蓝三个色觉混淆方向的答对率与综合得分。仅供自测参考。"
+            "辨认随机色点图中的数字和圆环缺口，通过自适应测试查看综合答对率、三项相对辨色敏感度和估计区间。仅供自测参考。"
           ],
           "tags": [
             ["Color blindness", "色盲"],

@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   AXES,
   DIRECTIONS,
-  DISTANCES,
+  MIN_DISTANCE,
+  MAX_DISTANCE,
+  REFERENCE,
+  DIGITS,
+  planSession,
+  isDigit,
   LIGHTS,
   createSession,
   expected,
@@ -14,19 +19,29 @@ import {
   type Plate,
   type Trial,
 } from './colorVision';
-import { makeDots, inRing } from './colorPlate';
+import { makeDots, inRing, inDigit } from './colorPlate';
 function run(answer: (p: Plate) => Choice) {
   const history: Trial[] = [];
-  for (const item of createSession()) {
-    const p = selectPlate(item, history);
-    history.push({ ...p, answer: answer(p) });
+  const session = createSession();
+  for (;;) {
+    const p = selectPlate(planSession(session, history), history);
+    if (!p) break;
+    history.push({ ...p, answer: answer(p), elapsed: 1000 });
   }
   return history;
 }
 describe('color vision plates', () => {
   it('keeps all colors in sRGB with matched nominal luminance and intended color distances', () => {
     for (const axis of AXES)
-      for (const d of [0, ...DISTANCES])
+      for (const d of [
+        0,
+        MIN_DISTANCE / 2,
+        -MIN_DISTANCE / 2,
+        MAX_DISTANCE / 2,
+        -MAX_DISTANCE / 2,
+        0.02,
+        -0.02,
+      ])
         for (const light of LIGHTS) {
           const rgb = linearRgb(axis, d, light);
           expect(rgb.every((v) => v > 0 && v < 1)).toBe(true);
@@ -36,10 +51,13 @@ describe('color vision plates', () => {
           const Z = 0.0193339 * r + 0.119192 * g + 0.9503041 * b;
           const denom = X + 15 * Y + 3 * Z;
           expect(Y).toBeCloseTo(light, 6);
-          expect(Math.hypot((4 * X) / denom - 0.1977, (9 * Y) / denom - 0.4689)).toBeCloseTo(d, 6);
+          expect(Math.hypot((4 * X) / denom - 0.1977, (9 * Y) / denom - 0.4689)).toBeCloseTo(
+            Math.abs(d),
+            6,
+          );
           const [R, G, B] = swatch(axis, d, light).map((n) => ((n / 255 + 0.055) / 1.055) ** 2.4);
           expect(Math.abs(0.2126729 * R + 0.7151522 * G + 0.072175 * B - light)).toBeLessThan(
-            0.003,
+            0.0035,
           );
         }
   });
@@ -60,38 +78,80 @@ describe('color vision plates', () => {
       expect(inRing(300, 0, gap)).toBe(false);
     }
   });
-  it('balances directions, levels and controls even for wildly different performance', () => {
-    for (const choose of [expected, () => 'none' as const, () => 'left' as const]) {
-      const history = run(choose);
-      expect(history).toHaveLength(49);
-      for (const axis of AXES) {
-        const tests = history.filter((p) => p.kind === 'standard' && p.axis === axis);
-        expect(tests).toHaveLength(12);
-        for (const gap of DIRECTIONS) expect(tests.filter((p) => p.gap === gap)).toHaveLength(3);
-        for (let i = 0; i < 6; i++) expect(tests.filter((p) => p.level === i)).toHaveLength(2);
-        expect(history.filter((p) => p.kind === 'repeat' && p.axis === axis)).toHaveLength(3);
-      }
-      expect(history.filter((p) => p.kind === 'blank')).toHaveLength(2);
-      expect(history.filter((p) => p.kind === 'contrast')).toHaveLength(2);
-    }
+  it('produces ten distinct masks with no repeated bars outside the numeral', () => {
+    const probes = [
+      [0, -216],
+      [131, -108],
+      [131, 108],
+      [0, 216],
+      [-131, 108],
+      [-131, -108],
+      [0, 0],
+    ];
+    const masks = DIGITS.map((digit) =>
+      probes.map(([x, y]) => Number(inDigit(x, y, digit))).join(''),
+    );
+    expect(new Set(masks).size).toBe(10);
+    for (const digit of DIGITS) expect(inDigit(0, 368, digit)).toBe(false);
   });
-  it('uses performance to select repeat levels and excludes repeats and controls from percentages', () => {
-    const good = run(expected),
-      bad = run(() => 'none');
-    expect(good.filter((p) => p.kind === 'repeat').every((p) => p.level >= 4)).toBe(true);
-    expect(bad.filter((p) => p.kind === 'repeat').every((p) => p.level <= 1)).toBe(true);
+  it('balances shapes and polarities and excludes practice and controls from the score', () => {
+    const good = run(expected);
+    const bad = run((p) => (p.distance ? 'none' : expected(p)));
+    for (const trials of [good, bad]) {
+      expect(trials).toHaveLength(42);
+      const result = scoreSession(trials);
+      expect(result.checks.hits).toBe(4);
+      expect(result.practice.hits).toBe(2);
+      expect(result.overall.total).toBe(36);
+      expect(result.unreliable).toBe(false);
+      for (const axis of AXES) {
+        const tests = trials.filter((p) => p.kind === 'standard' && p.axis === axis);
+        for (const digit of [true, false])
+          for (const polarity of [1, -1]) {
+            expect(
+              tests.filter((p) => isDigit(p.target) === digit && p.polarity === polarity),
+            ).toHaveLength(3);
+          }
+      }
+    }
     expect(scoreSession(good).overall.percent).toBe(100);
     expect(scoreSession(bad).overall.percent).toBe(0);
-    expect(scoreSession(bad).checks.hits).toBe(2);
-    const mixed = scoreSession(
-      run((p) =>
-        p.kind !== 'standard' || p.axis === 'tritan' || (p.axis === 'deutan' && p.level >= 3)
-          ? 'none'
-          : expected(p),
-      ),
-    );
-    expect(mixed.overall).toEqual({ hits: 18, total: 36, percent: 50 });
-    expect(mixed.axes.map((a) => a.percent)).toEqual([100, 50, 0]);
-    expect(scoreSession(run(() => 'right')).axes.map((a) => a.percent)).toEqual([25, 25, 25]);
+    expect(scoreSession(good).axes.every((a) => a.high < MIN_DISTANCE)).toBe(true);
+    expect(scoreSession(bad).axes.every((a) => a.low > MAX_DISTANCE)).toBe(true);
+    expect(scoreSession(good.map((p) => ({ ...p, elapsed: 300 }))).unreliable).toBe(true);
+    const failChecks = scoreSession(run((p) => (p.distance ? expected(p) : 'none')));
+    expect(failChecks.unreliable).toBe(true);
+    expect(failChecks.overall.percent).toBe(100);
+  });
+  it('recovers independent simulated cutoffs and repeats near the reference', () => {
+    const cutoffs = { protan: 0.003, deutan: REFERENCE.deutan, tritan: 0.04 };
+    const trials = run((p) => (p.distance && p.distance < cutoffs[p.axis] ? 'none' : expected(p)));
+    const result = scoreSession(trials);
+    expect(result.axes[1].repeats).toBe(4);
+    for (const a of result.axes) {
+      expect(a.median / cutoffs[a.axis]).toBeGreaterThan(0.75);
+      expect(a.median / cutoffs[a.axis]).toBeLessThan(1.25);
+      expect(a.low).toBeLessThan(a.median);
+      expect(a.median).toBeLessThan(a.high);
+    }
+    expect(result.overall.total).toBe(trials.length - 6);
+  });
+  it('restores identical plates when undoing, even across a repeat decision', () => {
+    const session = createSession(),
+      history: Trial[] = [];
+    for (;;) {
+      const item = selectPlate(planSession(session, history), history);
+      if (!item) break;
+      history.push({
+        ...item,
+        elapsed: 700,
+        answer: item.distance >= REFERENCE[item.axis] ? expected(item) : 'none',
+      });
+    }
+    expect(history.length).toBeGreaterThan(42);
+    for (const i of [0, 20, 41, 42, history.length - 1]) {
+      const before = history.slice(0, i);
+      expect(history[i]).toMatchObject(selectPlate(planSession(session, before), before)!);
+    }
   });
 });
