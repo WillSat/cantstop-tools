@@ -82,6 +82,25 @@
             ["AES-256", "AES-256"]
           ],
           "featured": true
+        },
+        {
+          "index": "25",
+          "to": "/image-privacy",
+          "title": ["Image Privacy", "图片隐私处理"],
+          "description": [
+            "Cover, pixelate or blur regions and remove photo metadata.",
+            "局部遮挡、马赛克、模糊，清除照片元数据。"
+          ],
+          "metaDescription": [
+            "Redact private details in photos and screenshots locally. Export flattened PNG or JPEG files without the original EXIF, GPS or thumbnails.",
+            "在浏览器本地为照片或截图打码，导出合并后的 PNG 或 JPG，移除原图 EXIF、定位信息和缩略图。"
+          ],
+          "tags": [
+            ["Redact", "打码"],
+            ["Mosaic", "马赛克"],
+            ["Blur", "模糊"],
+            ["EXIF", "定位信息"]
+          ]
         }
       ]
     },
@@ -332,6 +351,43 @@
             ["Timer", "计时"],
             ["Grades", "评级"]
           ]
+        },
+        {
+          "index": "27",
+          "to": "/color-test",
+          "title": ["Color Discrimination Test", "色彩辨别测试"],
+          "description": [
+            "Spot the odd tile as the color differences shrink.",
+            "在越来越接近的色块里找出不同的一块。"
+          ],
+          "metaDescription": [
+            "Test how quickly you can spot a different shade in a growing grid. Play timed or untimed rounds and review your results locally.",
+            "在逐渐变大的方格中辨别细微色差，可选择限时挑战或自由练习，查看本轮表现。"
+          ],
+          "tags": [
+            ["Shades", "色差"],
+            ["Vision", "辨色"],
+            ["Practice", "练习"]
+          ]
+        },
+        {
+          "index": "28",
+          "to": "/screen-test",
+          "title": ["Screen Test", "屏幕检测工具"],
+          "description": [
+            "Check pixels, gradients, motion and browser frame rate.",
+            "全屏检查坏点、渐变、拖影，估算浏览器帧率。"
+          ],
+          "metaDescription": [
+            "Inspect solid colors, gray steps, gradients and moving targets in full screen. View screen dimensions, pixel ratio and estimated browser frame rate.",
+            "全屏查看纯色、灰阶、渐变和移动图案，检查坏点与拖影，查看屏幕尺寸、像素比和浏览器估算帧率。"
+          ],
+          "tags": [
+            ["Dead pixels", "坏点"],
+            ["Gradient", "色带"],
+            ["Ghosting", "拖影"],
+            ["Refresh rate", "刷新率"]
+          ]
         }
       ]
     },
@@ -483,6 +539,25 @@
             ["Random integer", "随机整数"],
             ["Name picker", "抽签"],
             ["Teams", "随机分组"]
+          ]
+        },
+        {
+          "index": "26",
+          "to": "/chart",
+          "title": ["Chart Generator", "数据图表生成器"],
+          "description": [
+            "Turn spreadsheet data into line, bar and pie charts.",
+            "粘贴表格数据，生成折线图、柱状图和饼图。"
+          ],
+          "metaDescription": [
+            "Paste CSV or spreadsheet data to plot multiple series. Customize colors, curves, dashes and markers, then export SVG or high-resolution PNG locally.",
+            "粘贴 Excel 或 CSV 数据，自定义多系列曲线、线型、标记与配色，本地导出 SVG 或高清 PNG。"
+          ],
+          "tags": [
+            ["CSV", "CSV"],
+            ["Excel", "表格"],
+            ["Palettes", "配色"],
+            ["Line styles", "线型"]
           ]
         }
       ]

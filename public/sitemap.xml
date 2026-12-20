@@ -81,6 +81,22 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://cantstop.win/image-privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/image-privacy"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/image-privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/image-privacy"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/zh/image-privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/image-privacy"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/image-privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/image-privacy"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://cantstop.win/spectrogram</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/spectrogram"/>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/spectrogram"/>
@@ -289,6 +305,38 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://cantstop.win/color-test</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/color-test"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/color-test"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/color-test"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/zh/color-test</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/color-test"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/color-test"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/color-test"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/screen-test</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/screen-test"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/screen-test"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/screen-test"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/zh/screen-test</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/screen-test"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/screen-test"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/screen-test"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://cantstop.win/chmod</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/chmod"/>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/chmod"/>
@@ -413,6 +461,22 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/random"/>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/random"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/random"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/chart</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/chart"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/chart"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/chart"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cantstop.win/zh/chart</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cantstop.win/chart"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cantstop.win/zh/chart"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cantstop.win/chart"/>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

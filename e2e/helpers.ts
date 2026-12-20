@@ -27,6 +27,10 @@ export const TOOL_ROUTES = [
   '/timer',
   '/random',
   '/color',
+  '/chart',
+  '/color-test',
+  '/image-privacy',
+  '/screen-test',
 ] as const;
 
 export const ALL_ROUTES = ['/', ...TOOL_ROUTES, '/about'] as const;
