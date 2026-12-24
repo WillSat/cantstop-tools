@@ -42,7 +42,7 @@ The same tools, grouped by category, are shown on the home page, driven by [`src
 - **LaTeX Formula Renderer** — compose formulas visually or in LaTeX with seven symbol categories, preview them live, and copy the source, MathML, SVG or 4× PNG, or download transparent SVG, 4× PNG or an editable Word (.docx) equation.
 - **Color Tool** — visual color workspace with 8-format conversion, an interactive color plane and hue wheel, and same-hue, complementary, split-complementary, triadic and square palettes.
 - **Image Privacy** — cover, pixelate or blur selected areas and export a flattened PNG or JPEG without source metadata.
-- **Chart Generator** — paste CSV or spreadsheet data, customize multi-series line and grouped bar charts or pie charts, and export SVG or 2× PNG.
+- **Scientific Plot Studio** — paste CSV or TSV, import a file or edit cells to create 16 chart types, including violin, paired, ECDF and heatmap plots. Add error bars, fit lines, shared-axis panels and draggable vector annotations. Save editable JSON projects or export SVG and 1×–4× PNG locally.
 - **Color Discrimination Test** — find the odd shade in progressively harder grids, with timed and practice modes.
 - **Color Vision Test** — identify digits and ring gaps in randomized dot patterns. Bayesian adaptive trials estimate three color thresholds, with model intervals, site-relative sensitivity, response checks and separate accuracy. This uncalibrated browser self-check has no clinical validation.
 - **Screen Test** — inspect solid colors, gray steps, gradients and moving targets in full screen, with display metrics and a browser frame rate estimate.

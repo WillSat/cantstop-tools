@@ -1,60 +1,90 @@
 import { useMemo, useRef, useState } from 'react';
-import { Choices, field, label, panel, ToolPage } from '../components/common/ToolPage';
+import { Guide } from '../components/common/Guide';
 import { Button } from '../components/ui/Button';
 import { useToast } from '../components/ui/Toast';
+import {
+  DownloadIcon,
+  RotateCcwIcon,
+  RotateCwIcon,
+  InfoIcon,
+  SlidersIcon,
+  ArrowRightIcon,
+  ImageIcon,
+  ChevronDownIcon,
+} from '../components/icons';
+import { ProjectActions } from '../components/chart/ProjectActions';
 import { ChartPlot } from '../components/chart/ChartPlot';
+import { ChartIcon } from '../components/chart/ChartIcons';
+import { ChartGuide, KindPicker } from '../components/chart/ChartGuide';
+import { PreviewHelp } from '../components/chart/PreviewHelp';
+import { ChartSettings } from '../components/chart/ChartSettings';
+import { Palettes, SeriesSettings } from '../components/chart/SeriesSettings';
 import { chartBlob } from '../lib/canvasExport';
-import { palettes, parseChart, type ChartType, type SeriesStyle } from '../lib/chart';
+import { changeKind, chartName, purpose } from '../lib/chartGuide';
+import { plotLayout, prepareFigure, sample, type Figure } from '../lib/chartFigure';
 import { t } from '../lib/i18n';
 import { triggerDownload } from '../lib/utils';
+import { usePageMeta } from '../hooks/useSiteMeta';
+import { getRouteMeta, getToolByPath } from '../lib/tools';
+import '../components/chart/studio.css';
+
+const zoomLevels = [100, 125, 150, 200, 300];
 
 export default function ChartPage() {
-  const sample = t(
-    'Month,North,South,West\nJan,18,26,12\nFeb,32,22,18\nMar,28,34,24\nApr,46,30,21\nMay,40,38,32\nJun,56,44,30',
-    '月份,华北,华南,西部\n1 月,18,26,12\n2 月,32,22,18\n3 月,28,34,24\n4 月,46,30,21\n5 月,40,38,32\n6 月,56,44,30',
-  );
-  const [input, setInput] = useState(sample);
-  const [heading, setHeading] = useState('');
-  const [type, setType] = useState<ChartType>('line');
-  const [palette, setPalette] = useState(0);
-  const [column, setColumn] = useState(0);
-  const [edits, setEdits] = useState<Record<string, Partial<SeriesStyle>>>({});
-  const [zoom, setZoom] = useState(false);
+  const tool = getToolByPath('/chart')!;
+  const meta = getRouteMeta('/chart')!;
+  usePageMeta(t(...meta.title), t(...meta.description));
+  const [history, save] = useState(() => ({
+    past: [] as Figure[],
+    current: sample(0),
+    future: [] as Figure[],
+  }));
+  const { past, current: f, future } = history;
+  const dragging = useRef(false);
+  const moved = useRef(false);
+  function set(patch: Partial<Figure>) {
+    // All complete figures (project restore or example) start in the same view.
+    if ('notes' in patch && 'type' in patch && 'input' in patch) {
+      setView(0);
+      select(0);
+      enlarge(0);
+      expand(false);
+    }
+    if (!Object.keys(patch).length) return;
+    const coalesce = dragging.current && moved.current;
+    moved.current = true;
+    save((h) => ({
+      past: coalesce ? h.past : [...h.past.slice(-39), h.current],
+      current: { ...h.current, ...patch },
+      future: [],
+    }));
+  }
+  const [view, setView] = useState(0);
+  const [index, select] = useState(0);
+  const [zoom, enlarge] = useState(0);
+  const [guide, showGuide] = useState(false);
+  const [expanded, expand] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [scale, setScale] = useState(2);
   const ref = useRef<SVGSVGElement>(null);
   const toast = useToast();
-  const parsed = useMemo(() => parseChart(input), [input]);
-  const data = typeof parsed === 'string' ? null : parsed;
-  const pie = type === 'pie';
-  const series = data ? (pie ? data.labels : data.names) : [];
-  const key = (i: number) => (pie ? 'slice' : 'series') + i;
-  const styles = series.map((_, i) => ({
-    color: palettes[palette][i],
-    dash: i % 6,
-    marker: (i % 4) + 1,
-    curve: 0,
-    ...edits[key(i)],
-  }));
-  const error =
-    typeof parsed === 'string'
-      ? parsed
-      : pie &&
-          (parsed.rows.length > 8 ||
-            parsed.rows.some((row) => row[column] === null || row[column]! < 0) ||
-            !parsed.rows.some((row) => Number(row[column]) > 0))
-        ? t(
-            'Pie charts need up to 8 nonnegative values and a positive total.',
-            '饼图最多支持 8 行，数值需非负、无空缺且总和大于零。',
-          )
-        : '';
-  function update(i: number, change: Partial<SeriesStyle>) {
-    setEdits((old) => ({ ...old, [key(i)]: { ...old[key(i)], ...change } }));
+  const result = useMemo(() => prepareFigure(f), [f]);
+  const d = typeof result === 'string' ? null : result;
+  const height = d ? plotLayout(f, d.names.length).height : 0;
+  function jump(id: string, tab?: number) {
+    if (tab !== undefined) setView(tab);
+    requestAnimationFrame(() => {
+      const section = document.getElementById(id);
+      const target = tab === 0 ? section?.querySelector('textarea') : section;
+      target?.focus({ preventScroll: true });
+      section?.scrollIntoView({ block: 'start' });
+    });
   }
   async function download(png: boolean) {
     if (!ref.current) return;
     setBusy(true);
     try {
-      triggerDownload(await chartBlob(ref.current, png), png ? 'chart.png' : 'chart.svg');
+      triggerDownload(await chartBlob(ref.current, png, scale), png ? 'chart.png' : 'chart.svg');
       toast.push(t('Download started', '已开始下载'), 'success');
     } catch {
       toast.push(
@@ -65,232 +95,284 @@ export default function ChartPage() {
       setBusy(false);
     }
   }
-  const paletteNames = [
-    t('Studio', '经典'),
-    t('Colorblind friendly', '色觉友好'),
-    t('Lagoon', '湖蓝'),
-    t('Sunset', '落日'),
-    t('Grayscale', '灰阶'),
-  ];
-  const options = [
-    ['curve', t('Curve', '连线'), [t('Straight', '直线'), t('Smooth', '平滑'), t('Step', '阶梯')]],
-    [
-      'dash',
-      t('Stroke', '线型'),
-      [
-        t('Solid', '实线'),
-        t('Dashed', '虚线'),
-        t('Dotted', '点线'),
-        t('Dash-dot', '点划线'),
-        t('Long dash', '长虚线'),
-        t('Dash-dot-dot', '双点划线'),
-      ],
-    ],
-    [
-      'marker',
-      t('Marker', '标记'),
-      [
-        t('None', '无'),
-        t('Circle', '圆形'),
-        t('Square', '方形'),
-        t('Triangle', '三角形'),
-        t('Diamond', '菱形'),
-      ],
-    ],
-  ] as const;
   return (
-    <ToolPage
-      guide={t(
-        'Paste spreadsheet cells or CSV with a header. Use the first column for categories and up to eight more for series. Blank values leave gaps. Pie charts use one column. Changing palettes replaces custom colors and preserves line settings. Long labels are shortened in exports.',
-        '粘贴带表头的表格或 CSV，首列为分类，其后最多 8 列数值，缺失处断线。饼图选取一列。切换配色会替换自定义颜色，保留线型设置。导出时较长的标签会缩略显示。',
-      )}
-    >
-      <div className={panel + ' grid gap-5 lg:grid-cols-[270px_minmax(0,1fr)]'}>
-        <div className="grid min-w-0 content-start gap-4">
-          <label className={label}>
-            {t('Chart title', '图表标题')}
-            <input
-              className={field}
-              value={heading}
-              onChange={(e) => setHeading(e.target.value)}
-              placeholder={t('Optional', '选填')}
-            />
-          </label>
-          <label className={label}>
-            {t('Spreadsheet data · CSV / TSV', '表格数据 · CSV / TSV')}
-            <textarea
-              className={field + ' font-mono leading-relaxed'}
-              rows={8}
-              spellCheck={false}
-              wrap="off"
-              value={input}
-              onChange={(e) => {
-                setInput(e.target.value);
-                setColumn(0);
-              }}
-            />
-          </label>
-          <div className="flex gap-2">
+    <div className="container-page tool-page plot-studio">
+      <div
+        className="plot-grid"
+        onPointerDownCapture={(event) => {
+          dragging.current =
+            event.target instanceof HTMLInputElement && event.target.type === 'range';
+          moved.current = false;
+        }}
+        onPointerUpCapture={() => {
+          dragging.current = false;
+        }}
+        onPointerCancelCapture={() => {
+          dragging.current = false;
+        }}
+      >
+        <div className="plot-head flex flex-wrap items-center justify-between gap-2">
+          <div className="plot-brand">
+            <h1 className="tool-title mb-0">{t(...tool.title)}</h1>
             <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setInput(sample);
-                setColumn(0);
-              }}
-            >
-              {t('Example', '载入示例')}
-            </Button>
-            <Button
-              size="sm"
               variant="ghost"
-              onClick={() => {
-                setInput('');
-                setColumn(0);
-              }}
+              size="sm"
+              className="guide-button"
+              onClick={() => showGuide(true)}
+              icon={<InfoIcon size={16} />}
             >
-              {t('Clear', '清空')}
+              {t('Chart guide', '选图指南')}
             </Button>
           </div>
-          {pie && data && (
-            <label className={label}>
-              {t('Value column', '数值列')}
-              <select className={field} value={column} onChange={(e) => setColumn(+e.target.value)}>
-                {data.names.map((n, j) => (
-                  <option key={j} value={j}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-        <div className="grid min-w-0 content-start gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Choices
-              name={t('Chart type', '图表类型')}
-              value={type}
-              onChange={setType}
-              items={[
-                ['line', t('Line', '折线图')],
-                ['bar', t('Bar', '柱状图')],
-                ['pie', t('Pie', '饼图')],
-              ]}
-            />
-            {!error && (
-              <Button
-                size="sm"
-                variant="secondary"
-                aria-pressed={zoom}
-                onClick={() => setZoom(!zoom)}
-              >
-                {zoom ? t('Fit preview', '适应窗口') : t('Enlarge', '放大预览')}
-              </Button>
-            )}
+          <div className="plot-history">
+            <Button
+              variant="ghost"
+              size="sm"
+              title={t('Undo', '撤销')}
+              disabled={!past.length}
+              icon={<RotateCcwIcon size={16} />}
+              aria-label={t('Undo', '撤销')}
+              onClick={() =>
+                save({ past: past.slice(0, -1), current: past.at(-1)!, future: [f, ...future] })
+              }
+            >
+              <span className="hidden sm:inline">{t('Undo', '撤销')}</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              title={t('Redo', '重做')}
+              disabled={!future.length}
+              icon={<RotateCwIcon size={16} />}
+              aria-label={t('Redo', '重做')}
+              onClick={() =>
+                save({ past: [...past, f], current: future[0], future: future.slice(1) })
+              }
+            >
+              <span className="hidden sm:inline">{t('Redo', '重做')}</span>
+            </Button>
           </div>
-          {error ? (
-            <p role="alert" className="rounded-xl bg-sunken p-5 text-sm text-danger">
-              {error}
-            </p>
-          ) : (
-            data && (
+        </div>
+        <div className={'kind-library' + (expanded ? ' is-expanded' : '')}>
+          <button
+            className="kind-disclosure"
+            aria-expanded={expanded}
+            onClick={() => expand(!expanded)}
+          >
+            <ChartIcon type={f.type} />
+            <strong>{chartName(f.type)}</strong>
+            <span className="ml-auto">
+              {expanded ? t('Collapse', '收起') : t('Change chart', '更换图表')}
+            </span>
+            <ChevronDownIcon size={16} />
+          </button>
+          <KindPicker
+            value={f.type}
+            select={(type) => {
+              if (type !== f.type) set(changeKind(f, type));
+              expand(false);
+            }}
+          />
+        </div>
+        {guide && (
+          <ChartGuide
+            f={f}
+            close={() => showGuide(false)}
+            set={(patch) => {
+              set(patch);
+              setView(0);
+              enlarge(0);
+              expand(false);
+            }}
+          />
+        )}
+        <ChartSettings
+          f={f}
+          set={set}
+          {...{ view, setView, index, select }}
+          preview={() => jump('plot-preview')}
+        />
+        <section
+          className="plot-preview"
+          id="plot-preview"
+          tabIndex={-1}
+          aria-label={t('Preview', '实时预览')}
+        >
+          <div className="preview-header">
+            <div className="preview-title">
+              <h2>
+                <span className={'preview-dot' + (d ? '' : ' inactive')} />
+                {t('Live preview', '实时预览')}
+              </h2>
+              <span className="preview-kind">{chartName(f.type)}</span>
+            </div>
+            <div className="zoom-controls">
+              <button
+                aria-label={t('Zoom out', '缩小预览')}
+                disabled={!d || zoom === 0}
+                onClick={() => enlarge(zoom - 1)}
+              >
+                −
+              </button>
+              <button
+                aria-label={t('Fit preview', '适应窗口')}
+                title={t('Fit preview', '适应窗口')}
+                disabled={!d}
+                onClick={() => enlarge(0)}
+              >
+                {zoom ? zoomLevels[zoom] + '%' : t('Fit', '适应')}
+              </button>
+              <button
+                aria-label={t('Enlarge', '放大预览')}
+                disabled={!d || zoom === zoomLevels.length - 1}
+                onClick={() => enlarge(zoom + 1)}
+              >
+                +
+              </button>
+            </div>
+          </div>
+          <div className="plot-stage">
+            {d ? (
               <div
-                className={
-                  'min-w-0 overflow-auto rounded-xl border border-line bg-white' +
-                  (zoom ? ' [&>svg]:min-w-[840px]' : '')
+                className={'plot-sheet' + (f.transparent ? ' clear' : '')}
+                style={
+                  zoom
+                    ? { minWidth: zoomLevels[zoom] + '%' }
+                    : {
+                        maxWidth: `min(840px, calc((var(--plot-stage-height, 2000px) - 48px) * ${840 / height}))`,
+                      }
                 }
               >
                 <ChartPlot
                   ref={ref}
-                  data={data}
-                  heading={heading}
-                  type={type}
-                  column={column}
-                  styles={styles}
+                  f={f}
+                  d={d}
+                  selectedNote={view === 3 ? Math.min(index, f.notes.length - 1) : undefined}
+                  onNote={(i, patch) => {
+                    select(i);
+                    setView(3);
+                    const previous = f.notes[i];
+                    if (previous.x !== patch.x || previous.y !== patch.y)
+                      set({ notes: f.notes.map((n, j) => (i === j ? { ...n, ...patch } : n)) });
+                  }}
                 />
               </div>
-            )
+            ) : (
+              <PreviewHelp
+                f={f}
+                set={set}
+                message={typeof result === 'string' ? result : ''}
+                edit={(tab) => jump('plot-controls', tab)}
+              />
+            )}
+          </div>
+          {d && (
+            <div className="preview-caption">
+              <span title={t('PNG export dimensions', 'PNG 导出尺寸')}>
+                <ImageIcon size={15} /> PNG · {840 * scale} × {height * scale} px{' '}
+                {f.transparent ? t('· Transparent', '· 透明') : ''}
+              </span>
+              {f.type !== 'heat' && (
+                <button onClick={() => jump('plot-series')}>
+                  <SlidersIcon size={15} />
+                  {t('Series styles', '系列样式')}
+                  <ArrowRightIcon size={13} />
+                </button>
+              )}
+            </div>
           )}
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t('Palette', '配色方案')}>
-            {palettes.map((colors, i) => (
-              <button
-                key={i}
-                aria-pressed={i === palette}
-                onClick={() => {
-                  setPalette(i);
-                  setEdits((old) =>
-                    Object.fromEntries(
-                      Object.entries(old).map(([k, { color: _color, ...rest }]) => [k, rest]),
-                    ),
-                  );
-                }}
-                className="grid justify-items-center gap-1 rounded-xl border border-line px-2 py-1.5 text-xs aria-pressed:border-accent aria-pressed:bg-accent-soft"
+          {f.type !== 'heat' && <Palettes f={f} set={set} />}
+        </section>
+        <div className="plot-export" id="plot-export" tabIndex={-1}>
+          <ProjectActions f={f} set={set} />
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={busy || !d}
+            onClick={() => download(false)}
+          >
+            {t('Export SVG', '导出 SVG')}
+          </Button>
+          <div className="flex items-center overflow-hidden rounded-full bg-ink text-paper">
+            <Button
+              size="sm"
+              loading={busy}
+              disabled={!d}
+              icon={<DownloadIcon size={15} />}
+              onClick={() => download(true)}
+            >
+              {t('Export PNG · ', '导出 PNG · ') + scale + '×'}
+            </Button>
+            <label className="relative grid size-9 place-items-center border-l border-paper/30 focus-within:-outline-offset-4 focus-within:outline-2">
+              <ChevronDownIcon size={16} />
+              <select
+                aria-label={t('PNG scale', 'PNG 倍率')}
+                className="absolute inset-0 size-full cursor-pointer opacity-0"
+                value={scale}
+                onChange={(e) => setScale(+e.target.value)}
               >
-                <span className="flex overflow-hidden rounded">
-                  {colors.slice(0, 5).map((c) => (
-                    <span key={c} className="size-3" style={{ background: c }} />
-                  ))}
-                </span>
-                {paletteNames[i]}
-              </button>
-            ))}
+                {[1, 2, 3, 4].map((v) => (
+                  <option className="text-sm" key={v} value={v}>
+                    {v}× · {840 * v} × {(height || f.height) * v} px
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
         </div>
-        {!error && (
-          <div className="grid min-w-0 gap-3 border-t border-line pt-4 lg:col-span-2">
-            <div className="flex items-center justify-between">
-              <h2 className="font-medium">
-                {pie ? t('Slices', '扇区颜色') : t('Series', '系列样式')}
-              </h2>
-              <Button size="sm" variant="ghost" onClick={() => setEdits({})}>
-                {t('Reset styles', '重置样式')}
-              </Button>
-            </div>
-            {series.map((name, i) => (
-              <div key={i} className="grid min-w-0 items-center gap-2 sm:grid-cols-[1fr_2fr]">
-                <label className="flex min-w-0 items-center gap-3 text-sm">
-                  <input
-                    type="color"
-                    className="size-10 shrink-0 cursor-pointer rounded-lg border border-line p-1"
-                    value={styles[i].color}
-                    onChange={(e) => update(i, { color: e.target.value })}
-                  />
-                  <span className="truncate" title={name}>
-                    {name}
-                  </span>
-                </label>
-                {type === 'line' && (
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {options.map(([prop, caption, items]) => (
-                      <select
-                        key={prop}
-                        className={field + ' px-1'}
-                        aria-label={name + ' · ' + caption}
-                        value={styles[i][prop]}
-                        onChange={(e) => update(i, { [prop]: +e.target.value })}
-                      >
-                        {items.map((v, k) => (
-                          <option key={k} value={k}>
-                            {v}
-                          </option>
-                        ))}
-                      </select>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-            <div className="mt-2 flex flex-wrap gap-2 sm:justify-end">
-              <Button variant="secondary" disabled={busy} onClick={() => download(false)}>
-                {t('Export SVG', '导出 SVG')}
-              </Button>
-              <Button loading={busy} onClick={() => download(true)}>
-                {t('Export PNG · 2×', '导出 PNG · 2×')}
-              </Button>
-            </div>
-          </div>
+        {d && f.type !== 'heat' && (
+          <SeriesSettings f={f} d={d} set={set} preview={() => jump('plot-preview')} />
         )}
       </div>
-    </ToolPage>
+      <Guide title={t('Quick start and export tips', '快速上手与导出建议')}>
+        <div className="quick-steps">
+          <div>
+            <h3>{t('Choose your chart', '选择图表')}</h3>
+            <p>
+              {chartName(f.type)} · {purpose(f.type)}
+            </p>
+            <button onClick={() => showGuide(true)}>
+              {t('Compare chart types', '对照选图')} <ArrowRightIcon size={14} />
+            </button>
+          </div>
+          <div>
+            <h3>{t('Bring your data', '替换示例数据')}</h3>
+            <p>
+              {t(
+                'Paste spreadsheet cells with headers, or drop UTF-8 CSV / TSV onto the data editor. Up to 500 rows and 8 numeric columns.',
+                '粘贴带表头的表格，或将 UTF-8 CSV / TSV 拖入输入框。最多 500 行、8 列数值。',
+              )}
+            </p>
+            <button onClick={() => jump('plot-controls', 0)}>
+              {t('Go to data', '前往数据')} <ArrowRightIcon size={14} />
+            </button>
+          </div>
+          <div>
+            <h3>{t('Polish the figure', '调整细节')}</h3>
+            <p>
+              {t(
+                'Set type size and transparency under Style. Drag annotations on the canvas. Check long labels for truncation.',
+                '在「外观」调整字号和背景，添加标注后可直接拖动。导出前检查长标签是否缩略。',
+              )}
+            </p>
+            <button onClick={() => jump('plot-controls', 2)}>
+              {t('Edit style', '调整外观')} <ArrowRightIcon size={14} />
+            </button>
+          </div>
+          <div>
+            <h3>{t('Save or export', '保存与导出')}</h3>
+            <p>
+              {t(
+                'Save a JSON project to keep editing. Choose SVG for vector artwork or PNG for slides. Use the arrow to set resolution.',
+                '保存 JSON 工程可继续编辑。矢量图选 SVG，演示文稿可选 PNG，点箭头调整分辨率。',
+              )}
+            </p>
+            <button onClick={() => jump('plot-export')}>
+              {t('Find export controls', '前往导出')} <ArrowRightIcon size={14} />
+            </button>
+          </div>
+        </div>
+      </Guide>
+    </div>
   );
 }

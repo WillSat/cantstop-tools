@@ -18,10 +18,15 @@ describe('spreadsheet charts', () => {
       ],
     });
   });
-  it.each(['', 'x,y\na,foo', 'a,b,c\na,42', 'a,b,b\nx,1,2', 'a,b\nb,1e999', 'a,b,c\na,,1'])(
-    'rejects invalid data %s',
-    (input) => expect(typeof parseChart(input)).toBe('string'),
-  );
+  it.each([
+    '',
+    'x,y\na,foo',
+    'a,b,c\na,42',
+    'a,b,b\nx,1,2',
+    'a,b\nb,1e999',
+    'a,b\nb,1e-999',
+    'a,b,c\na,,1',
+  ])('rejects invalid data %s', (input) => expect(typeof parseChart(input)).toBe('string'));
   it('supports distinct colors for eight series across every palette', () => {
     for (const palette of palettes) expect(new Set(palette).size).toBe(8);
   });

@@ -570,20 +570,21 @@
         {
           "index": "26",
           "to": "/chart",
-          "title": ["Chart Generator", "数据图表生成器"],
+          "title": ["Scientific Plot Studio", "科研绘图"],
           "description": [
-            "Turn spreadsheet data into line, bar and pie charts.",
-            "粘贴表格数据，生成折线图、柱状图和饼图。"
+            "Create scientific charts with error bars, raw data and annotations.",
+            "绘制折线、散点、箱线、热力图等 16 种图表，添加误差带与科研标注。"
           ],
           "metaDescription": [
-            "Paste CSV or spreadsheet data to plot multiple series. Customize colors, curves, dashes and markers, then export SVG or high-resolution PNG locally.",
-            "粘贴 Excel 或 CSV 数据，自定义多系列曲线、线型、标记与配色，本地导出 SVG 或高清 PNG。"
+            "Paste CSV or spreadsheet data to plot multiple series. Plot scatter, violin and box plots, error bars and heatmaps. Customize axes and annotations, then export SVG or high-resolution PNG locally.",
+            "从 Excel 或 CSV 绘制散点、箱线、小提琴、热力图等 16 种科研图表，设置误差带、对数轴与矢量标注，本地导出 SVG 或高清 PNG。"
           ],
           "tags": [
             ["CSV", "CSV"],
             ["Excel", "表格"],
             ["Palettes", "配色"],
-            ["Line styles", "线型"]
+            ["Chart Generator", "数据图表生成器"],
+            ["Error bars", "误差棒"]
           ]
         }
       ]
