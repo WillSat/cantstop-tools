@@ -224,3 +224,39 @@ describe('studio editing and numerical edge cases', () => {
     ).toBeNull();
   });
 });
+
+describe('plot typography', () => {
+  it('loads original typeface IDs and restores per-element settings', () => {
+    const figure = {
+      ...sample(0),
+      font: 7,
+      chineseFont: 2,
+      customFont: 'Source Han Serif SC',
+      titleFont: 6,
+      axisFont: 4,
+      noteFont: 11,
+      boldLabels: true,
+    };
+    expect(openProject(saveProject(figure))).toEqual(figure);
+    const old = JSON.parse(saveProject({ ...sample(0), font: 2 }));
+    for (const key of [
+      'chineseFont',
+      'customFont',
+      'titleFont',
+      'axisFont',
+      'noteFont',
+      'boldLabels',
+    ])
+      delete old.figure[key];
+    expect(openProject(JSON.stringify(old))).toEqual({ ...sample(0), font: 2 });
+    for (const invalid of [
+      { font: 99 },
+      { noteFont: -2 },
+      { customFont: 'url(remote)' + ';' },
+      { chineseFont: 1.2 },
+      { boldLabels: 3 },
+    ]) {
+      expect(openProject(saveProject({ ...figure, ...invalid } as Figure))).toBeNull();
+    }
+  });
+});

@@ -315,6 +315,18 @@ export const ACKNOWLEDGEMENTS: readonly CreditGroup[] = [
         description: ['Display and serif typeface.', '标题与衬线字体。'],
       },
       {
+        name: 'STIXGeneral',
+        url: 'https://github.com/matplotlib/matplotlib/blob/v3.10.3/lib/matplotlib/mpl-data/fonts/ttf/LICENSE_STIX',
+        license: 'SIL OFL 1.1',
+        description: ['Scientific serif plot typeface.', '科研绘图衬线字体。'],
+      },
+      {
+        name: 'DejaVu Sans',
+        url: 'https://github.com/matplotlib/matplotlib/blob/v3.10.3/lib/matplotlib/mpl-data/fonts/ttf/LICENSE_DEJAVU',
+        license: 'Bitstream Vera / Arev',
+        description: ['Sans-serif plot typeface.', '科研绘图无衬线字体。'],
+      },
+      {
         name: 'JetBrains Mono',
         url: 'https://www.jetbrains.com/lp/mono/',
         license: 'SIL OFL 1.1',

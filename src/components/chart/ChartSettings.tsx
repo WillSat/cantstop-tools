@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useImportRequest } from './useImportRequest';
+import { FontSettings } from './FontSettings';
 import { ChartTable } from './ChartTable';
 import { dataFormat, guideSample } from '../../lib/chartGuide';
 import { validateChart, readCells, type ChartData } from '../../lib/chart';
@@ -556,25 +557,15 @@ function Appearance({ f, set }: Props) {
   const heights = [440, 520, 630, 840];
   return (
     <>
-      <h2>{t('Canvas and text', '画布与文字')}</h2>
-      <p>
-        {t(
-          'Choose the aspect ratio here. PNG scale changes resolution without changing the layout.',
-          '在这里调整画布比例。导出时可单独提高 PNG 倍率，版式保持不变。',
-        )}
-      </p>
-      <Select
-        label={t('Panel size (px)', '单图尺寸 (px)')}
-        value={heights.indexOf(f.height)}
-        items={heights.map((h) => '840 × ' + h)}
-        change={(i) => set({ height: heights[i] })}
-      />
+      <FontSettings f={f} set={set} />
+      <hr />
+      <h2>{t('Canvas and layout', '画布与布局')}</h2>
       <div className="pair">
         <Select
-          label={t('Typeface', '字体')}
-          value={f.font}
-          items={['Arial', 'Georgia', 'Times New Roman', 'Monospace']}
-          change={(font) => set({ font })}
+          label={t('Panel size (px)', '单图尺寸 (px)')}
+          value={heights.indexOf(f.height)}
+          items={heights.map((h) => '840 × ' + h)}
+          change={(i) => set({ height: heights[i] })}
         />
         <label>
           {t('Panel letter', '子图编号')}
@@ -586,13 +577,6 @@ function Appearance({ f, set }: Props) {
           />
         </label>
       </div>
-      <Range
-        label={t('Font size (px)', '字号 (px)')}
-        min={12}
-        max={22}
-        value={f.fontSize}
-        change={(fontSize) => set({ fontSize })}
-      />
       {!mode.heat && !mode.grouped && (
         <Select
           label={t('Legend', '图例')}
@@ -633,6 +617,14 @@ function Appearance({ f, set }: Props) {
           checked={f.labels}
           change={(labels) => set({ labels })}
         />
+      )}
+      {f.labels && !mode.grouped && !['hist', 'ecdf'].includes(f.type) && (
+        <p>
+          {t(
+            'Labels adapt to available space. If a value is hidden, hover over the mark or check the data table.',
+            '数值会自动避让。空间不足时隐藏部分标签，可悬停在图形上或查看数据表。',
+          )}
+        </p>
       )}
       <Toggle
         label={t('Transparent background', '透明背景')}

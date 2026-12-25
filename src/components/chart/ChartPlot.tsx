@@ -1,4 +1,5 @@
 import { useId, useRef, useLayoutEffect, type Ref } from 'react';
+import { fontFamily } from '../../lib/chartFonts';
 import { dashes } from '../../lib/chart';
 import {
   features,
@@ -216,18 +217,29 @@ function Cartesian({ f, d, top, bottom, indices }: { indices: number[] } & Panel
         46,
         Math.max(0, ...(d.xAxis?.labels.map((text) => text.length) ?? [])) * fs * 0.31 + 8,
       );
+  // Reserve space for end labels without changing the relative distances between ticks.
+  const inset =
+    f.labels && mode.xy
+      ? Math.min(
+          (right - left) * 0.14,
+          Math.max(...indices.map((j) => d.styles[j].size)) * 1.4 +
+            14 +
+            fs * 0.6 * Math.max(2, ...Array.from(d.valueLabels.values(), (s) => s.length)),
+        )
+      : 0;
+  const horizontal = (ratio: number) => left + inset + ratio * (right - left - 2 * inset);
   const band = (right - left) / labels.length;
   const y = (v: number) => bottom - d.yAxis.ratio(v) * (bottom - top);
   const x = (i: number) =>
     d.xAxis
-      ? left + d.xAxis.ratio(d.numeric[i]) * (right - left)
+      ? horizontal(d.xAxis.ratio(d.numeric[i]))
       : banded
         ? left + band * (i + 0.5)
-        : left + (i * (right - left)) / (labels.length - 1);
+        : horizontal(i / (labels.length - 1));
   const stride = Math.max(1, Math.ceil(labels.length / (tilt ? 15 : 9)));
   const ticks = d.xAxis
     ? d.xAxis.ticks.map((n, i) => ({
-        px: left + d.xAxis!.ratio(n) * (right - left),
+        px: horizontal(d.xAxis!.ratio(n)),
         text: d.xAxis!.labels[i],
       }))
     : labels.flatMap((s, i) => (i % stride ? [] : [{ px: x(i), text: s }]));
@@ -356,12 +368,25 @@ function Panel({ f, d, facet }: { f: Figure; d: PlotData; facet?: number }) {
   return (
     <>
       {code && (
-        <text x="20" y="36" fontWeight="700" fontSize={fs * 1.5}>
+        <text
+          fontFamily={fontFamily(f, f.titleFont)}
+          x="20"
+          y="36"
+          fontWeight="700"
+          fontSize={fs * 1.5}
+        >
           {shorten(code, 5)}
         </text>
       )}
       {title && (
-        <text x="420" y="36" fontSize={fs * 1.36} fontWeight="600" textAnchor="middle">
+        <text
+          fontFamily={fontFamily(f, f.titleFont)}
+          x="420"
+          y="36"
+          fontSize={fs * 1.36}
+          fontWeight="600"
+          textAnchor="middle"
+        >
           {shorten(title, 640 / (fs * 0.85))}
         </text>
       )}
@@ -426,6 +451,7 @@ function Panel({ f, d, facet }: { f: Figure; d: PlotData; facet?: number }) {
               x="430"
               y={f.height - 19 - (f.legend === 1 ? legendHeight : 0)}
               textAnchor="middle"
+              fontFamily={fontFamily(f, f.axisFont)}
               fontSize={fs + 2}
             >
               {shorten(f.xTitle, 52)}
@@ -435,6 +461,7 @@ function Panel({ f, d, facet }: { f: Figure; d: PlotData; facet?: number }) {
             <text
               transform={`translate(27 ${(top + bottom) / 2}) rotate(-90)`}
               textAnchor="middle"
+              fontFamily={fontFamily(f, f.axisFont)}
               fontSize={fs + 2}
             >
               {shorten(f.yTitle, (bottom - top) / ((fs + 2) * 0.55))}
@@ -475,7 +502,12 @@ function Note({
     position.current = { x: px / 8.4, y: (py * 100) / height };
   }
   useLayoutEffect(() => {
-    if (group.current && !drag.current) place(group.current, x, y);
+    function reposition() {
+      if (group.current && !drag.current) place(group.current, x, y);
+    }
+    reposition();
+    document.fonts?.addEventListener('loadingdone', reposition);
+    return () => document.fonts?.removeEventListener('loadingdone', reposition);
   });
   function locate(e: React.PointerEvent<SVGGElement>) {
     const matrix = e.currentTarget.ownerSVGElement!.getScreenCTM()!.inverse();
@@ -572,14 +604,20 @@ export function ChartPlot({
       height={height}
       viewBox={`0 0 840 ${height}`}
       fill="#24313b"
-      fontFamily={
-        ['Arial, sans-serif', 'Georgia, serif', 'Times New Roman, serif', 'monospace'][f.font]
-      }
+      fontFamily={fontFamily(f)}
+      fontWeight={f.boldLabels ? 700 : 400}
       fontSize={f.fontSize}
     >
       {!f.transparent && <rect width="100%" height="100%" fill="white" />}
       {!!offset && (
-        <text x="420" y="34" textAnchor="middle" fontSize="24" fontWeight="600">
+        <text
+          fontFamily={fontFamily(f, f.titleFont)}
+          x="420"
+          y="34"
+          textAnchor="middle"
+          fontSize="24"
+          fontWeight="600"
+        >
           {shorten(f.heading, 45)}
         </text>
       )}
@@ -595,15 +633,19 @@ export function ChartPlot({
       ) : (
         <Panel f={f} d={d} />
       )}
-      {f.notes.map((note, i) => (
-        <Note
-          key={i}
-          selected={selectedNote === i}
-          note={note}
-          height={height}
-          onMove={(patch) => onNote(i, patch)}
-        />
-      ))}
+      {!!f.notes.length && (
+        <g fontFamily={fontFamily(f, f.noteFont)}>
+          {f.notes.map((note, i) => (
+            <Note
+              key={i}
+              selected={selectedNote === i}
+              note={note}
+              height={height}
+              onMove={(patch) => onNote(i, patch)}
+            />
+          ))}
+        </g>
+      )}
     </svg>
   );
 }

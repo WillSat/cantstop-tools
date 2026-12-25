@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react';
+import { placeLabels, type PlotBounds, type LabelAnchor } from '../../lib/chartLabels';
 import { dashes, linePath, type SeriesStyle } from '../../lib/chart';
 import { density, formatTick, formatTicks, regression } from '../../lib/chartStats';
 import type { Figure, PlotData } from '../../lib/chartFigure';
@@ -5,8 +7,8 @@ import { Marker } from './ChartIcons';
 
 type Point = [number, number];
 type Position = (value: number) => number;
-type Bounds = { left: number; right: number; top: number; bottom: number };
-type Props = { f: Figure; d: PlotData; bounds: Bounds };
+
+type Props = { f: Figure; d: PlotData; bounds: PlotBounds };
 
 function ErrorBar({
   x,
@@ -154,14 +156,42 @@ function Stroke({ path, style }: { path: string; style: SeriesStyle }) {
   );
 }
 
+type PanelProps = Props & { x: Position; y: Position; indices: number[] };
+function layoutSeries({ f, d, x, y, bounds: { left, right } }: PanelProps, j: number) {
+  const stacked = f.type === 'stacked',
+    bar = f.type === 'bar' || stacked,
+    stem = f.type === 'lollipop';
+  const band = (right - left) / d.rows.length;
+  const width = Math.min(95, (band * f.bars) / 100 / (stacked ? 1 : d.names.length));
+  const points = d.rows.map((r, i): Point | null =>
+    r[j] === null
+      ? null
+      : [x(i) + ((bar && !stacked) || stem ? (j - (d.names.length - 1) / 2) * width : 0), y(r[j])],
+  );
+  const line = f.type === 'line' || f.type === 'area';
+
+  const bases = d.rows.map((row) =>
+    stacked
+      ? row
+          .slice(0, j)
+          .reduce<number>(
+            (sum, v) => (v !== null && (row[j]! >= 0 ? v >= 0 : v < 0) ? sum + v : sum),
+            0,
+          )
+      : 0,
+  );
+  return { points, width, line, stacked, bar, stem, bases };
+}
+type Geometry = ReturnType<typeof layoutSeries>;
 function Series({
   f,
   d,
-  bounds: { left, right, bottom },
+  bounds: { left, right },
   j,
   y,
   x,
-}: { x: Position; y: Position; j: number } & Props) {
+  geometry,
+}: PanelProps & { j: number; geometry: Geometry }) {
   const style = d.styles[j],
     color = style.color;
   const numericX = (v: number) => left + d.xAxis!.ratio(v) * (right - left);
@@ -211,17 +241,7 @@ function Series({
       );
     });
   }
-  const stacked = f.type === 'stacked',
-    bar = f.type === 'bar' || stacked,
-    stem = f.type === 'lollipop';
-  const band = (right - left) / d.rows.length;
-  const width = Math.min(95, (band * f.bars) / 100 / (stacked ? 1 : d.names.length));
-  const points = d.rows.map((r, i): Point | null =>
-    r[j] === null
-      ? null
-      : [x(i) + ((bar && !stacked) || stem ? (j - (d.names.length - 1) / 2) * width : 0), y(r[j])],
-  );
-  const line = f.type === 'line' || f.type === 'area';
+  const { points, width, line, stacked, bar, stem, bases } = geometry;
   const segments: Point[][] = [];
   if (f.type === 'area' || d.errorMode === 2) {
     points.forEach((p, i) => {
@@ -272,11 +292,7 @@ function Series({
         if (!p) return null;
         const [px, py] = p,
           v = d.rows[i][j]!;
-        const base = stacked
-          ? d.rows[i]
-              .slice(0, j)
-              .reduce<number>((n, u) => (u !== null && (v >= 0 ? u >= 0 : u < 0) ? n + u : n), 0)
-          : 0;
+        const base = bases[i];
         const end = stacked ? y(base + v) : py;
         const delta = d.errors[i][j];
         const alone = !points[i - 1] && !points[i + 1];
@@ -308,17 +324,6 @@ function Series({
               <Marker x={px} y={py} style={style} required={!line || alone} />
             )}
             {!bar && <circle cx={px} cy={py} r="7" fill="transparent" />}
-            {f.labels && (
-              <text
-                x={px}
-                y={stacked ? (end + y(base)) / 2 + 5 : Math.min(bottom - 3, y(v + delta) - 10)}
-                textAnchor="middle"
-                fill={stacked ? 'white' : color}
-                fontSize={f.fontSize * 0.85}
-              >
-                {d.valueLabels.get(v)}
-              </text>
-            )}
           </g>
         );
       })}
@@ -326,13 +331,151 @@ function Series({
   );
 }
 
-export function PlotMarks(
-  props: Props & { grouped: boolean; x: Position; y: Position; indices: number[] },
-) {
-  if (props.grouped) return <Distribution {...props} />;
-  return props.indices.map((j) => (
-    <g key={j} opacity={props.d.styles[j].opacity / 100}>
-      <Series {...props} j={j} />
+function ValueLabels({
+  f,
+  d,
+  bounds,
+  indices,
+  y,
+  geometries,
+}: PanelProps & { geometries: Geometry[] }) {
+  const group = useRef<SVGGElement>(null);
+  const items: { anchor: LabelAnchor; label: string; color: string; key: string }[] = [];
+  const xs = geometries.flatMap((g) => g.points.flatMap((p) => (p ? [p[0]] : [])));
+  const minX = Math.min(...xs),
+    maxX = Math.max(...xs);
+  const labelSize = f.fontSize * 0.85;
+  const constrained = geometries[0].bar || geometries[0].stem;
+  const fontSize = constrained
+    ? Math.min(
+        labelSize,
+        Math.max(
+          10,
+          (geometries[0].width * 0.92 - 5) /
+            (Math.max(...Array.from(d.valueLabels.values(), (s) => s.length)) * 0.67),
+        ),
+      )
+    : labelSize;
+  // Visit the first and last rows before the interior, sharing space across series.
+  const order = d.rows.map((_, i) => i);
+  if (order.length > 2) order.splice(1, 0, order.pop()!);
+  for (const i of order)
+    indices.forEach((j, k) => {
+      const { points, line, width, bases, bar, stacked, stem } = geometries[k];
+      const p = points[i];
+      if (!p) return;
+      const [px, py] = p;
+      const value = d.rows[i][j]!,
+        delta = d.errors[i][j],
+        style = d.styles[j];
+      const base = y(bases[i]),
+        end = stacked ? y(bases[i] + value) : py;
+      const half = stem ? style.width / 2 : width * 0.46;
+      const prev = line && points[i - 1];
+      const anchor: LabelAnchor = {
+        x: px,
+        y: py,
+        edge: constrained ? undefined : px === minX ? -1 : px === maxX ? 1 : undefined,
+        high: y(value + delta),
+        low: y(value - delta),
+        radius: bar ? (delta ? 7 : 1) : Math.max(delta ? 7 : 0, style.size * 1.4),
+        bar:
+          bar || stem
+            ? {
+                left: px - half,
+                right: px + half,
+                top: Math.min(base, end),
+                bottom: Math.max(base, end),
+              }
+            : undefined,
+        inside: stacked,
+        negative: value < 0,
+        previous: prev ? { x: prev[0], y: prev[1] } : undefined,
+      };
+      items.push({
+        anchor,
+        label: d.valueLabels.get(value)!,
+        color: stacked ? 'white' : style.color,
+        key: i + '-' + j,
+      });
+    });
+  useLayoutEffect(() => {
+    const nodes = Array.from(group.current!.querySelectorAll('text'));
+    const arrange = () => {
+      const sizes = nodes.map((node) => node.getBBox());
+      const reserved: PlotBounds[] = [];
+      if (f.reference.trim() && f.referenceLabel) {
+        const ry = y(+f.reference);
+        reserved.push({
+          left: bounds.right - f.fontSize * f.referenceLabel.length - 10,
+          right: bounds.right,
+          top: ry - f.fontSize - 9,
+          bottom: ry,
+        });
+      }
+      const positions = placeLabels(
+        {
+          ...bounds,
+          left: bounds.left + 2,
+          right: bounds.right - 2,
+          top: bounds.top - (f.frame === 2 ? 0 : 20),
+          bottom: bounds.bottom - 2,
+        },
+        items.map((item) => item.anchor),
+        sizes,
+        reserved,
+      );
+      nodes.forEach((node, i) => {
+        const p = positions[i];
+        if (!p) {
+          node.setAttribute('visibility', 'hidden');
+          return;
+        }
+        node.removeAttribute('visibility');
+        const b = sizes[i];
+        node.setAttribute(
+          'transform',
+          `translate(${p.x - b.x - b.width / 2} ${p.y - b.y - b.height / 2})`,
+        );
+      });
+    };
+    arrange();
+    document.fonts?.addEventListener('loadingdone', arrange);
+    return () => document.fonts?.removeEventListener('loadingdone', arrange);
+  });
+  return (
+    <g
+      ref={group}
+      data-value-labels=""
+      fontSize={fontSize}
+      pointerEvents="none"
+      paintOrder="stroke"
+      stroke={f.type === 'stacked' ? 'none' : 'white'}
+      strokeWidth={3}
+      strokeLinejoin="round"
+    >
+      {items.map(({ key, color, label }) => (
+        <text key={key} fill={color}>
+          {label}
+        </text>
+      ))}
     </g>
-  ));
+  );
+}
+
+export function PlotMarks(props: PanelProps & { grouped: boolean }) {
+  if (props.grouped) return <Distribution {...props} />;
+  const geometries = props.indices.map((j) => layoutSeries(props, j));
+  return (
+    <>
+      {props.indices.map((j, k) => (
+        <g key={j} opacity={props.d.styles[j].opacity / 100}>
+          <Series {...props} j={j} geometry={geometries[k]} />
+        </g>
+      ))}
+      {props.f.labels && !['hist', 'ecdf'].includes(props.f.type) && (
+        <ValueLabels {...props} geometries={geometries} />
+      )}
+    </>
+  );
 }

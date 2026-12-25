@@ -9,9 +9,13 @@ export function encodeCanvas(canvas: HTMLCanvasElement, type = 'image/png'): Pro
 }
 
 export async function chartBlob(svg: SVGSVGElement, png: boolean, scale = 2) {
+  if (document.fonts?.status === 'loading') await document.fonts.ready;
   const copy = svg.cloneNode(true) as SVGSVGElement;
   copy.removeAttribute('class');
+  copy.querySelectorAll('[data-value-labels] [visibility=hidden]').forEach((node) => node.remove());
   copy.querySelectorAll('[style]').forEach((node) => node.removeAttribute('style'));
+  const { embedChartFonts } = await import('./chartFontExport');
+  await embedChartFonts(copy);
   const blob = new Blob([new XMLSerializer().serializeToString(copy)], {
     type: 'image/svg+xml;charset=utf-8',
   });

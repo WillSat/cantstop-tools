@@ -251,3 +251,86 @@ test('chart offers a categorical scatter axis, preserves valid limits and ignore
   });
   await expect(input).toHaveValue(data + '\nD,4');
 });
+
+test('chart labels avoid the axis, markers and each other across font sizes, facets and bars', async ({
+  page,
+}) => {
+  await gotoAndWaitForHeading(page, '/zh/chart');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('字体').click();
+  await page.getByLabel('显示数值').check();
+  const sheet = page.locator('.plot-sheet svg');
+  const check = async () => {
+    await page.evaluate(() => document.fonts.ready);
+    const labels = sheet.locator('[data-value-labels] text:not([visibility=hidden])');
+    await expect(labels).toHaveCount(24);
+    const overlap = await sheet.evaluate((svg) => {
+      const boxes = (s: string) =>
+        Array.from(svg.querySelectorAll(s)).map((el) => el.getBoundingClientRect());
+      const values = boxes('[data-value-labels] text:not([visibility=hidden])');
+      const marks = boxes('circle[fill="transparent"]');
+      return values.some((a, i) =>
+        [...values.slice(i + 1), ...marks].some(
+          (b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top,
+        ),
+      );
+    });
+    expect(overlap).toBeFalsy();
+  };
+  await check();
+  const first = sheet.locator('circle[fill="transparent"]').first();
+  const edge = await sheet.locator('[data-value-labels] text').first().boundingBox();
+  expect(edge!.x + edge!.width).toBeLessThan((await first.boundingBox())!.x);
+  expect(edge!.x).toBeGreaterThan(
+    (await sheet.locator('path[stroke="#344149"]').first().boundingBox())!.x,
+  );
+  await page.getByRole('combobox', { name: '主字体', exact: true }).selectOption('7');
+  await page.getByRole('slider', { name: '字号 (px)' }).press('End');
+  await check();
+  await page.getByLabel(/按系列分面/).check();
+  await check();
+  await button('柱状图').click();
+  await check();
+  await page.setViewportSize({ width: 320, height: 690 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('chart embeds selected typefaces and exports editable positioned values', async ({ page }) => {
+  const errors = trackErrors(page);
+  await gotoAndWaitForHeading(page, '/chart');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.getByLabel('Chart title').fill('Model scores');
+  await button('Fonts').click();
+  await page.getByRole('combobox', { name: 'Typeface', exact: true }).selectOption('6');
+  await page.getByLabel('Chinese text').selectOption('2');
+  await page.getByText('Set fonts by element', { exact: true }).click();
+  await page.getByLabel('Title & panel letter').selectOption('7');
+  await page.getByLabel('Show values').check();
+  const download = async (name: string) => {
+    const file = page.waitForEvent('download');
+    await button(name).click();
+    return readFile(await (await file).path());
+  };
+  const xml = (await download('Export SVG')).toString();
+  const data = await page.evaluate((xml) => {
+    const doc = new DOMParser().parseFromString(xml, 'image/svg+xml');
+    return {
+      family: doc.documentElement.getAttribute('font-family'),
+      heading: doc.querySelector('text')?.getAttribute('font-family'),
+      fonts: doc.querySelector('style')?.textContent?.match(/data:font\/woff2;base64,/g)?.length,
+      labels: doc.querySelectorAll('[data-value-labels] text[transform]').length,
+    };
+  }, xml);
+  expect(data.family).toContain('STIXGeneral');
+  expect(data.family).toContain('Songti SC');
+  expect(data.heading).toContain('DejaVu Sans');
+  expect(data.fonts).toBe(2);
+  expect(data.labels).toBe(24);
+  const png = await download('Export PNG · 2×');
+  expect(png.readUInt32BE(16)).toBe(1680);
+  await button('Reset type').click();
+  await expect(page.locator('.plot-sheet svg')).toHaveAttribute('font-family', /Arial/);
+  await button('Undo').click();
+  await expect(page.locator('.plot-sheet svg')).toHaveAttribute('font-family', /STIXGeneral/);
+  expect(errors).toEqual([]);
+});

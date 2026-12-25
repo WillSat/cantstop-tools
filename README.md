@@ -191,7 +191,11 @@ The same list is shown on the [About page](https://cantstop.win/about). Keep bot
 
 - [Inter](https://rsms.me/inter/) — SIL OFL 1.1
 - [Newsreader](https://github.com/productiontype/Newsreader) — SIL OFL 1.1
+- [STIXGeneral](https://github.com/matplotlib/matplotlib/blob/v3.10.3/lib/matplotlib/mpl-data/fonts/ttf/LICENSE_STIX) — SIL OFL 1.1
+- [DejaVu Sans](https://github.com/matplotlib/matplotlib/blob/v3.10.3/lib/matplotlib/mpl-data/fonts/ttf/LICENSE_DEJAVU) — Bitstream Vera / Arev
 - [JetBrains Mono](https://www.jetbrains.com/lp/mono/) — SIL OFL 1.1
+
+The plot-specific STIXGeneral and DejaVu Sans files in `src/assets/fonts/plot/` come from Matplotlib 3.10.3, compressed as WOFF2 using FontTools without subsetting. Their license files accompany the fonts and are included with embedded fonts in SVG exports.
 
 This list covers the main direct runtime, build and test dependencies, model weights and typefaces. Transitive dependencies and type-only packages remain under their own licenses.
 

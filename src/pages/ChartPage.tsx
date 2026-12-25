@@ -235,13 +235,9 @@ export default function ChartPage() {
             {d ? (
               <div
                 className={'plot-sheet' + (f.transparent ? ' clear' : '')}
-                style={
-                  zoom
-                    ? { minWidth: zoomLevels[zoom] + '%' }
-                    : {
-                        maxWidth: `min(840px, calc((var(--plot-stage-height, 2000px) - 48px) * ${840 / height}))`,
-                      }
-                }
+                style={{
+                  width: `min(${zoomLevels[zoom]}%, calc((var(--plot-stage-height, 2000px) - 48px) * ${(840 * zoomLevels[zoom]) / (height * 100)}))`,
+                }}
               >
                 <ChartPlot
                   ref={ref}
@@ -272,6 +268,12 @@ export default function ChartPage() {
                 <ImageIcon size={15} /> PNG · {840 * scale} × {height * scale} px{' '}
                 {f.transparent ? t('· Transparent', '· 透明') : ''}
               </span>
+              <button className="ml-auto" onClick={() => jump('plot-fonts', 2)}>
+                <b aria-hidden="true" className="font-serif text-base">
+                  Aa
+                </b>
+                {t('Fonts', '字体')}
+              </button>
               {f.type !== 'heat' && (
                 <button onClick={() => jump('plot-series')}>
                   <SlidersIcon size={15} />

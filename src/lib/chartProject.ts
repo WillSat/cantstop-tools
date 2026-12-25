@@ -1,3 +1,4 @@
+import { plotFonts, chineseFonts, fontDefaults, validFontName } from './chartFonts';
 import { chartNames, dashes, palettes } from './chart';
 import { axisDefaults, defaults, type Figure } from './chartFigure';
 import { symbols } from './chartSymbols';
@@ -56,7 +57,11 @@ function style(v: unknown) {
 const limits: Record<string, [number, number, boolean?]> = {
   column: [0, 7],
   palette: [0, palettes.length - 1],
-  font: [0, 3],
+  font: [0, plotFonts.length - 1],
+  chineseFont: [0, chineseFonts.length - 1],
+  titleFont: [-1, plotFonts.length - 1],
+  axisFont: [-1, plotFonts.length - 1],
+  noteFont: [-1, plotFonts.length - 1],
   fontSize: [12, 22],
   grid: [0, 3],
   frame: [0, 2],
@@ -82,7 +87,8 @@ export function openProject(text: string): Figure | null {
       !object(data.figure)
     )
       return null;
-    const f = data.figure;
+    const f: Record<string, unknown> = { ...fontDefaults, ...data.figure };
+    if (typeof f.customFont !== 'string' || !validFontName(f.customFont)) return null;
     // Projects created before axis recall do not include this field.
     if (!Object.hasOwn(f, 'axesByKind')) f.axesByKind = {};
     if (

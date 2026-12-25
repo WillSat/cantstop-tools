@@ -7,6 +7,7 @@ import {
   type SeriesStyle,
 } from './chart';
 import { axis, histogram, summarize, formatTicks } from './chartStats';
+import { fontDefaults } from './chartFonts';
 import { t } from './i18n';
 
 export interface Annotation {
@@ -44,6 +45,7 @@ export const defaults = {
   notes: [] as Annotation[],
   height: 520,
   font: 0,
+  ...fontDefaults,
   fontSize: 17,
   grid: 1,
   frame: 1,
