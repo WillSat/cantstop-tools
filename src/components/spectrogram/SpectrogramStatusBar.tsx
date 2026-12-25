@@ -6,6 +6,7 @@ import { t } from '../../lib/i18n';
 interface SpectrogramStatusBarProps {
   status: SpectrogramStatus;
   settings: SpectrogramSettings;
+  busy: boolean;
   onTogglePlayback: () => void;
   onSeek: (ratio: number) => void;
 }
@@ -20,90 +21,74 @@ function formatClock(seconds: number): string {
 export function SpectrogramStatusBar({
   status,
   settings,
+  busy,
   onTogglePlayback,
   onSeek,
 }: SpectrogramStatusBarProps) {
   const isFile = status.source === 'file';
-  const isMic = status.source === 'mic';
   const duration = status.duration || 0;
   const progress = duration > 0 ? Math.min(1, status.currentTime / duration) : 0;
 
+  const metrics = [
+    [t('Peak frequency', '峰值频率'), status.peak ? Math.round(status.peak.frequency) : '—', 'Hz'],
+    [t('Peak level', '峰值电平'), status.peak?.db.toFixed(1) ?? '—', 'dBFS'],
+    [t('Sample rate', '采样率'), status.sampleRate ? status.sampleRate / 1000 : '—', 'kHz'],
+    [t('Time window', '时间窗口'), settings.historySeconds, 's'],
+  ];
   return (
-    <div className="mt-3 px-1.5 text-xs text-white/70">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex shrink-0 items-center gap-2">
-          <span
-            className={
-              isMic
-                ? 'size-1.5 rounded-full bg-[#82d7a9]'
-                : isFile && status.playing
-                  ? 'size-1.5 rounded-full bg-[#ffd166]'
-                  : 'size-1.5 rounded-full bg-white/40'
-            }
-          />
-          <span>
-            {isMic
-              ? t('Microphone · live', '麦克风 · 实时')
-              : isFile
-                ? t('Audio file', '音频文件')
-                : t('Waiting for input', '等待输入')}
-          </span>
-        </div>
-
-        {isFile ? (
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <button
-              type="button"
-              onClick={onTogglePlayback}
-              aria-label={
-                status.playing ? t('Pause playback', '暂停播放') : t('Play audio', '播放音频')
-              }
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/85 transition-colors hover:bg-white/16 hover:text-white"
-            >
-              {status.playing ? <PauseIcon size={12} /> : <PlayIcon size={12} />}
-            </button>
-            <span className="min-w-0 flex-1 truncate text-white/80" title={status.fileName ?? ''}>
-              {status.fileName}
-            </span>
-            <span className="shrink-0 font-mono text-[10px] tabular-nums text-white/70">
-              {formatClock(status.currentTime)} / {formatClock(duration)}
-            </span>
+    <div className="border-b border-white/10 bg-[#182326]">
+      <dl className="grid grid-cols-2 gap-y-3 py-4 sm:grid-cols-4">
+        {metrics.map(([name, value, unit], index) => (
+          <div
+            key={name}
+            className="border-white/10 px-4 even:border-l sm:not-first:border-l sm:px-[clamp(1rem,2vw,2rem)]"
+          >
+            <dt className="mb-1 text-xs text-[#bac8c9]">{name}</dt>
+            <dd className="flex items-baseline gap-1.5 font-mono text-[clamp(1.125rem,1.8vw,1.75rem)] font-medium leading-tight tracking-tight">
+              <span
+                className={
+                  index === 0 ? 'text-[#ffd166]' : index === 1 ? 'text-[#a9d2ff]' : 'text-white'
+                }
+              >
+                {value}
+              </span>
+              <span className="text-xs tracking-normal text-[#bac8c9]">{unit}</span>
+            </dd>
           </div>
-        ) : null}
-
-        <div className="ml-auto flex shrink-0 items-center gap-3 font-mono text-[10px] text-white/65">
-          {status.sampleRate > 0 ? (
-            <span className="hidden sm:inline">
-              FFT {settings.fftSize} · {(status.sampleRate / 1000).toFixed(1)} kHz
-            </span>
-          ) : null}
-        </div>
-      </div>
-
-      {(isMic || isFile) && (
-        <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
-          <span className="text-xs">{t('Strongest peak', '最强峰值')}</span>
-          <span className="text-3xl font-medium tracking-tight text-white sm:text-4xl">
-            {status.peak ? Math.round(status.peak.frequency) : '—'}{' '}
-            <span className="text-sm">Hz</span>
+        ))}
+      </dl>
+      {isFile && (
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 border-t border-white/10 px-4 py-2 text-xs text-white/85 sm:grid-cols-[auto_minmax(0,25%)_1fr_auto]">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onTogglePlayback}
+            aria-label={
+              status.playing ? t('Pause playback', '暂停播放') : t('Play audio', '播放音频')
+            }
+            className="row-span-2 flex size-9 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20 sm:row-span-1"
+          >
+            {status.playing ? <PauseIcon size={14} /> : <PlayIcon size={14} />}
+          </button>
+          <span className="truncate" title={status.fileName ?? ''}>
+            {status.fileName}
           </span>
-          <span className="font-mono text-xs text-[#a9d2ff]">
-            {status.peak?.db.toFixed(1) ?? '—'} dBFS
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.001}
+            disabled={busy || !duration}
+            value={progress}
+            aria-label={t('Audio playback progress', '音频播放进度')}
+            onChange={(event) => onSeek(Number(event.target.value))}
+            className="spectrum-range col-span-2 col-start-2 row-start-2 min-w-0 w-full sm:col-auto sm:row-auto"
+          />
+          <span className="font-mono text-[11px] tabular-nums">
+            {formatClock(status.currentTime)} / {formatClock(duration)}
           </span>
         </div>
       )}
-      {isFile ? (
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.001}
-          value={progress}
-          aria-label={t('Audio playback progress', '音频播放进度')}
-          onChange={(event) => onSeek(Number(event.target.value))}
-          className="spectrum-range mt-2 w-full"
-        />
-      ) : null}
     </div>
   );
 }

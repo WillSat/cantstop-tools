@@ -29,12 +29,12 @@ const GUIDES = {
         title: ['Input', '输入'],
         items: [
           [
-            'Use the microphone button for live audio, or import an audio file.',
-            '点击麦克风按钮采集实时音频，或导入音频文件。',
+            'Try the 12-second sweep at low volume, or use the mic or drop in an audio file. The test tone sweeps from 100 Hz to 4 kHz and back.',
+            '先调低音量，播放 12 秒示例，观察频率从 100 Hz 升至 4 kHz 再回落。也可开启麦克风或拖入音频文件。',
           ],
           [
-            'Imported files get playback controls for play, pause and seeking.',
-            '导入文件后会显示播放、暂停与进度控制。',
+            'Pause or seek in an audio file. Switching off the microphone freezes the last frame for export. Clear to return to standby.',
+            '文件支持暂停和跳转。关闭麦克风会定格最后一帧，方便保存截图。点击清空可回到待机状态。',
           ],
           ['Screenshot saves the current view as a PNG.', '截图按钮会把当前视图保存为 PNG。'],
         ],

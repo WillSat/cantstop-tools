@@ -16,7 +16,7 @@ import {
 } from './spectrum';
 import { t } from '../i18n';
 
-export type AudioSourceKind = 'idle' | 'mic' | 'file';
+export type AudioSourceKind = 'idle' | 'mic' | 'file' | 'frozen';
 
 export interface SpectrogramStatus {
   peak: Peak | null;
@@ -131,9 +131,11 @@ export class SpectrogramEngine {
       if (previous.fftSize !== next.fftSize) {
         this.analyser.fftSize = next.fftSize;
         this.data = new Float32Array(this.analyser.frequencyBinCount);
-        this.maxHold = null;
+        this.resetAnalysis();
       }
       this.analyser.smoothingTimeConstant = next.smoothing;
+      // When restoring a wider scale, change the upper limit before moving the lower bound past it.
+      if (next.dbMin >= this.analyser.maxDecibels) this.analyser.maxDecibels = next.dbMax;
       this.analyser.minDecibels = next.dbMin;
       this.analyser.maxDecibels = next.dbMax;
     }
@@ -158,7 +160,11 @@ export class SpectrogramEngine {
     }
 
     if (previous.maxHold !== next.maxHold) this.maxHold = null;
-    this.draw();
+    if (!this.hasData && this.source === 'frozen') this.clearSource();
+    else {
+      this.draw();
+      if (!this.loopRunning && this.source !== 'idle') this.emit({ peak: this.peak });
+    }
   }
 
   resetMaxHold(): void {
@@ -203,6 +209,13 @@ export class SpectrogramEngine {
     }
 
     this.micStream = stream;
+    stream.getAudioTracks()[0]?.addEventListener(
+      'ended',
+      () => {
+        if (!this.disposed && this.micStream === stream) this.stopMic();
+      },
+      { once: true },
+    );
     this.micSource = this.audioContext!.createMediaStreamSource(stream);
     this.micSource.connect(this.analyser!);
     this.masterGain!.gain.value = 0;
@@ -221,14 +234,34 @@ export class SpectrogramEngine {
     this.startLoop();
   }
 
-  stopMic(): void {
+  private stopMic(): void {
+    this.releaseMic();
+    this.stopLoop();
+    this.source = this.hasData ? 'frozen' : 'idle';
+    this.emit({ source: this.source, peak: this.peak });
+    this.draw();
+  }
+
+  private releaseMic(): void {
     this.micSource?.disconnect();
     this.micSource = null;
     this.micStream?.getTracks().forEach((track) => track.stop());
     this.micStream = null;
+  }
+
+  clearSource(): void {
+    this.releaseMic();
+    this.audioEl.pause();
+    if (this.fileObjectUrl) {
+      URL.revokeObjectURL(this.fileObjectUrl);
+      this.fileObjectUrl = null;
+      this.audioEl.removeAttribute('src');
+      this.audioEl.load();
+    }
     this.source = 'idle';
     this.playing = false;
     this.stopLoop();
+    this.resetAnalysis();
     this.emit({
       peak: null,
       source: 'idle',
@@ -243,10 +276,8 @@ export class SpectrogramEngine {
   async importFile(file: File): Promise<void> {
     if (this.disposed) return;
     await this.ensureAudioContext();
-    if (this.micStream) this.stopMic();
-    this.pauseFile();
-
-    if (this.fileObjectUrl) URL.revokeObjectURL(this.fileObjectUrl);
+    if (this.disposed) return;
+    this.clearSource();
     this.fileObjectUrl = URL.createObjectURL(file);
     this.audioEl.src = this.fileObjectUrl;
     this.audioEl.load();
@@ -279,6 +310,7 @@ export class SpectrogramEngine {
       }, 5000);
     });
 
+    if (this.disposed) return;
     if (!this.fileSource) {
       this.fileSource = this.audioContext!.createMediaElementSource(this.audioEl);
       this.fileSource.connect(this.analyser!);
@@ -321,7 +353,7 @@ export class SpectrogramEngine {
       return;
     }
     if (this.audioEl.ended || this.audioEl.currentTime >= (this.audioEl.duration || 0)) {
-      this.audioEl.currentTime = 0;
+      this.seekTo(0);
     }
     await this.ensureAudioContext();
     try {
@@ -340,7 +372,9 @@ export class SpectrogramEngine {
     if (this.source !== 'file' || !Number.isFinite(this.audioEl.duration)) return;
     const time = clamp(ratio, 0, 1) * this.audioEl.duration;
     this.audioEl.currentTime = time;
+    this.resetAnalysis();
     this.emit({
+      peak: null,
       currentTime: time,
       duration: this.audioEl.duration,
     });
@@ -360,8 +394,7 @@ export class SpectrogramEngine {
     this.resizeObserver.disconnect();
     this.audioEl.pause();
     this.audioEl.removeEventListener('ended', this.handleEnded);
-    this.micStream?.getTracks().forEach((track) => track.stop());
-    this.micSource?.disconnect();
+    this.releaseMic();
     this.fileSource?.disconnect();
     this.analyser?.disconnect();
     this.masterGain?.disconnect();
@@ -411,7 +444,7 @@ export class SpectrogramEngine {
     this.playing = false;
     if (this.source === 'file') {
       this.stopLoop();
-      this.emit({ playing: false, currentTime: this.audioEl.currentTime || 0 });
+      this.emit({ peak: this.peak, playing: false, currentTime: this.audioEl.currentTime || 0 });
       this.draw();
     }
   }
@@ -419,7 +452,7 @@ export class SpectrogramEngine {
   private handleEnded = (): void => {
     this.playing = false;
     this.stopLoop();
-    this.emit({ playing: false, currentTime: this.audioEl.duration || 0 });
+    this.emit({ peak: this.peak, playing: false, currentTime: this.audioEl.duration || 0 });
     this.draw();
   };
 
@@ -466,11 +499,6 @@ export class SpectrogramEngine {
     this.spectroTop = top + spectrumH + gap;
     this.spectroH = Math.max(40, usable - spectrumH);
 
-    this.history = null;
-    this.historyCtx = null;
-    this.historyRows = 0;
-    this.historyFilled = 0;
-    this.rowImage = null;
     this.buildBins();
     this.ensureHistory();
     this.draw();
@@ -503,13 +531,15 @@ export class SpectrogramEngine {
     if (this.history && this.history.width === width && this.history.height === rows) {
       return;
     }
+    const previous = this.history;
     this.history = document.createElement('canvas');
     this.history.width = width;
     this.history.height = rows;
     this.historyCtx = this.history.getContext('2d');
     if (!this.historyCtx) return;
     this.historyRows = rows;
-    this.historyFilled = 0;
+    // A layout change rescales only the frequency axis. Keep the recorded rows.
+    if (previous && this.historyFilled) this.historyCtx.drawImage(previous, 0, 0, width, rows);
     this.rowImage = this.historyCtx.createImageData(width, 1);
     this.historyBins = buildLogBins(
       width,
@@ -595,7 +625,7 @@ export class SpectrogramEngine {
         this.draw();
       }
 
-      if (now - this.lastStatusAt > 250) {
+      if (now - this.lastStatusAt >= 90) {
         this.lastStatusAt = now;
         this.emitProgress();
       }
@@ -632,11 +662,11 @@ export class SpectrogramEngine {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.cssW, this.cssH);
 
-    ctx.fillStyle = '#08090b';
+    ctx.fillStyle = '#111b1e';
     ctx.fillRect(0, 0, this.cssW, this.cssH);
-    ctx.fillStyle = '#0b0c10';
+    ctx.fillStyle = '#101a1e';
     ctx.fillRect(this.plotX, this.spectrumTop, this.plotW, this.spectrumH);
-    ctx.fillStyle = '#06070a';
+    ctx.fillStyle = '#0a1216';
     ctx.fillRect(this.plotX, this.spectroTop, this.plotW, this.spectroH);
 
     this.drawHistory(ctx);
@@ -647,7 +677,7 @@ export class SpectrogramEngine {
     this.drawPeaks(ctx);
     this.drawLabels(ctx);
 
-    if (!this.hasData) this.drawEmptyState(ctx);
+    if (!this.hasData && this.source !== 'idle') this.drawEmptyState(ctx);
   }
 
   private drawHistory(ctx: CanvasRenderingContext2D): void {
@@ -681,7 +711,7 @@ export class SpectrogramEngine {
     for (const tick of ticks) {
       const x = this.plotX + frequencyToX(tick, min, max, this.plotW);
       const major = tick === 10 || tick === 100 || tick === 1000 || tick === 10000;
-      ctx.strokeStyle = major ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.055)';
+      ctx.strokeStyle = major ? 'rgba(255,255,255,0.13)' : 'rgba(196,221,224,0.095)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(x, this.spectrumTop);
@@ -694,32 +724,32 @@ export class SpectrogramEngine {
 
   private drawDbGrid(ctx: CanvasRenderingContext2D): void {
     const ticks = dbTicks(this.settings.dbMin, this.settings.dbMax);
-    ctx.font = `9px ${MONO}`;
+    ctx.font = `11px ${MONO}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     for (const db of ticks) {
       const y = this.dbY(db);
-      ctx.strokeStyle = 'rgba(255,255,255,0.055)';
+      ctx.strokeStyle = 'rgba(196,221,224,0.095)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(this.plotX, y);
       ctx.lineTo(this.plotX + this.plotW, y);
       ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.34)';
+      ctx.fillStyle = 'rgba(210,226,227,0.8)';
       ctx.fillText(String(db), this.plotX - 8, y);
     }
   }
 
   private drawTimeGrid(ctx: CanvasRenderingContext2D): void {
     const step = timeStepForWindow(this.settings.historySeconds);
-    ctx.font = `9px ${MONO}`;
+    ctx.font = `11px ${MONO}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     for (let t = 0; t <= this.settings.historySeconds; t += step) {
       const ratio = t / this.settings.historySeconds;
       const y = this.spectroTop + ratio * this.spectroH;
       if (t > 0) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.055)';
+        ctx.strokeStyle = 'rgba(196,221,224,0.095)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(this.plotX, y);
@@ -727,7 +757,7 @@ export class SpectrogramEngine {
         ctx.stroke();
       }
       const labelY = clamp(y, this.spectroTop + 6, this.spectroTop + this.spectroH - 6);
-      ctx.fillStyle = 'rgba(255,255,255,0.34)';
+      ctx.fillStyle = 'rgba(210,226,227,0.8)';
       ctx.fillText(t === 0 ? '0s' : `-${t}s`, this.plotX - 8, labelY);
     }
   }
@@ -825,7 +855,7 @@ export class SpectrogramEngine {
     this.peak = peaks.reduce<Peak | null>((max, p) => (!max || p.db > max.db ? p : max), null);
     if (peaks.length === 0) return;
 
-    ctx.font = `10px ${MONO}`;
+    ctx.font = `11px ${MONO}`;
     const labels: Rect[] = [];
     const placed: Array<{ x: number; y: number; text: string; rect: Rect }> = [];
 
@@ -923,25 +953,26 @@ export class SpectrogramEngine {
   private drawLabels(ctx: CanvasRenderingContext2D): void {
     const min = this.settings.freqMin;
     const max = this.effectiveMaxFreq();
-    const ticks = visibleFrequencyTicks(min, max);
-    ctx.font = `9px ${MONO}`;
-    ctx.textAlign = 'center';
+    ctx.font = `11px ${MONO}`;
     ctx.textBaseline = 'alphabetic';
-    for (const tick of ticks) {
-      const label = axisFrequencyLabel(tick);
-      if (!label) continue;
-      const x = clamp(
-        this.plotX + frequencyToX(tick, min, max, this.plotW),
-        this.plotX + 8,
-        this.plotX + this.plotW - 8,
-      );
-      ctx.fillStyle = 'rgba(255,255,255,0.42)';
-      ctx.fillText(label, x, this.cssH - 15);
-    }
-    ctx.fillStyle = 'rgba(255,255,255,0.3)';
-    ctx.font = `8.5px ${MONO}`;
+    ctx.fillStyle = 'rgba(210,226,227,0.8)';
+    const label = axisFrequencyLabel;
+    const right = this.plotX + this.plotW;
+    const endLabel = label(max) + ' Hz';
+    const lastX = right - ctx.measureText(endLabel).width;
     ctx.textAlign = 'right';
-    ctx.fillText('Hz', this.plotX + this.plotW, this.cssH - 3);
+    ctx.fillText(endLabel, right, this.cssH - 9);
+    ctx.textAlign = 'left';
+    ctx.fillText(label(min), this.plotX, this.cssH - 9);
+    let edge = this.plotX + ctx.measureText(label(min)).width;
+    for (const tick of visibleFrequencyTicks(min, max)) {
+      const text = label(tick);
+      const width = ctx.measureText(text).width;
+      const x = this.plotX + frequencyToX(tick, min, max, this.plotW) - width / 2;
+      if (x < edge + 12 || x + width > lastX - 12) continue;
+      ctx.fillText(text, x, this.cssH - 9);
+      edge = x + width;
+    }
   }
 
   private drawEmptyState(ctx: CanvasRenderingContext2D): void {
@@ -950,20 +981,11 @@ export class SpectrogramEngine {
     const message =
       this.source === 'file'
         ? t('Press play to start analysis', '按播放开始分析')
-        : this.source === 'mic'
-          ? t('Waiting for microphone data…', '正在等待麦克风数据…')
-          : t('Turn on the mic or import audio to start', '点击麦克风或导入音频开始');
-    ctx.font = `11px ${MONO}`;
+        : t('Waiting for microphone data…', '正在等待麦克风数据…');
+    ctx.font = `12px ${MONO}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(255,255,255,0.5)';
-    ctx.fillText(message, centerX, centerY);
-    ctx.font = `9px ${MONO}`;
-    ctx.fillStyle = 'rgba(255,255,255,0.24)';
-    ctx.fillText(
-      t('Analyzed locally · never uploaded', '本地分析 · 不上传'),
-      centerX,
-      centerY + 18,
-    );
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.fillText(message, centerX, centerY, this.plotW);
   }
 }

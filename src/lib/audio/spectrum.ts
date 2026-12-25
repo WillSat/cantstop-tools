@@ -28,15 +28,16 @@ export const DEFAULT_SETTINGS: SpectrogramSettings = {
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-export function normalizeSettings(input: SpectrogramSettings): SpectrogramSettings {
+export function normalizeSettings(input: SpectrogramSettings, limit = 24000): SpectrogramSettings {
   const fftSize = (FFT_SIZES as readonly number[]).includes(input.fftSize)
     ? input.fftSize
     : DEFAULT_SETTINGS.fftSize;
   const dbMax = Math.round(clamp(input.dbMax, -80, 0) / 5) * 5;
   let dbMin = Math.round(clamp(input.dbMin, -160, -30) / 5) * 5;
   if (dbMin > dbMax - 20) dbMin = dbMax - 20;
-  const freqMin = Math.round(clamp(input.freqMin, 10, 20000));
-  const freqMax = Math.round(clamp(input.freqMax, freqMin * 1.2, 24000));
+  const ceiling = Math.min(24000, Math.floor(limit));
+  const freqMin = Math.round(clamp(input.freqMin, 10, Math.floor(ceiling / 1.2)));
+  const freqMax = Math.round(clamp(input.freqMax, freqMin * 1.2, ceiling));
   const peakCount = ([3, 4, 5] as number[]).includes(input.peakCount)
     ? input.peakCount
     : DEFAULT_SETTINGS.peakCount;
@@ -119,16 +120,23 @@ export function detectPeaks(
   if (end <= start) return [];
 
   const candidates: Peak[] = [];
+  let strongest: Peak | null = null;
   for (let i = start; i <= end; i += 1) {
     const db = data[i];
     if (!Number.isFinite(db) || db < floorDb) continue;
     if (!(db > data[i - 1] && db >= data[i + 1])) continue;
-    const left = Math.min(data[i - 3], data[i - 6] ?? data[i - 3]);
-    const right = Math.min(data[i + 3], data[i + 6] ?? data[i + 3]);
-    if (db - Math.max(left, right) < 2) continue;
-    candidates.push({ bin: i, frequency: i * binHz, db });
+    const peak = { bin: i, frequency: i * binHz, db };
+    if (!strongest || db > strongest.db) strongest = peak;
+    const left = Math.min(data[Math.max(0, i - 3)], data[Math.max(0, i - 6)]);
+    const right = Math.min(
+      data[Math.min(data.length - 1, i + 3)],
+      data[Math.min(data.length - 1, i + 6)],
+    );
+    if (db - Math.max(left, right) >= 2) candidates.push(peak);
   }
 
+  // Rapid sweeps can have a broad maximum. Apply the prominence filter only to secondary labels.
+  if (strongest && !candidates.includes(strongest)) candidates.push(strongest);
   candidates.sort((a, b) => b.db - a.db);
   const selected: Peak[] = [];
   const minLogGap = Math.log(2) / 12; // one semitone
@@ -146,12 +154,8 @@ export function formatPeakHz(freq: number): string {
   return `${Math.round(freq)} Hz`;
 }
 
-export function axisFrequencyLabel(freq: number): string | null {
-  if (freq === 10) return '10';
-  if (freq === 100) return '100';
-  if (freq === 1000) return '1k';
-  if (freq === 10000) return '10k';
-  return null;
+export function axisFrequencyLabel(freq: number): string {
+  return freq >= 1000 && freq % 1000 === 0 ? String(freq / 1000) + 'k' : String(freq);
 }
 
 export function visibleFrequencyTicks(min: number, max: number): number[] {
@@ -193,6 +197,8 @@ const COLOR_STOPS: Array<[number, [number, number, number]]> = [
   [0.94, [255, 203, 62]],
   [1, [255, 249, 192]],
 ];
+
+export const spectrumGradient = `linear-gradient(to right, ${COLOR_STOPS.map(([fraction, rgb]) => `rgb(${rgb.join(' ')}) ${fraction * 100}%`).join(', ')})`;
 
 function buildColormap(): Uint8ClampedArray {
   const map = new Uint8ClampedArray(256 * 3);

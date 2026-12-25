@@ -26,8 +26,21 @@ export function useSpectrogram() {
   const { language } = useLanguage();
   const [settings, setSettings] = useState<SpectrogramSettings>(DEFAULT_SETTINGS);
   const [status, setStatus] = useState<SpectrogramStatus>(INITIAL_STATUS);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
+  const [settingsOpen, setSettingsOpen] = useState(wide);
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 1024px)');
+    const change = () => {
+      setWide(media.matches);
+      setSettingsOpen(media.matches);
+    };
+    media.addEventListener('change', change);
+    return () => media.removeEventListener('change', change);
+  }, []);
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -55,12 +68,15 @@ export function useSpectrogram() {
     if (status.sampleRate <= 0) return;
     const maxFreq = Math.floor(status.sampleRate / 2);
     setSettings((previous) =>
-      previous.freqMax > maxFreq ? normalizeSettings({ ...previous, freqMax: maxFreq }) : previous,
+      previous.freqMax > maxFreq ? normalizeSettings(previous, maxFreq) : previous,
     );
   }, [status.sampleRate]);
 
   const run = useCallback(
     async (action: () => Promise<unknown> | unknown) => {
+      if (pending.current) return;
+      pending.current = true;
+      setBusy(true);
       setError(null);
       try {
         await action();
@@ -71,6 +87,9 @@ export function useSpectrogram() {
             : t('Something went wrong. Please try again.', '操作失败，请重试。');
         setError(message);
         toast.push(message, 'error');
+      } finally {
+        pending.current = false;
+        setBusy(false);
       }
     },
     [toast],
@@ -126,8 +145,7 @@ export function useSpectrogram() {
       setSettings((previous) => {
         const next = { ...previous, ...patch };
         const maxFreq = status.sampleRate ? Math.floor(status.sampleRate / 2) : 24000;
-        if (next.freqMax > maxFreq) next.freqMax = maxFreq;
-        return normalizeSettings(next);
+        return normalizeSettings(next, maxFreq);
       });
     },
     [status.sampleRate],
@@ -143,9 +161,11 @@ export function useSpectrogram() {
     canvasRef,
     status,
     settings,
+    wide,
+    busy,
     settingsOpen,
     error,
-    maxFrequency: status.sampleRate ? Math.floor(status.sampleRate / 2) : 24000,
+    maxFrequency: status.sampleRate ? Math.min(24000, Math.floor(status.sampleRate / 2)) : 24000,
     toggleMic,
     importFile,
     togglePlayback,
@@ -154,6 +174,7 @@ export function useSpectrogram() {
     captureScreenshot,
     updateSettings,
     toggleSettings,
+    clearSource: () => engineRef.current?.clearSource(),
     clearError,
   };
 }
