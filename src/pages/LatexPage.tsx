@@ -15,9 +15,7 @@ export function LatexPage() {
     <div className="container-page tool-page">
       <h1 className="tool-title">{t('LaTeX Formula Renderer', 'LaTeX 公式渲染')}</h1>
 
-      <div className="mx-auto max-w-[1080px]">
-        <LatexTool />
-      </div>
+      <LatexTool />
     </div>
   );
 }

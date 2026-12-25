@@ -527,18 +527,18 @@ export function SuperResolutionTool() {
 
   if (!source) {
     return (
-      <div className="mx-auto max-w-[960px] space-y-3">
+      <div className="space-y-3">
         {gpu === 'unsupported' ? (
-          <div className="rounded-[24px] border border-line bg-surface p-5 shadow-panel sm:p-6">
-            <div className="flex items-start gap-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-warn/10 text-warn">
-                <AlertIcon size={15} />
+          <div className="grid min-h-[clamp(19rem,40svh,32rem)] place-items-center rounded-[24px] border border-line bg-surface p-5 shadow-panel sm:p-6">
+            <div className="flex max-w-lg flex-col items-center gap-4 text-center">
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-warn/10 text-warn">
+                <AlertIcon size={24} />
               </span>
               <div className="min-w-0">
-                <p className="text-[13px] font-medium text-ink">
+                <p className="text-lg font-medium text-ink">
                   {t('WebGPU is not available', '当前浏览器无法使用 WebGPU')}
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                <p className="mt-2 text-sm leading-relaxed text-muted">
                   {t(
                     'This tool runs the AI model locally with WebGPU. Use a recent version of Chrome or Edge and enable hardware acceleration.',
                     '这个工具需要 WebGPU 在本地运行 AI 模型。请使用最新版 Chrome / Edge，并确认已开启硬件加速。',
@@ -547,7 +547,7 @@ export function SuperResolutionTool() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  className="mt-3"
+                  className="mt-5"
                   onClick={() => void checkGpu()}
                 >
                   {t('Check again', '重新检测')}
@@ -585,7 +585,7 @@ export function SuperResolutionTool() {
   }
 
   return (
-    <div className="mx-auto max-w-[1120px]">
+    <div>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_344px] lg:gap-6">
         <div className="min-w-0 space-y-3">
           <FileDropzone

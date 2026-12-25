@@ -15,9 +15,7 @@ export function ImageStudioPage() {
     <div className="container-page tool-page">
       <h1 className="tool-title">{t('Image Studio', '图片工作台')}</h1>
 
-      <div className="mx-auto max-w-[1120px]">
-        <ImageStudio />
-      </div>
+      <ImageStudio />
     </div>
   );
 }

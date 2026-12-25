@@ -63,12 +63,13 @@ export default function ColorTestPage() {
   }
   return (
     <ToolPage
+      compact
       guide={t(
         'Each grid contains one lighter or darker tile. A wrong tile counts once and is marked with a cross. The grid grows and the contrast decreases over 20 rounds. Display settings and ambient light affect your score. This is a game, not a diagnostic test.',
         '每关有一个色块稍亮或稍暗，点错会标记叉号，同一块只记一次。共 20 关，方格逐渐增多，色差逐渐缩小。屏幕设置和环境光会影响结果，游戏仅供娱乐。',
       )}
     >
-      <div className={panel + ' mx-auto grid max-w-[540px] justify-items-center gap-4'}>
+      <div className={panel + ' grid justify-items-center gap-4'}>
         {!playing && (
           <Choices
             name={t('Mode', '模式')}

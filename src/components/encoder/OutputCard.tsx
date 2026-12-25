@@ -16,7 +16,7 @@ export function OutputCard({ result, error, className, onCopy, onDownload }: Out
   return (
     <section
       className={cn(
-        'overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel',
+        'min-w-0 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel',
         className,
       )}
     >
@@ -52,7 +52,7 @@ export function OutputCard({ result, error, className, onCopy, onDownload }: Out
         {error ? (
           <div
             role="alert"
-            className="flex min-h-[200px] items-start gap-2.5 px-5 py-4 text-[12px] leading-relaxed text-danger"
+            className="flex min-h-[200px] min-[82.5rem]:min-h-[clamp(22rem,48svh,40rem)] items-start gap-2.5 px-5 py-4 text-[12px] leading-relaxed text-danger"
           >
             <AlertIcon size={14} className="mt-0.5 shrink-0" />
             {error}
@@ -63,11 +63,11 @@ export function OutputCard({ result, error, className, onCopy, onDownload }: Out
             value={result.text}
             aria-label={t('Output result', '输出结果')}
             spellCheck={false}
-            className="block min-h-[200px] w-full resize-y border-0 bg-transparent px-5 py-4 font-mono text-[12px] leading-relaxed text-ink outline-none"
+            className="block min-h-[200px] min-[82.5rem]:min-h-[clamp(22rem,48svh,40rem)] w-full resize-y border-0 bg-transparent px-5 py-4 font-mono text-[12px] leading-relaxed text-ink outline-none"
           />
         ) : result?.kind === 'image' ? (
           result.previewable && result.url ? (
-            <div className="checkerboard flex min-h-[200px] items-center justify-center p-4">
+            <div className="checkerboard flex min-h-[200px] min-[82.5rem]:min-h-[clamp(22rem,48svh,40rem)] items-center justify-center p-4">
               <img
                 src={result.url}
                 alt={t('Decoded image', '解码得到的图片')}
@@ -75,7 +75,7 @@ export function OutputCard({ result, error, className, onCopy, onDownload }: Out
               />
             </div>
           ) : (
-            <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 px-5 py-8 text-center">
+            <div className="flex min-h-[200px] min-[82.5rem]:min-h-[clamp(22rem,48svh,40rem)] flex-col items-center justify-center gap-2 px-5 py-8 text-center">
               <ImageIcon size={22} className="text-faint" />
               <p className="text-[12px] text-muted">{result.mimeType}</p>
               <p className="text-[11px] text-faint">
@@ -87,7 +87,7 @@ export function OutputCard({ result, error, className, onCopy, onDownload }: Out
             </div>
           )
         ) : (
-          <div className="flex min-h-[200px] items-center justify-center px-5 py-8">
+          <div className="flex min-h-[200px] min-[82.5rem]:min-h-[clamp(22rem,48svh,40rem)] items-center justify-center px-5 py-8">
             <p className="text-[11.5px] text-faint">
               {t('Result will appear here', '结果会显示在这里')}
             </p>

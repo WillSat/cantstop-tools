@@ -45,28 +45,28 @@ export function BaseConverterField({
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5 transition-colors focus-within:bg-accent-soft/70 focus-within:shadow-[inset_3px_0_var(--accent)] sm:flex-nowrap sm:px-5',
+        'grid min-w-0 content-start gap-2 bg-surface px-4 py-3.5 sm:py-5 transition-colors focus-within:bg-accent-soft/70 focus-within:shadow-[inset_3px_0_var(--accent)] sm:px-6',
         className,
       )}
     >
-      <div className="flex min-w-0 flex-1 items-center justify-between gap-2 sm:block sm:w-[150px] sm:flex-none">
+      <div className="flex min-w-0 items-center justify-between gap-2">
         <label htmlFor={inputId} className="block min-w-0 cursor-pointer">
           <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-faint">
+            <span className="font-mono text-xs uppercase tracking-[0.14em] text-faint">
               {badge}
             </span>
-            <span className="text-[13px] font-medium text-ink">{name}</span>
+            <span className="text-sm font-medium text-ink">{name}</span>
           </span>
-          <span className="mt-0.5 block text-[10px] leading-relaxed text-faint">{digits}</span>
+          <span className="mt-0.5 block text-xs leading-relaxed text-faint">{digits}</span>
         </label>
-        <span className="-mr-1 shrink-0 sm:hidden">
+        <span className="shrink-0">
           <IconButton label={copyLabel} onClick={onCopy} disabled={!value}>
             <CopyIcon size={14} />
           </IconButton>
         </span>
       </div>
 
-      <div className="order-last flex w-full min-w-0 flex-col gap-1 sm:order-none sm:flex-1">
+      <div className="flex w-full min-w-0 flex-col gap-1">
         <input
           id={inputId}
           value={value}
@@ -82,29 +82,23 @@ export function BaseConverterField({
           spellCheck={false}
           placeholder={placeholder}
           className={cn(
-            'h-10.5 w-full min-w-0 rounded-xl border px-3 font-mono text-base tracking-[0.01em] text-ink outline-none transition-colors placeholder:font-sans placeholder:text-[11px] placeholder:text-faint focus:border-accent/60 focus:bg-surface',
+            'h-12 w-full min-w-0 rounded-xl border px-3 font-mono text-base tracking-[0.01em] text-ink outline-none transition-colors placeholder:font-sans placeholder:text-xs placeholder:text-faint focus:border-accent/60 focus:bg-surface',
             error
               ? 'border-danger/50 bg-danger/5 focus:border-danger/60'
-              : 'border-line bg-surface',
+              : 'border-line-strong bg-paper',
           )}
         />
         {error ? (
           <p
             id={errorId}
             role="alert"
-            className="flex items-start gap-1.5 text-[11px] leading-relaxed text-danger"
+            className="flex items-start gap-1.5 text-xs leading-relaxed text-danger"
           >
             <AlertIcon size={11} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </p>
         ) : null}
       </div>
-
-      <span className="hidden shrink-0 sm:block">
-        <IconButton label={copyLabel} onClick={onCopy} disabled={!value}>
-          <CopyIcon size={14} />
-        </IconButton>
-      </span>
     </div>
   );
 }

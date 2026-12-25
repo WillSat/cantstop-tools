@@ -171,7 +171,7 @@ export function BaseConverterPage() {
   };
 
   return (
-    <div className="container-page tool-page max-w-[1020px]">
+    <div className="container-page tool-page">
       <h1 className="tool-title">{t('Base Converter', '进制转换')}</h1>
 
       <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
@@ -180,7 +180,7 @@ export function BaseConverterPage() {
             <h2 className="shrink-0 text-[13px] font-medium text-ink">
               {t('Number bases', '数值进制')}
             </h2>
-            <span className="hidden font-mono text-[10px] tracking-[0.06em] text-faint sm:inline">
+            <span className="hidden font-mono text-xs tracking-[0.06em] text-faint sm:inline">
               2 · 8 · 10 · 16 · 24
             </span>
           </div>
@@ -188,7 +188,7 @@ export function BaseConverterPage() {
             <button
               type="button"
               onClick={loadExample}
-              className="inline-flex h-9 items-center rounded-full border border-line px-3.5 text-[11.5px] text-muted transition-colors hover:border-line-strong hover:text-ink"
+              className="inline-flex h-9 items-center rounded-full border border-line px-3.5 text-[13px] text-muted transition-colors hover:border-line-strong hover:text-ink"
             >
               {t('Example', '示例')}
             </button>
@@ -196,14 +196,14 @@ export function BaseConverterPage() {
               type="button"
               onClick={clear}
               disabled={!hasInput}
-              className="inline-flex h-9 items-center rounded-full px-3 text-[11.5px] text-muted transition-colors hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:opacity-40"
+              className="inline-flex h-9 items-center rounded-full px-3 text-[13px] text-muted transition-colors hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:opacity-40"
             >
               {t('Clear', '清空')}
             </button>
           </div>
         </div>
 
-        <div className="divide-y divide-line">
+        <div className="grid gap-px bg-line md:grid-cols-2 min-[85rem]:grid-cols-3">
           {BASE_META.map((meta) => {
             const error =
               fieldError && fieldError.base === meta.base
@@ -211,6 +211,7 @@ export function BaseConverterPage() {
                 : null;
             return (
               <BaseConverterField
+                className={meta.base === 2 ? 'md:col-span-2' : undefined}
                 key={meta.base}
                 base={meta.base}
                 badge={meta.badge}

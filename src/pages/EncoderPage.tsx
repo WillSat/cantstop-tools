@@ -72,7 +72,7 @@ export function EncoderPage() {
     <div className="container-page tool-page">
       <h1 className="tool-title">{t('Encode & Encrypt', '编码与加密')}</h1>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_356px]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_356px] min-[82.5rem]:grid-cols-[minmax(0,1fr)_clamp(20rem,24vw,24rem)_minmax(0,1fr)]">
         <InputCard
           className="lg:col-start-1 lg:row-start-1"
           inputKind={encoder.inputKind}
@@ -84,7 +84,7 @@ export function EncoderPage() {
           onRemoveImage={encoder.removeImage}
         />
 
-        <aside className="min-w-0 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 min-[82.5rem]:row-span-1">
           <OperationPanel
             inputKind={encoder.inputKind}
             operation={encoder.operation}
@@ -102,7 +102,7 @@ export function EncoderPage() {
         </aside>
 
         <OutputCard
-          className="lg:col-start-1 lg:row-start-2"
+          className="lg:col-start-1 lg:row-start-2 min-[82.5rem]:col-start-3 min-[82.5rem]:row-start-1"
           result={encoder.result}
           error={encoder.error}
           onCopy={() => void copyResult()}

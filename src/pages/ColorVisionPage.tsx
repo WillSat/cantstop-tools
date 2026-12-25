@@ -92,11 +92,7 @@ function DotPlate({ plate, reveal = false }: { plate: Plate; reveal?: boolean })
 
 function Before({ start }: { start: () => void }) {
   return (
-    <div
-      className={
-        panel + ' mx-auto grid max-w-[820px] items-center gap-6 sm:grid-cols-[42%_1fr] sm:gap-8'
-      }
-    >
+    <div className={panel + ' grid items-center gap-6 sm:grid-cols-[42%_1fr] sm:gap-8'}>
       <figure className="mx-auto w-full max-w-[min(270px,32vh)] sm:max-w-none">
         <DotPlate plate={example} />
         <figcaption className="mt-3 text-center text-sm text-muted">
@@ -305,7 +301,7 @@ function Results({ history, reset }: { history: Trial[]; reset: () => void }) {
     .filter(Boolean)
     .join('\n');
   return (
-    <div className={panel + ' mx-auto max-w-[660px]'}>
+    <div className={panel}>
       <div className="text-center" role="status">
         <h2 className="font-medium">{heading}</h2>
         <p className="my-3 font-mono text-5xl font-medium tracking-tight">{overall.percent}%</p>
@@ -494,12 +490,7 @@ function Assessment({ reset }: { reset: () => void }) {
   const keys =
     'flex h-12 touch-manipulation items-center justify-center rounded-xl border border-line-strong font-medium transition-colors hover:border-ink hover:bg-sunken active:bg-accent-soft disabled:opacity-40 sm:h-[52px] ';
   return (
-    <div
-      className={
-        panel +
-        ' mx-auto grid max-w-[540px] gap-3 [@media(min-width:640px)_and_(max-height:650px)]:max-w-[820px]'
-      }
-    >
+    <div className={panel + ' grid gap-3'}>
       <div className="flex items-center justify-between gap-1">
         <div aria-live="polite" className="text-xs tabular-nums sm:text-sm">
           <span>
@@ -600,6 +591,7 @@ export default function ColorVisionPage() {
   }
   return (
     <ToolPage
+      compact
       guide={t(
         'Use the arrow or number keys to identify a gap or digit. Backspace undoes an answer. The test adjusts color differences separately on three axes and adds repeats when estimates are broad or near the reference. Accuracy includes all scored plates. Sensitivity is relative to this tool’s provisional references.',
         '按方向键或数字键选择缺口方向或数字，退格键可撤回答案。测试会分三个方向调整色差，在估计范围较宽或接近参考值时追加复测。综合答对率统计所有计分题，敏感度按本站暂定参考值换算。',

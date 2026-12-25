@@ -15,9 +15,7 @@ export function PdfPage() {
     <div className="container-page tool-page">
       <h1 className="tool-title">{t('PDF Toolkit', 'PDF 工具')}</h1>
 
-      <div className="mx-auto max-w-[1080px]">
-        <PdfTool />
-      </div>
+      <PdfTool />
     </div>
   );
 }

@@ -73,23 +73,23 @@ export function RandomPage() {
         '随机整数包含上下限，每次重新抽取。名单自动移除空行、首尾空格和重复姓名，同名者可添加编号。各组人数最多相差一人。',
       )}
     >
-      <div className={panel}>
-        <Choices
-          name={t('Mode', '模式')}
-          value={mode}
-          onChange={(key) => {
-            setMode(key);
-            setResult([]);
-          }}
-          items={[
-            ['numbers', t('Integers', '随机整数')],
-            ['draw', t('Draw', '名单抽签')],
-            ['teams', t('Groups', '随机分组')],
-          ]}
-        />
-        <div className="mt-5 grid gap-5 md:grid-cols-2">
+      <div className="tool-split">
+        <section className={panel}>
+          <Choices
+            name={t('Mode', '模式')}
+            value={mode}
+            onChange={(key) => {
+              setMode(key);
+              setResult([]);
+            }}
+            items={[
+              ['numbers', t('Integers', '随机整数')],
+              ['draw', t('Draw', '名单抽签')],
+              ['teams', t('Groups', '随机分组')],
+            ]}
+          />
           <form
-            className="grid content-start gap-4"
+            className="mt-5 grid content-start gap-4"
             noValidate
             onChange={() => setResult([])}
             onSubmit={(e) => {
@@ -163,36 +163,42 @@ export function RandomPage() {
               {action}
             </Button>
           </form>
-          <section className="flex min-h-48 min-w-0 flex-col rounded-2xl bg-sunken/60 p-4 sm:p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm text-muted">{t('Result', '结果')}</h2>
-              <CopyResult text={result.join('\n')} />
-            </div>
-            <div role="status" className="my-auto max-h-96 overflow-y-auto py-4">
-              {result.length ? (
-                <div
-                  className={
-                    teams
-                      ? 'divide-y divide-line'
-                      : 'flex flex-wrap justify-center gap-3 text-center text-2xl font-medium tabular-nums'
-                  }
-                >
-                  {result.map((item, i) => (
-                    <p key={i} className="min-w-0 wrap-anywhere py-1.5">
-                      {item}
-                    </p>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-center text-sm text-muted">
-                  {numbers
-                    ? t('Choose a range and generate numbers.', '设置范围后生成随机数。')
-                    : t('Paste a list to get started.', '粘贴名单后即可开始。')}
-                </p>
-              )}
-            </div>
-          </section>
-        </div>
+        </section>
+        <section className={panel + ' flex min-h-56 flex-col justify-between gap-5'}>
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-medium text-ink">{t('Result', '结果')}</h2>
+            <CopyResult text={result.join('\n')} />
+          </div>
+          <div
+            role="status"
+            className="flex max-h-[60svh] flex-1 flex-col overflow-y-auto rounded-2xl bg-sunken/60 p-4"
+          >
+            {result.length ? (
+              <div
+                className={
+                  teams
+                    ? 'grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]'
+                    : 'my-auto flex flex-wrap justify-center gap-3 text-center text-xl font-medium tabular-nums'
+                }
+              >
+                {result.map((item, i) => (
+                  <p
+                    key={i}
+                    className="min-w-0 wrap-anywhere rounded-xl border border-line bg-surface px-4 py-3 only:border-transparent only:bg-transparent only:text-[clamp(1.75rem,4vw,4rem)] only:leading-tight only:text-accent"
+                  >
+                    {item}
+                  </p>
+                ))}
+              </div>
+            ) : (
+              <p className="my-auto text-center text-sm text-muted">
+                {numbers
+                  ? t('Choose a range and generate numbers.', '设置范围后生成随机数。')
+                  : t('Paste a list to get started.', '粘贴名单后即可开始。')}
+              </p>
+            )}
+          </div>
+        </section>
       </div>
     </ToolPage>
   );

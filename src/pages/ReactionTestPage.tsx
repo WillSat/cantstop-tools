@@ -12,12 +12,10 @@ export function ReactionTestPage() {
   );
 
   return (
-    <div className="container-page tool-page max-w-[840px]">
+    <div className="container-page tool-page container-compact">
       <h1 className="tool-title">{t('Reaction Time Test', '反应速度测试')}</h1>
 
-      <div className="mx-auto max-w-[760px]">
-        <ReactionTest />
-      </div>
+      <ReactionTest />
     </div>
   );
 }

@@ -15,9 +15,7 @@ export function ColorPage() {
     <div className="container-page tool-page">
       <h1 className="tool-title">{t('Color Tool', '颜色工具')}</h1>
 
-      <div className="mx-auto max-w-[1080px]">
-        <ColorTool />
-      </div>
+      <ColorTool />
     </div>
   );
 }

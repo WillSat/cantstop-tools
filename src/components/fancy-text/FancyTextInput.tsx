@@ -28,7 +28,7 @@ export function FancyTextInput({
   return (
     <section
       className={cn(
-        'overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel',
+        'min-w-0 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel',
         className,
       )}
     >
@@ -70,9 +70,9 @@ export function FancyTextInput({
           placeholder={t('Type or paste text here', '在此输入或粘贴文本')}
           spellCheck={false}
           autoComplete="off"
-          className="min-h-[136px] w-full resize-y rounded-xl border border-line bg-sunken/30 p-3.5 text-[14px] leading-relaxed text-ink outline-none transition-colors placeholder:text-faint focus:border-accent/60"
+          className="min-h-[136px] min-[60rem]:min-h-[clamp(14rem,32svh,28rem)] w-full resize-y rounded-xl border border-line bg-sunken/30 p-3.5 text-base leading-relaxed text-ink outline-none transition-colors placeholder:text-faint focus:border-accent/60"
         />
-        <p id={hintId} className="mt-2 text-[10.5px] leading-relaxed text-faint">
+        <p id={hintId} className="mt-2 text-xs leading-relaxed text-muted">
           {t(
             'Only Latin letters change; numbers, punctuation and other scripts stay as they are.',
             '仅拉丁字母会转换，数字、标点与其他文字保持不变。',

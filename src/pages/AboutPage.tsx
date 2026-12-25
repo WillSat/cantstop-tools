@@ -14,10 +14,10 @@ export function AboutPage() {
   );
 
   return (
-    <div className="container-page tool-page">
+    <div className="container-page tool-page container-compact">
       <h1 className="tool-title">{t('About', '关于')}</h1>
 
-      <div className="mx-auto max-w-[920px] space-y-4">
+      <div className="space-y-4">
         <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
           <div className="p-5 sm:p-7">
             <div className="flex items-center gap-2">

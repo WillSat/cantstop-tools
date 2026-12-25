@@ -134,7 +134,7 @@ function Clock({ id, kind, remove }: { id: number; kind: Kind; remove?: () => vo
       </div>
       <div
         className={
-          '@container flex flex-col justify-center gap-5 py-6 text-center ' +
+          '@container flex flex-col justify-center gap-5 py-[clamp(1.5rem,4svh,3rem)] text-center ' +
           (expanded ? 'flex-1' : '')
         }
       >
@@ -142,7 +142,7 @@ function Clock({ id, kind, remove }: { id: number; kind: Kind; remove?: () => vo
           role="timer"
           className={
             'font-medium leading-tight tracking-tight tabular-nums ' +
-            (expanded ? 'text-[min(15cqw,30vh)]' : 'text-[min(14cqw,3.3rem)]')
+            (expanded ? 'text-[min(15cqw,30vh)]' : 'text-[min(14cqw,5rem)]')
           }
         >
           {valid ? format(display, watch) : '--:--:--'}
@@ -290,7 +290,7 @@ export function TimerPage() {
           {t('Add stopwatch', '添加秒表')}
         </Button>
       </div>
-      <div className="grid items-start gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,23rem),1fr))] items-start gap-4">
         {clocks.map((c) => (
           <Clock
             key={c.id}

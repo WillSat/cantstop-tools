@@ -16,10 +16,8 @@ export function DataConverterPage() {
     <div className="container-page tool-page">
       <h1 className="tool-title">{t('Data Format Converter', '数据格式转换')}</h1>
 
-      <div className="mx-auto max-w-[1080px]">
-        <DataConverter />
-        <DataConverterGuide />
-      </div>
+      <DataConverter />
+      <DataConverterGuide />
     </div>
   );
 }

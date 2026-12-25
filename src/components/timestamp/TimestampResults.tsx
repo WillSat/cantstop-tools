@@ -31,12 +31,12 @@ export function TimestampResults({ result, hasError, className, onCopy }: Timest
   return (
     <div className={cn('min-w-0', className)}>
       <div className="flex min-h-[56px] items-center border-b border-line px-5 py-3.5">
-        <h2 className="text-[13px] font-medium text-ink">{t('Results', '转换结果')}</h2>
+        <h2 className="text-sm font-medium text-ink">{t('Results', '转换结果')}</h2>
       </div>
 
       {result ? (
-        <div className="divide-y divide-line">
-          <div className="flex items-center justify-between gap-2 px-5 py-5">
+        <div className="grid grid-cols-1 gap-px bg-line min-[81.25rem]:grid-cols-2">
+          <div className="flex items-center justify-between gap-2 bg-surface px-5 py-5 min-[81.25rem]:col-span-2">
             <div className="min-w-0">
               <p className="text-xs text-muted">
                 {t('Local time', '本地时间')} · {result.offset}
@@ -56,9 +56,9 @@ export function TimestampResults({ result, hasError, className, onCopy }: Timest
             </IconButton>
           </div>
           {rows.map((row) => (
-            <div key={row.label} className="flex items-start gap-3 px-5 py-3.5">
-              <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:gap-3">
-                <span className="shrink-0 font-mono text-[11px] text-faint sm:w-[84px] sm:pt-0.5">
+            <div key={row.label} className="flex items-center gap-3 bg-surface px-5 py-4">
+              <div className="flex min-w-0 flex-1 flex-col gap-1 sm:max-[81.25rem]:flex-row sm:gap-2">
+                <span className="shrink-0 text-xs text-muted sm:max-[81.25rem]:w-[100px] sm:pt-0.5">
                   {row.label}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -80,7 +80,7 @@ export function TimestampResults({ result, hasError, className, onCopy }: Timest
         </div>
       ) : (
         <div className="flex min-h-[260px] items-center justify-center px-5">
-          <p className="text-[11.5px] text-faint">
+          <p className="text-sm text-muted">
             {hasError
               ? t('Fix the input to see results', '修正输入后显示结果')
               : t('Results appear as you type', '输入后自动显示结果')}

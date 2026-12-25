@@ -43,6 +43,32 @@ const AUDIT_LAYOUT = () => {
     return `${tag}${id}${label ? `[${label}]` : ''}${text ? ` "${text}"` : ''}`;
   };
 
+  const container = document.querySelector('.tool-page');
+  if (container) {
+    const compact = container.classList.contains('container-compact');
+    const pageWidth = document.documentElement.clientWidth;
+    const target = compact ? Math.min(840, pageWidth) : pageWidth;
+    const rect = container.getBoundingClientRect();
+    if (Math.abs(rect.width - target) > 1 || Math.abs(rect.left - (pageWidth - target) / 2) > 1) {
+      issues.push({
+        kind: 'page-width',
+        detail: `width=${rect.width} left=${rect.left} expected=${target}`,
+      });
+    }
+    const style = getComputedStyle(container);
+    const expected = target - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    // The tab strip on image and PDF tools hugs its buttons above the mobile breakpoint.
+    const workspace = container.querySelector(
+      ':scope > div:not(.sr-only, [role="tablist"]), :scope > section',
+    );
+    if (workspace && Math.abs(workspace.getBoundingClientRect().width - expected) > 1) {
+      issues.push({
+        kind: 'workspace-width',
+        detail: `width=${workspace.getBoundingClientRect().width} expected=${expected}`,
+      });
+    }
+  }
+
   const docOverflow = document.documentElement.scrollWidth - vw;
   if (docOverflow > 1) {
     issues.push({
@@ -179,7 +205,7 @@ async function auditRoute(page: Page, route: string, width: number): Promise<voi
   }
 }
 
-for (const width of [320, 390, 768, 1280]) {
+for (const width of [320, 390, 768, 1280, 1920]) {
   test.describe(`route audit @ ${width}px`, () => {
     test.use({ viewport: { width, height: width <= 390 ? 844 : width <= 768 ? 1024 : 900 } });
     test.setTimeout(180_000);

@@ -13,13 +13,11 @@ export function CrontabPage() {
   );
 
   return (
-    <div className="container-page tool-page max-w-[840px]">
+    <div className="container-page tool-page container-compact">
       <h1 className="tool-title">{t('Crontab Calculator', 'Crontab 执行时间计算')}</h1>
 
-      <div className="mx-auto max-w-[720px]">
-        <CronCalculator />
-        <ToolGuide id="crontab" />
-      </div>
+      <CronCalculator />
+      <ToolGuide id="crontab" />
     </div>
   );
 }

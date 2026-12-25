@@ -55,24 +55,25 @@ export function FancyTextPage() {
   };
 
   return (
-    <div className="container-page tool-page max-w-[1020px]">
+    <div className="container-page tool-page">
       <h1 className="tool-title">{t('Fancy Text Generator', '特殊字体生成器')}</h1>
 
-      <FancyTextInput
-        text={text}
-        onChange={setText}
-        onClear={() => setText('')}
-        onSample={() => setText(sample)}
-      />
+      <div className="tool-split items-start">
+        <FancyTextInput
+          className="min-[60rem]:sticky min-[60rem]:top-24"
+          text={text}
+          onChange={setText}
+          onClear={() => setText('')}
+          onSample={() => setText(sample)}
+        />
 
-      <FancyTextResults
-        className="mt-8"
-        results={results}
-        hasText={hasText}
-        onCopyStyle={(style, value) => void copyStyle(style, value)}
-        onCopyAll={() => void copyAll()}
-      />
-
+        <FancyTextResults
+          results={results}
+          hasText={hasText}
+          onCopyStyle={(style, value) => void copyStyle(style, value)}
+          onCopyAll={() => void copyAll()}
+        />
+      </div>
       <ToolGuide id="fancyText" />
     </div>
   );

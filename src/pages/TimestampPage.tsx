@@ -30,31 +30,30 @@ export function TimestampPage() {
   };
 
   return (
-    <div className="container-page tool-page max-w-[1020px]">
+    <div className="container-page tool-page">
       <h1 className="tool-title">{t('Timestamp Converter', '时间戳转换')}</h1>
 
-      <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel">
-        <div className="grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-          <TimestampInput
-            mode={timestamp.mode}
-            unit={timestamp.unit}
-            onUnitChange={timestamp.setUnit}
-            value={timestamp.value}
-            error={timestamp.error}
-            zone={timestamp.zone}
-            offset={timestamp.offset}
-            onModeChange={timestamp.setMode}
-            onValueChange={timestamp.setValue}
-            onNow={timestamp.useNow}
-            onClear={timestamp.clear}
-          />
-          <TimestampResults
-            className="border-t border-line lg:border-l lg:border-t-0"
-            result={timestamp.result}
-            hasError={Boolean(timestamp.error)}
-            onCopy={(label, value) => void copyRow(label, value)}
-          />
-        </div>
+      <section className="tool-split">
+        <TimestampInput
+          className="min-w-0 rounded-[24px] border border-line bg-surface shadow-panel"
+          mode={timestamp.mode}
+          unit={timestamp.unit}
+          onUnitChange={timestamp.setUnit}
+          value={timestamp.value}
+          error={timestamp.error}
+          zone={timestamp.zone}
+          offset={timestamp.offset}
+          onModeChange={timestamp.setMode}
+          onValueChange={timestamp.setValue}
+          onNow={timestamp.useNow}
+          onClear={timestamp.clear}
+        />
+        <TimestampResults
+          className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel"
+          result={timestamp.result}
+          hasError={Boolean(timestamp.error)}
+          onCopy={(label, value) => void copyRow(label, value)}
+        />
       </section>
 
       <ToolGuide id="timestamp" />

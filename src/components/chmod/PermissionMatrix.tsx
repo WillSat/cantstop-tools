@@ -76,7 +76,7 @@ export function PermissionMatrix({ permissions, onToggle }: PermissionMatrixProp
       <div
         role="group"
         aria-label={t('Permission matrix', '权限矩阵')}
-        className="mt-2.5 grid max-w-[380px] grid-cols-[minmax(56px,0.8fr)_repeat(3,minmax(0,1fr))] items-center gap-1.5"
+        className="mt-2.5 grid grid-cols-[minmax(56px,0.8fr)_repeat(3,minmax(0,1fr))] items-center gap-1.5"
       >
         <span aria-hidden="true" />
         {ACTIONS.map((action) => (

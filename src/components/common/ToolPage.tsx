@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { usePageMeta } from '../../hooks/useSiteMeta';
 import { getRouteMeta, getToolByPath } from '../../lib/tools';
 import { t } from '../../lib/i18n';
+import { cn } from '../../lib/utils';
 import { copyText } from '../../lib/clipboard';
 import { Button } from '../ui/Button';
 import { useToast } from '../ui/Toast';
@@ -14,13 +15,21 @@ export const field =
   'block min-w-0 w-full rounded-xl border border-line-strong bg-paper px-3 py-2.5 text-base text-ink sm:text-sm focus:border-accent';
 export const label = 'grid min-w-0 content-start gap-1.5 text-sm font-medium';
 
-export function ToolPage({ children, guide }: { children: ReactNode; guide: string }) {
+export function ToolPage({
+  children,
+  guide,
+  compact = false,
+}: {
+  children: ReactNode;
+  guide: string;
+  compact?: boolean;
+}) {
   const { pathname } = useLocation();
   const tool = getToolByPath(pathname.toLowerCase())!;
   const meta = getRouteMeta(tool.to)!;
   usePageMeta(t(...meta.title), t(...meta.description));
   return (
-    <div className="container-page tool-page max-w-[1020px]">
+    <div className={cn('container-page tool-page', compact && 'container-compact')}>
       <h1 className="tool-title">{t(...tool.title)}</h1>
       {children}
       <Guide title={t('How to use', '使用说明')}>

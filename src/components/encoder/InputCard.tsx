@@ -40,7 +40,7 @@ export function InputCard({
   return (
     <section
       className={cn(
-        'overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel',
+        'min-w-0 overflow-hidden rounded-[24px] border border-line bg-surface shadow-panel',
         className,
       )}
     >
@@ -81,7 +81,7 @@ export function InputCard({
             aria-label={t('Input text', '输入文本')}
             placeholder={t('Type or paste text', '输入或粘贴文本')}
             spellCheck={false}
-            className="min-h-[106px] sm:min-h-[200px] w-full resize-y border-0 bg-transparent px-5 py-4 font-mono text-base sm:text-sm leading-relaxed text-ink outline-none placeholder:font-sans placeholder:text-faint"
+            className="min-h-[106px] sm:min-h-[200px] min-[82.5rem]:min-h-[clamp(22rem,48svh,40rem)] w-full resize-y border-0 bg-transparent px-5 py-4 font-mono text-base sm:text-sm leading-relaxed text-ink outline-none placeholder:font-sans placeholder:text-faint"
           />
           <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-2 text-xs text-faint">
             <span className="tabular-nums">
@@ -103,7 +103,7 @@ export function InputCard({
         <div className="p-4">
           {image ? (
             <div className="flex items-center gap-3">
-              <div className="checkerboard flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line">
+              <div className="checkerboard flex size-14 shrink-0 items-center justify-center min-w-0 overflow-hidden rounded-xl border border-line">
                 {image.previewable ? (
                   <img src={image.url} alt="" className="size-full object-cover" />
                 ) : (

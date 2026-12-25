@@ -72,10 +72,10 @@ export function ChmodPage() {
   };
 
   return (
-    <div className="container-page tool-page max-w-[1020px]">
+    <div className="container-page tool-page">
       <h1 className="tool-title">{t('Chmod Calculator', 'Chmod 权限计算')}</h1>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-6">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_clamp(22rem,34%,34rem)] lg:gap-6">
         <ChmodEditor
           mode={mode}
           draft={draft}

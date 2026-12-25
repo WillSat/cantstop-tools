@@ -80,7 +80,7 @@ function ToolsSection() {
                 <span className="mono-label">{String(group.tools.length).padStart(2, '0')}</span>
               </header>
 
-              <div className="grid gap-2.5 sm:gap-3 sm:grid-cols-2">
+              <div className="grid gap-2.5 sm:gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fill,minmax(340px,1fr))]">
                 {group.tools.map((tool) => (
                   <Link
                     key={tool.to}

@@ -45,18 +45,18 @@ export function DateCalculatorPage() {
         '间隔按先后顺序计算，调换日期不影响结果。按月或年推算时，若目标月份没有对应日期，则取该月最后一天。',
       )}
     >
-      <div className={panel}>
-        <Choices
-          name={t('Calculation', '计算方式')}
-          value={mode}
-          onChange={setMode}
-          items={[
-            ['interval', t('Date interval', '日期间隔')],
-            ['shift', t('Add or subtract', '日期加减')],
-          ]}
-        />
-        <div className="mt-6 grid gap-6 md:grid-cols-2">
-          <div className="grid content-start gap-4">
+      <div className="tool-split">
+        <section className={panel}>
+          <Choices
+            name={t('Calculation', '计算方式')}
+            value={mode}
+            onChange={setMode}
+            items={[
+              ['interval', t('Date interval', '日期间隔')],
+              ['shift', t('Add or subtract', '日期加减')],
+            ]}
+          />
+          <div className="mt-5 grid content-start gap-4">
             <label className={label}>
               {t('Start date', '起始日期')}
               <input {...dateProps} value={start} onChange={(e) => setStart(e.target.value)} />
@@ -124,49 +124,69 @@ export function DateCalculatorPage() {
               {t('Start today', '从今天算起')}
             </Button>
           </div>
-          <div className="flex min-w-0 flex-col justify-between gap-5 rounded-2xl bg-sunken/60 p-5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm text-muted">
-                {diff ? t('Days between dates', '相隔天数') : t('Result date', '推算日期')}
-              </h2>
-              <CopyResult text={valid ? summary : ''} />
-            </div>
-            <div aria-live="polite">
-              {valid ? (
-                <>
-                  <p className="break-words text-[clamp(1.6rem,6vw,2.5rem)] font-medium tracking-tight tabular-nums">
-                    {diff ? days : shifted}
-                  </p>
-                  <p className="mt-2 text-sm">
-                    {diff
-                      ? t(
-                          work + ' weekdays · ' + weekend + ' weekend days',
-                          work + ' 个工作日 · ' + weekend + ' 个周末日',
-                        )
-                      : new Date(shifted).toLocaleDateString(getLanguage(), {
-                          weekday: 'long',
-                          timeZone: 'UTC',
-                        })}
-                  </p>
-                </>
-              ) : (
-                <p className="text-sm text-danger">
-                  {t(
-                    'Check the dates and enter a nonnegative whole amount within the calendar range.',
-                    '请检查日期和数量，使用非负整数，结果年份须在 1 至 9999 之间。',
-                  )}
-                </p>
-              )}
-            </div>
-            <p className="text-xs leading-relaxed text-muted">
-              {diff && !inclusive && t('Excludes the earlier date. ', '不含较早的一天。')}
-              {t(
-                'Weekdays are Monday to Friday. Holidays and make-up workdays are ignored.',
-                '工作日按周一至周五计算，不考虑节假日和调休。',
-              )}
-            </p>
+        </section>
+        <section className={panel + ' flex min-h-56 flex-col justify-between gap-5'}>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-ink">
+              {diff ? t('Days between dates', '相隔天数') : t('Result date', '推算日期')}
+            </h2>
+            <CopyResult text={valid ? summary : ''} />
           </div>
-        </div>
+          <div
+            aria-live="polite"
+            className="flex flex-1 flex-col justify-center rounded-2xl bg-sunken/60 p-5 sm:p-7"
+          >
+            {valid ? (
+              <>
+                <p className="break-words text-[clamp(1.6rem,4vw,4rem)] text-accent font-medium tracking-tight tabular-nums">
+                  {diff ? days : shifted}
+                </p>
+                <p className="mt-2 text-sm text-muted">
+                  {diff
+                    ? t(
+                        work + ' weekdays · ' + weekend + ' weekend days',
+                        work + ' 个工作日 · ' + weekend + ' 个周末日',
+                      )
+                    : new Date(shifted).toLocaleDateString(getLanguage(), {
+                        weekday: 'long',
+                        timeZone: 'UTC',
+                      })}
+                </p>
+                {diff && days > 0 && (
+                  <div aria-hidden="true" className="mt-6">
+                    <div className="flex h-2 overflow-hidden rounded-full bg-line-strong">
+                      <div className="bg-accent" style={{ width: (100 * work) / days + '%' }} />
+                    </div>
+                    <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-muted">
+                      <span className="flex items-center gap-2">
+                        <span className="size-2 rounded-full bg-accent" />
+                        {t('Weekdays', '工作日')} {Math.round((100 * work) / days)}%
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <span className="size-2 rounded-full bg-line-strong" />
+                        {t('Weekend', '周末')} {100 - Math.round((100 * work) / days)}%
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="text-sm text-danger">
+                {t(
+                  'Check the dates and enter a nonnegative whole amount within the calendar range.',
+                  '请检查日期和数量，使用非负整数，结果年份须在 1 至 9999 之间。',
+                )}
+              </p>
+            )}
+          </div>
+          <p className="text-xs leading-relaxed text-muted">
+            {diff && !inclusive && t('Excludes the earlier date. ', '不含较早的一天。')}
+            {t(
+              'Weekdays are Monday to Friday. Holidays and make-up workdays are ignored.',
+              '工作日按周一至周五计算，不考虑节假日和调休。',
+            )}
+          </p>
+        </section>
       </div>
     </ToolPage>
   );

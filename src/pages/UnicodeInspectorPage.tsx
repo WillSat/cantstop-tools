@@ -35,133 +35,137 @@ export function UnicodeInspectorPage() {
         '从 1 开始按码点标记位置。空格、控制符和隐藏格式标记都会被标出。一个表情可能包含多个码点。UTF-8 显示十六进制字节，UTF-16 显示十六进制编码单元。文本框会将换行统一为 LF。',
       )}
     >
-      <div className={panel}>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="inspect" className="text-sm font-medium">
-            {t('Text', '待检查文本')}
-          </label>
-          <div className="flex gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                update('A\u200b中\u00a0👩‍💻\nB');
-                setOnly(false);
-              }}
-            >
-              {t('Try example', '载入示例')}
-            </Button>
-            <Button variant="ghost" size="sm" disabled={!text} onClick={() => update('')}>
-              {t('Clear', '清空')}
-            </Button>
-          </div>
-        </div>
-        <textarea
-          id="inspect"
-          className={field + ' font-mono'}
-          rows={4}
-          spellCheck={false}
-          value={text}
-          onChange={(e) => update(e.target.value)}
-          placeholder={t(
-            'Type or paste text to inspect each code point',
-            '输入或粘贴文本，逐个查看码点与编码',
-          )}
-        />
-        <div
-          aria-live="polite"
-          className="my-4 grid grid-cols-2 gap-3 rounded-2xl bg-sunken/60 p-4 sm:grid-cols-4"
-        >
-          {[
-            [t('Code points', '码点'), chars.length],
-            [t('Invisible', '不可见字符'), hidden.length],
-            [t('UTF-8 bytes', 'UTF-8 字节'), bytes],
-            [t('UTF-16 units', 'UTF-16 单元'), text.length],
-          ].map(([key, value]) => (
-            <div key={key}>
-              <p className="text-xs text-muted">{key}</p>
-              <p className="text-xl font-medium tabular-nums">{value}</p>
+      <div className="tool-split items-start">
+        <section className={panel + ' min-[60rem]:sticky min-[60rem]:top-24'}>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="inspect" className="text-sm font-medium">
+              {t('Text', '待检查文本')}
+            </label>
+            <div className="flex gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  update('A\u200b中\u00a0👩‍💻\nB');
+                  setOnly(false);
+                }}
+              >
+                {t('Try example', '载入示例')}
+              </Button>
+              <Button variant="ghost" size="sm" disabled={!text} onClick={() => update('')}>
+                {t('Clear', '清空')}
+              </Button>
             </div>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <label className="flex min-h-9 items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={only}
-              onChange={(e) => {
-                setOnly(e.target.checked);
-                setPage(0);
-              }}
-            />
-            {t('Invisible only', '仅看不可见字符')}
-          </label>
-          <CopyResult
-            caption={total > pageSize ? t('Copy page', '复制本页') : undefined}
-            text={rows
-              .map((r) => [r.index + 1, r.point, r.kind, r.utf8, r.utf16].join('\t'))
-              .join('\n')}
+          </div>
+          <textarea
+            id="inspect"
+            className={field + ' font-mono min-[60rem]:min-h-52'}
+            rows={4}
+            spellCheck={false}
+            value={text}
+            onChange={(e) => update(e.target.value)}
+            placeholder={t(
+              'Type or paste text to inspect each code point',
+              '输入或粘贴文本，逐个查看码点与编码',
+            )}
           />
-        </div>
-        <div className="mt-3 divide-y divide-line border-y border-line">
-          {rows.map((r) => (
-            <div
-              key={r.index}
-              className="grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-2 gap-y-1 py-3 sm:grid-cols-[3rem_2fr_1fr_1fr]"
-            >
-              <span className="text-xs text-muted tabular-nums">{r.index + 1}</span>
-              <div className="flex items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-lg">
-                  {invisible(r.char) ? '·' : <bdi>{r.char}</bdi>}
-                </span>
-                <div>
-                  <p className="font-mono text-sm">{r.point}</p>
-                  <p
-                    className={
-                      'text-xs ' + (invisible(r.char) ? 'font-medium text-accent' : 'text-muted')
-                    }
-                  >
-                    {r.kind}
-                  </p>
-                </div>
+          <div
+            aria-live="polite"
+            className="mt-4 grid grid-cols-2 gap-4 rounded-2xl bg-sunken/60 p-4 sm:grid-cols-4 min-[60rem]:grid-cols-2"
+          >
+            {[
+              [t('Code points', '码点'), chars.length],
+              [t('Invisible', '不可见字符'), hidden.length],
+              [t('UTF-8 bytes', 'UTF-8 字节'), bytes],
+              [t('UTF-16 units', 'UTF-16 单元'), text.length],
+            ].map(([key, value]) => (
+              <div key={key}>
+                <p className="text-xs text-muted">{key}</p>
+                <p className="text-xl font-medium tabular-nums">{value}</p>
               </div>
-              {['UTF-8', 'UTF-16'].map((encoding, i) => (
-                <div className="col-start-2 font-mono text-xs sm:col-auto" key={encoding}>
-                  <span className="mr-2 text-faint sm:block">{encoding}</span>
-                  {i ? r.utf16 : r.utf8}
-                </div>
-              ))}
-            </div>
-          ))}
-          {!total && (
-            <p className="py-8 text-center text-sm text-muted">
-              {text
-                ? t('No invisible characters found.', '未检测到不可见字符。')
-                : t('Code points and encodings will appear here.', '在这里查看码点和编码。')}
-            </p>
-          )}
-        </div>
-        {total > pageSize && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={!page}
-              onClick={() => setPage(page - 1)}
-            >
-              {t('Previous', '上一页')}
-            </Button>
-            {page + 1} / {Math.ceil(total / pageSize)}
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={(page + 1) * pageSize >= total}
-              onClick={() => setPage(page + 1)}
-            >
-              {t('Next', '下一页')}
-            </Button>
+            ))}
           </div>
-        )}
+        </section>
+        <section className={panel}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="flex min-h-9 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={only}
+                onChange={(e) => {
+                  setOnly(e.target.checked);
+                  setPage(0);
+                }}
+              />
+              {t('Invisible only', '仅看不可见字符')}
+            </label>
+            <CopyResult
+              caption={total > pageSize ? t('Copy page', '复制本页') : undefined}
+              text={rows
+                .map((r) => [r.index + 1, r.point, r.kind, r.utf8, r.utf16].join('\t'))
+                .join('\n')}
+            />
+          </div>
+          <div className="mt-3 divide-y divide-line border-y border-line">
+            {rows.map((r) => (
+              <div
+                key={r.index}
+                className="grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-2 gap-y-1 py-3 sm:grid-cols-[3rem_2fr_1fr_1fr]"
+              >
+                <span className="text-xs text-muted tabular-nums">{r.index + 1}</span>
+                <div className="flex items-center gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-lg">
+                    {invisible(r.char) ? '·' : <bdi>{r.char}</bdi>}
+                  </span>
+                  <div>
+                    <p className="font-mono text-sm">{r.point}</p>
+                    <p
+                      className={
+                        'text-xs ' + (invisible(r.char) ? 'font-medium text-accent' : 'text-muted')
+                      }
+                    >
+                      {r.kind}
+                    </p>
+                  </div>
+                </div>
+                {['UTF-8', 'UTF-16'].map((encoding, i) => (
+                  <div className="col-start-2 font-mono text-xs sm:col-auto" key={encoding}>
+                    <span className="mr-2 text-faint sm:block">{encoding}</span>
+                    {i ? r.utf16 : r.utf8}
+                  </div>
+                ))}
+              </div>
+            ))}
+            {!total && (
+              <p className="py-10 text-center text-sm text-muted min-[60rem]:py-36">
+                {text
+                  ? t('No invisible characters found.', '未检测到不可见字符。')
+                  : t('Code points and encodings will appear here.', '在这里查看码点和编码。')}
+              </p>
+            )}
+          </div>
+          {total > pageSize && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={!page}
+                onClick={() => setPage(page - 1)}
+              >
+                {t('Previous', '上一页')}
+              </Button>
+              {page + 1} / {Math.ceil(total / pageSize)}
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={(page + 1) * pageSize >= total}
+                onClick={() => setPage(page + 1)}
+              >
+                {t('Next', '下一页')}
+              </Button>
+            </div>
+          )}
+        </section>
       </div>
     </ToolPage>
   );
